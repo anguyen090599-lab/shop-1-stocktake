@@ -60,6 +60,13 @@
       .tnum { font-variant-numeric: tabular-nums; }
       main { margin: 0 auto; width: 100%; max-width: 48rem; padding: 0 1rem 4rem; }
 
+      /* ---------- Language toggle ---------- */
+      .lang-bar { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; padding: 0.75rem 0 0.25rem; }
+      .lang-bar-label { font-size: 0.8125rem; color: var(--dim); font-weight: 600; }
+      .lang-toggle { display: flex; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 9999px; padding: 0.25rem; gap: 0.25rem; }
+      .lang-btn { border: none; background: transparent; border-radius: 9999px; padding: 0.375rem 0.875rem; font-size: 0.8125rem; font-weight: 700; color: var(--dim); min-height: 2rem; }
+      .lang-btn.active { background: var(--accent); color: #fff; }
+
       /* ---------- Hero / 3D bowl ---------- */
       #bowlMount { height: 190px; width: 100%; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
       #bowlMount canvas { display: block; }
@@ -294,38 +301,46 @@
   </head>
   <body>
     <main>
-      <div class="hero-in" id="bowlWrap" aria-hidden="true">
-        <div id="bowlMount"></div>
-        <p class="bowl-caption">Chạm hoặc di chuột lên tô phở để xoay thử</p>
+      <div class="lang-bar">
+        <span class="lang-bar-label" id="langLabel">Ngôn ngữ</span>
+        <div class="lang-toggle" role="group" aria-label="Language / Ngôn ngữ">
+          <button type="button" id="langBtnVi" class="lang-btn active" aria-pressed="true">Tiếng Việt</button>
+          <button type="button" id="langBtnEn" class="lang-btn" aria-pressed="false">English</button>
+        </div>
       </div>
 
-      <nav class="tabs" aria-label="Các danh mục của Shop 1">
-        <div class="tab-grid" role="tablist" aria-label="Chọn danh mục">
+      <div class="hero-in" id="bowlWrap" aria-hidden="true">
+        <div id="bowlMount"></div>
+        <p class="bowl-caption" id="bowlCaption">Chạm hoặc di chuột lên tô phở để xoay thử</p>
+      </div>
+
+      <nav class="tabs" id="tabsNav" aria-label="Các danh mục của Shop 1">
+        <div class="tab-grid" role="tablist" id="tabList" aria-label="Chọn danh mục">
           <button type="button" role="tab" class="tab-btn active" data-tab="shortage" aria-selected="true">
-            <span class="t-label">Hàng đang thiếu</span>
-            <span class="t-sub">Báo thiếu &amp; đang thiếu</span>
+            <span class="t-label" id="tabShortageLabel">Hàng đang thiếu</span>
+            <span class="t-sub" id="tabShortageSub">Báo thiếu &amp; đang thiếu</span>
             <span class="tab-badge tnum" id="shortageBadge" hidden></span>
           </button>
           <button type="button" role="tab" class="tab-btn" data-tab="sydney" aria-selected="false">
             <span class="t-label">Sydney</span>
-            <span class="t-sub">Stocktake &amp; order</span>
+            <span class="t-sub" data-i18n-stocktake-sub>Stocktake &amp; order</span>
           </button>
           <button type="button" role="tab" class="tab-btn" data-tab="packaging" aria-selected="false">
             <span class="t-label">Packaging</span>
-            <span class="t-sub">Stocktake &amp; order</span>
+            <span class="t-sub" data-i18n-stocktake-sub>Stocktake &amp; order</span>
           </button>
           <button type="button" role="tab" class="tab-btn" data-tab="messages" aria-selected="false">
-            <span class="t-label">Nhắn tin cho trợ lí</span>
-            <span class="t-sub">Hỏi đáp với trợ lí của Andy</span>
+            <span class="t-label" id="tabMessagesLabel">Nhắn tin cho trợ lí</span>
+            <span class="t-sub" id="tabMessagesSub">Hỏi đáp với trợ lí của Andy</span>
           </button>
         </div>
       </nav>
 
       <!-- ===== Tab: Hàng đang thiếu ===== -->
       <div id="panel-shortage" role="tabpanel" aria-label="Danh mục hàng đang thiếu" class="panel-anim">
-        <section class="block" aria-label="Đang thiếu hiện tại">
+        <section class="block" id="currentShortageSection" aria-label="Đang thiếu hiện tại">
           <div class="section-head">
-            <h2>Đang thiếu hiện tại</h2>
+            <h2 id="currentShortagesTitle">Đang thiếu hiện tại</h2>
             <span class="count-pill tnum" id="shortageCountPill" hidden></span>
           </div>
           <div id="shortageNotice"></div>
@@ -333,7 +348,7 @@
         </section>
 
         <section class="block-loose" aria-label="Báo hàng thiếu" id="reportSection">
-          <div class="section-head"><h2>Báo hàng thiếu</h2></div>
+          <div class="section-head"><h2 id="reportTitle">Báo hàng thiếu</h2></div>
           <div id="reportWrap"></div>
         </section>
       </div>
@@ -459,7 +474,7 @@
         var box = el("div");
         box.appendChild(el("p", "notice-err", text));
         box.querySelector("p").style.margin = "0";
-        var btn = el("button", "ghost-btn", "Thử kết nối lại");
+        var btn = el("button", "ghost-btn", T("Thử kết nối lại", "Try reconnecting"));
         btn.type = "button";
         btn.style.marginTop = "0.5rem";
         btn.addEventListener("click", manualRefresh);
@@ -570,9 +585,78 @@
         span._raf = requestAnimationFrame(tick);
       }
 
+      /* ================= Language (VI / EN) =================
+         Internal values sent to the server (status names, category
+         filter value "Tất cả") always stay Vietnamese so existing
+         Sheet data keeps matching; only the displayed text changes. */
+      var lang = "vi";
+      function T(vi, en) { return lang === "en" ? en : vi; }
+      function statusLabel(status) {
+        if (lang !== "en") return status;
+        if (status === "Hết hàng") return "Out of stock";
+        if (status === "Sắp hết") return "Low stock";
+        if (status === "Đã nhập lại") return "Restocked";
+        return status;
+      }
+      function qtyDisplayFor(r, c) {
+        var q = qtyTextFor(r, c);
+        if (lang === "en" && q === "chưa đếm") return "not counted";
+        return q;
+      }
+      function applyStaticLanguage() {
+        document.documentElement.lang = lang === "en" ? "en" : "vi";
+        document.title = lang === "en" ? "Shop 1 — Public stocktake" : "Shop 1 — Stocktake công khai";
+        var set = function (id, txt) { var n = document.getElementById(id); if (n) n.textContent = txt; };
+        set("langLabel", T("Ngôn ngữ", "Language"));
+        set("bowlCaption", T("Chạm hoặc di chuột lên tô phở để xoay thử", "Touch or hover over the phở bowl to spin it"));
+        set("tabShortageLabel", T("Hàng đang thiếu", "Low stock"));
+        set("tabShortageSub", T("Báo thiếu & đang thiếu", "Report & current shortages"));
+        set("tabMessagesLabel", T("Nhắn tin cho trợ lí", "Message the assistant"));
+        set("tabMessagesSub", T("Hỏi đáp với trợ lí của Andy", "Q&A with Andy's assistant"));
+        set("currentShortagesTitle", T("Đang thiếu hiện tại", "Currently low / out"));
+        set("reportTitle", T("Báo hàng thiếu", "Report low stock"));
+        document.querySelectorAll("[data-i18n-stocktake-sub]").forEach(function (n) {
+          n.textContent = T("Stocktake & order", "Stocktake & order");
+        });
+        var nav = document.getElementById("tabsNav");
+        if (nav) nav.setAttribute("aria-label", T("Các danh mục của Shop 1", "Shop 1 sections"));
+        var tl = document.getElementById("tabList");
+        if (tl) tl.setAttribute("aria-label", T("Chọn danh mục", "Choose a section"));
+        var ps = document.getElementById("panel-shortage");
+        if (ps) ps.setAttribute("aria-label", T("Danh mục hàng đang thiếu", "Low stock section"));
+        var cs = document.getElementById("currentShortageSection");
+        if (cs) cs.setAttribute("aria-label", T("Đang thiếu hiện tại", "Currently low / out"));
+        var rs = document.getElementById("reportSection");
+        if (rs) rs.setAttribute("aria-label", T("Báo hàng thiếu", "Report low stock"));
+        var psy = document.getElementById("panel-sydney");
+        if (psy) psy.setAttribute("aria-label", T("Danh mục stocktake Sydney", "Sydney stocktake section"));
+        var ppk = document.getElementById("panel-packaging");
+        if (ppk) ppk.setAttribute("aria-label", T("Danh mục stocktake Packaging", "Packaging stocktake section"));
+        var pms = document.getElementById("panel-messages");
+        if (pms) pms.setAttribute("aria-label", T("Nhắn tin cho trợ lí của Andy", "Message Andy's assistant"));
+        var viBtn = document.getElementById("langBtnVi");
+        var enBtn = document.getElementById("langBtnEn");
+        if (viBtn) { viBtn.classList.toggle("active", lang === "vi"); viBtn.setAttribute("aria-pressed", lang === "vi" ? "true" : "false"); }
+        if (enBtn) { enBtn.classList.toggle("active", lang === "en"); enBtn.setAttribute("aria-pressed", lang === "en" ? "true" : "false"); }
+      }
+      function setLanguage(next) {
+        if (next !== "vi" && next !== "en") return;
+        if (next === lang) { applyStaticLanguage(); return; }
+        lang = next;
+        applyStaticLanguage();
+        renderShortages();
+        renderReportForm();
+        if (typeof renderedTabs !== "undefined" && renderedTabs) {
+          if (renderedTabs.sydney) renderStocktake("sydney");
+          if (renderedTabs.packaging) renderStocktake("packaging");
+          if (renderedTabs.messages) renderMessagesTab();
+          else renderMessageBoard();
+        }
+      }
+
       function statusBadge(status) {
         var cls = status === "Hết hàng" ? "badge badge-out" : status === "Sắp hết" ? "badge badge-low" : "badge badge-in";
-        return el("span", cls, status);
+        return el("span", cls, statusLabel(status));
       }
 
       /* ================= Shared state ================= */
@@ -591,7 +675,7 @@
       function buildPersonPicker(container, onPick) {
         var row = el("div", "person-row");
         row.setAttribute("role", "radiogroup");
-        row.setAttribute("aria-label", "Người báo");
+        row.setAttribute("aria-label", T("Người báo", "Reporter"));
         PEOPLE.forEach(function (p) {
           var b = el("button", "person-btn", p);
           b.type = "button";
@@ -626,7 +710,7 @@
           pill.innerHTML = "";
           var n = el("span", "tnum");
           pill.appendChild(n);
-          pill.appendChild(document.createTextNode(" món"));
+          pill.appendChild(document.createTextNode(T(" món", " items")));
           animateNumber(n, serverData.shortages.length, function (v) { return String(v); });
           badge.hidden = false;
           badge.textContent = String(serverData.shortages.length);
@@ -641,21 +725,24 @@
         if (shortageSendError) noticeBox.appendChild(el("p", "notice-err", shortageSendError));
         if (serverData.loaded && serverData.error) {
           noticeBox.appendChild(el("p", "notice-err",
-            "Mất kết nối máy chủ — đang hiện dữ liệu lần tải gần nhất, trang sẽ tự thử tải lại."));
+            T("Mất kết nối máy chủ — đang hiện dữ liệu lần tải gần nhất, trang sẽ tự thử tải lại.",
+              "Lost connection to the server — showing the last loaded data; the page will keep retrying.")));
         }
 
         if (!serverData.loaded) {
           if (serverData.error) {
             wrap.appendChild(errorBoxWithRetry(
-              "Không kết nối được máy chủ dữ liệu nên chưa tải được danh sách thiếu. Trang đang tự thử kết nối lại — hoặc bấm nút bên dưới để thử ngay. Các tab Sydney và Packaging vẫn đếm, tải CSV và sao chép bình thường."));
+              T("Không kết nối được máy chủ dữ liệu nên chưa tải được danh sách thiếu. Trang đang tự thử kết nối lại — hoặc bấm nút bên dưới để thử ngay. Các tab Sydney và Packaging vẫn đếm, tải CSV và sao chép bình thường.",
+                "Can't reach the data server, so the shortage list hasn't loaded yet. The page is retrying automatically — or tap the button below to try now. The Sydney and Packaging tabs still count, download CSV and copy as usual.")));
           } else {
-            wrap.appendChild(el("p", "empty-note", "Đang tải danh sách thiếu từ máy chủ…"));
+            wrap.appendChild(el("p", "empty-note", T("Đang tải danh sách thiếu từ máy chủ…", "Loading the shortage list from the server…")));
           }
           return;
         }
         if (serverData.shortages.length === 0) {
           wrap.appendChild(el("p", "empty-note",
-            "Hiện không có món nào đang thiếu. Khi có báo mới, món đó sẽ hiện ở đây."));
+            T("Hiện không có món nào đang thiếu. Khi có báo mới, món đó sẽ hiện ở đây.",
+              "Nothing is low right now. When a new report comes in, the item will appear here.")));
           return;
         }
         var ul = el("ul", "shortage-list");
@@ -671,7 +758,7 @@
           var main = el("div", "shortage-main");
           main.appendChild(el("p", "shortage-name", s.item));
           main.appendChild(el("p", "shortage-meta",
-            "Còn lại: " + (s.quantity || "—") + " · " + (s.reporter || "—") + " · " + fmtServerTime(s.time)));
+            T("Còn lại: ", "Left: ") + (s.quantity || "—") + " · " + (s.reporter || "—") + " · " + fmtServerTime(s.time)));
           if (s.note) main.appendChild(el("p", "shortage-meta", s.note));
           top.appendChild(main);
           top.appendChild(statusBadge(s.status));
@@ -679,12 +766,12 @@
 
           if (confirmItem === s.item) {
             var box = el("div", "confirm-box");
-            box.appendChild(el("p", "confirm-title", "Xóa " + s.item + " khỏi danh sách thiếu?"));
-            box.appendChild(el("p", "confirm-sub", "Món này sẽ được báo là “Đã nhập lại”."));
+            box.appendChild(el("p", "confirm-title", T("Xóa " + s.item + " khỏi danh sách thiếu?", "Remove " + s.item + " from the shortage list?")));
+            box.appendChild(el("p", "confirm-sub", T("Món này sẽ được báo là “Đã nhập lại”.", "This item will be reported as “Restocked”.")));
             if (!state.person) {
               var ask = el("div");
               ask.style.marginTop = "0.75rem";
-              ask.appendChild(el("span", "field-label", "Ai đang báo món này đã nhập đủ?"));
+              ask.appendChild(el("span", "field-label", T("Ai đang báo món này đã nhập đủ?", "Who is reporting this item as restocked?")));
               var pickerWrap = el("div");
               pickerWrap.style.marginTop = "0.5rem";
               buildPersonPicker(pickerWrap, function () { shortagePersonError = ""; renderShortages(); });
@@ -693,12 +780,12 @@
             }
             if (shortagePersonError) box.appendChild(el("p", "err-text", shortagePersonError));
             var actions = el("div", "confirm-actions");
-            var cancel = el("button", "confirm-cancel", "Huỷ");
+            var cancel = el("button", "confirm-cancel", T("Huỷ", "Cancel"));
             cancel.type = "button";
             cancel.addEventListener("click", function () {
               confirmItem = null; shortagePersonError = ""; renderShortages();
             });
-            var ok = el("button", "confirm-ok", "Xác nhận");
+            var ok = el("button", "confirm-ok", T("Xác nhận", "Confirm"));
             ok.type = "button";
             ok.addEventListener("click", function () { confirmRestocked(s, ok, cancel); });
             actions.appendChild(cancel);
@@ -706,9 +793,9 @@
             box.appendChild(actions);
             li.appendChild(box);
           } else {
-            var btn = el("button", "restock-btn", "✓ Đã nhập đủ — xoá khỏi danh sách");
+            var btn = el("button", "restock-btn", T("✓ Đã nhập đủ — xoá khỏi danh sách", "✓ Restocked — remove from list"));
             btn.type = "button";
-            btn.setAttribute("aria-label", "Đã nhập đủ — xóa " + s.item + " khỏi danh sách thiếu");
+            btn.setAttribute("aria-label", T("Đã nhập đủ — xóa " + s.item + " khỏi danh sách thiếu", "Restocked — remove " + s.item + " from the shortage list"));
             btn.addEventListener("click", function () {
               confirmItem = s.item;
               shortageNotice = ""; shortageSendError = ""; shortagePersonError = "";
@@ -723,7 +810,7 @@
 
       function confirmRestocked(s, okBtn, cancelBtn) {
         if (!state.person) {
-          shortagePersonError = "Chọn người báo trước khi xác nhận.";
+          shortagePersonError = T("Chọn người báo trước khi xác nhận.", "Choose who is reporting before confirming.");
           renderShortages();
           return;
         }
@@ -731,7 +818,7 @@
         shortageSendError = "";
         okBtn.disabled = true;
         cancelBtn.disabled = true;
-        okBtn.textContent = "Đang gửi…";
+        okBtn.textContent = T("Đang gửi…", "Sending…");
         apiPost({
           action: "reportShortage",
           item: s.item,
@@ -746,11 +833,12 @@
           burstAt();
           setTimeout(function () {
             leavingItem = null;
-            shortageNotice = "Đã xóa " + s.item + " khỏi danh sách thiếu.";
+            shortageNotice = T("Đã xóa " + s.item + " khỏi danh sách thiếu.", "Removed " + s.item + " from the shortage list.");
             refreshData();
           }, reducedMotion() ? 60 : 560);
         }).catch(function () {
-          shortageSendError = "Gửi không thành công cho “" + s.item + "” — kiểm tra mạng rồi thử lại. Món vẫn còn trong danh sách.";
+          shortageSendError = T("Gửi không thành công cho “" + s.item + "” — kiểm tra mạng rồi thử lại. Món vẫn còn trong danh sách.",
+            "Couldn't send for “" + s.item + "” — check your connection and try again. The item is still on the list.");
           renderShortages();
         });
       }
@@ -779,11 +867,11 @@
         wrap.innerHTML = "";
         if (formState.sent) {
           var card = el("div", "card rise-in");
-          card.appendChild(el("p", null, "Đã gửi báo cáo."));
+          card.appendChild(el("p", null, T("Đã gửi báo cáo.", "Report sent.")));
           card.querySelector("p").style.cssText = "font-weight:600;color:var(--green);margin:0";
           var dl = el("dl", "sent-summary");
-          [["Mặt hàng", formState.sent.item], ["Tình trạng", formState.sent.status],
-           ["Số lượng còn lại", formState.sent.qty], ["Người báo", formState.sent.person]
+          [[T("Mặt hàng", "Item"), formState.sent.item], [T("Tình trạng", "Status"), statusLabel(formState.sent.status)],
+           [T("Số lượng còn lại", "Quantity left"), formState.sent.qty], [T("Người báo", "Reporter"), formState.sent.person]
           ].forEach(function (pair) {
             var row = el("div", "row");
             row.appendChild(el("dt", null, pair[0]));
@@ -791,7 +879,7 @@
             dl.appendChild(row);
           });
           card.appendChild(dl);
-          var again = el("button", "primary-btn", "Báo tiếp món khác");
+          var again = el("button", "primary-btn", T("Báo tiếp món khác", "Report another item"));
           again.type = "button";
           again.style.marginTop = "1rem";
           again.addEventListener("click", function () {
@@ -809,13 +897,13 @@
 
         /* 1 · Item */
         var c1 = el("div", "card");
-        var l1 = el("label", "field-label", "1 · Mặt hàng");
+        var l1 = el("label", "field-label", T("1 · Mặt hàng", "1 · Item"));
         l1.setAttribute("for", "itemSearch");
         c1.appendChild(l1);
         var search = document.createElement("input");
         search.id = "itemSearch"; search.type = "search"; search.className = "text-input";
         search.value = formState.search;
-        search.placeholder = "Tìm món… (ví dụ: mayo, rice, gà)";
+        search.placeholder = T("Tìm món… (ví dụ: mayo, rice, gà)", "Search items… (e.g. mayo, rice, chicken)");
         search.addEventListener("input", function () {
           formState.search = search.value;
           renderItemList();
@@ -823,15 +911,16 @@
         c1.appendChild(search);
         var chips = el("div", "chip-row");
         chips.setAttribute("role", "group");
-        chips.setAttribute("aria-label", "Nhóm hàng");
+        chips.setAttribute("aria-label", T("Nhóm hàng", "Item categories"));
         CATEGORIES.forEach(function (c) {
-          var b = el("button", "chip" + (formState.cat === c ? " selected" : ""), c);
+          var b = el("button", "chip" + (formState.cat === c ? " selected" : ""), c === "Tất cả" ? T("Tất cả", "All") : c);
           b.type = "button";
+          b.setAttribute("data-cat", c);
           b.setAttribute("aria-pressed", formState.cat === c ? "true" : "false");
           b.addEventListener("click", function () {
             formState.cat = c;
             chips.querySelectorAll(".chip").forEach(function (x) {
-              var on = x.textContent === c;
+              var on = x.getAttribute("data-cat") === c;
               x.classList.toggle("selected", on);
               x.setAttribute("aria-pressed", on ? "true" : "false");
             });
@@ -843,7 +932,7 @@
         var listBox = el("div", "item-list");
         listBox.id = "itemListBox";
         listBox.setAttribute("role", "listbox");
-        listBox.setAttribute("aria-label", "Danh sách mặt hàng");
+        listBox.setAttribute("aria-label", T("Danh sách mặt hàng", "Item list"));
         c1.appendChild(listBox);
         var chosen = el("p");
         chosen.id = "chosenLine";
@@ -857,14 +946,15 @@
 
         /* 2 · Status */
         var c2 = el("div", "card");
-        c2.appendChild(el("span", "field-label", "2 · Tình trạng"));
+        c2.appendChild(el("span", "field-label", T("2 · Tình trạng", "2 · Status")));
         var sg = el("div", "status-grid");
         sg.setAttribute("role", "radiogroup");
-        sg.setAttribute("aria-label", "Tình trạng");
+        sg.setAttribute("aria-label", T("Tình trạng", "Status"));
         ["Hết hàng", "Sắp hết", "Đã nhập lại"].forEach(function (s) {
-          var b = el("button", "status-btn", s);
+          var b = el("button", "status-btn", statusLabel(s));
           b.type = "button";
           b.setAttribute("role", "radio");
+          b.setAttribute("data-status", s);
           if (formState.status === s) {
             b.classList.add("selected");
             if (s === "Đã nhập lại") b.classList.add("green");
@@ -873,7 +963,7 @@
           b.addEventListener("click", function () {
             formState.status = s;
             sg.querySelectorAll(".status-btn").forEach(function (x) {
-              var on = x.textContent === s;
+              var on = x.getAttribute("data-status") === s;
               x.classList.toggle("selected", on);
               x.classList.toggle("green", on && s === "Đã nhập lại");
               x.setAttribute("aria-checked", on ? "true" : "false");
@@ -887,25 +977,25 @@
 
         /* 3 · Qty + note */
         var c3 = el("div", "card");
-        var l3 = el("label", "field-label", "3 · Số lượng còn lại");
+        var l3 = el("label", "field-label", T("3 · Số lượng còn lại", "3 · Quantity left"));
         l3.setAttribute("for", "qtyInput");
         c3.appendChild(l3);
         var qty = document.createElement("input");
         qty.id = "qtyInput"; qty.type = "text"; qty.className = "text-input";
         qty.value = formState.qty;
-        qty.placeholder = "Ví dụ: 0, 2 thùng, 5kg…";
+        qty.placeholder = T("Ví dụ: 0, 2 thùng, 5kg…", "E.g. 0, 2 boxes, 5kg…");
         qty.setAttribute("name", "qtyText");
         qty.addEventListener("input", function () { formState.qty = qty.value; });
         c3.appendChild(qty);
         if (formState.errors.qty) c3.appendChild(el("p", "err-text", formState.errors.qty));
-        var ln = el("label", "field-label", "Ghi chú (không bắt buộc)");
+        var ln = el("label", "field-label", T("Ghi chú (không bắt buộc)", "Note (optional)"));
         ln.setAttribute("for", "noteInput");
         ln.style.marginTop = "1rem";
         c3.appendChild(ln);
         var note = document.createElement("input");
         note.id = "noteInput"; note.type = "text"; note.className = "text-input";
         note.value = formState.note;
-        note.placeholder = "Ví dụ: máy làm mayo Shop 3 đang hỏng";
+        note.placeholder = T("Ví dụ: máy làm mayo Shop 3 đang hỏng", "E.g. Shop 3's mayo machine is broken");
         note.setAttribute("name", "note");
         note.addEventListener("input", function () { formState.note = note.value; });
         c3.appendChild(note);
@@ -913,7 +1003,7 @@
 
         /* 4 · Person */
         var c4 = el("div", "card");
-        c4.appendChild(el("span", "field-label", "4 · Người báo"));
+        c4.appendChild(el("span", "field-label", T("4 · Người báo", "4 · Reporter")));
         var pw = el("div");
         pw.style.marginTop = "0.5rem";
         var pickerRow = buildPersonPicker(pw);
@@ -928,7 +1018,7 @@
           form.appendChild(se);
         }
 
-        var submit = el("button", "primary-btn", formState.sending ? "Đang gửi…" : "Gửi báo cáo");
+        var submit = el("button", "primary-btn", formState.sending ? T("Đang gửi…", "Sending…") : T("Gửi báo cáo", "Send report"));
         submit.type = "submit";
         submit.disabled = formState.sending;
         form.appendChild(submit);
@@ -944,7 +1034,7 @@
         box.innerHTML = "";
         var items = filteredCatalogItems();
         if (items.length === 0) {
-          box.appendChild(el("p", "item-none", "Không tìm thấy món nào khớp."));
+          box.appendChild(el("p", "item-none", T("Không tìm thấy món nào khớp.", "No matching items found.")));
         } else {
           items.forEach(function (it) {
             var b = el("button", "item-opt" + (formState.item === it.name ? " selected" : ""));
@@ -974,7 +1064,7 @@
         if (!c) return;
         c.innerHTML = "";
         if (formState.item) {
-          c.appendChild(document.createTextNode("Đã chọn: "));
+          c.appendChild(document.createTextNode(T("Đã chọn: ", "Selected: ")));
           var st = el("strong", null, formState.item);
           c.appendChild(st);
         }
@@ -983,10 +1073,10 @@
       function submitReport(e) {
         e.preventDefault();
         var errs = {};
-        if (!formState.item) errs.item = "Chọn một mặt hàng trong danh sách.";
-        if (!formState.status) errs.status = "Chọn tình trạng của món này.";
-        if (!formState.qty.trim()) errs.qty = "Nhập số lượng còn lại (ví dụ: 0, 2 thùng, 5kg).";
-        if (!state.person) errs.person = "Chọn người báo.";
+        if (!formState.item) errs.item = T("Chọn một mặt hàng trong danh sách.", "Choose an item from the list.");
+        if (!formState.status) errs.status = T("Chọn tình trạng của món này.", "Choose the status of this item.");
+        if (!formState.qty.trim()) errs.qty = T("Nhập số lượng còn lại (ví dụ: 0, 2 thùng, 5kg).", "Enter the quantity left (e.g. 0, 2 boxes, 5kg).");
+        if (!state.person) errs.person = T("Chọn người báo.", "Choose who is reporting.");
         formState.errors = errs;
         formState.sendError = "";
         if (Object.keys(errs).length > 0) { renderReportForm(); return; }
@@ -1011,7 +1101,7 @@
           renderReportForm();
         }).catch(function () {
           formState.sending = false;
-          formState.sendError = "Gửi không thành công — kiểm tra mạng rồi thử lại.";
+          formState.sendError = T("Gửi không thành công — kiểm tra mạng rồi thử lại.", "Sending failed — check your connection and try again.");
           renderReportForm();
         });
       }
@@ -1087,16 +1177,16 @@
         panel.innerHTML = "";
 
         var section = el("section", "block");
-        section.setAttribute("aria-label", "Stocktake và order — " + list.label);
+        section.setAttribute("aria-label", T("Stocktake và order — ", "Stocktake & order — ") + list.label);
         var head = el("div", "section-head");
         head.appendChild(el("h2", null, list.label));
-        head.appendChild(el("span", "aside-note", "Theo " + list.tabNote));
+        head.appendChild(el("span", "aside-note", T("Theo ", "From ") + list.tabNote));
         section.appendChild(head);
 
         /* Person card */
         var pc = el("div", "card");
         pc.id = "stPersonCard-" + listId;
-        pc.appendChild(el("span", "field-label", "Người làm stocktake"));
+        pc.appendChild(el("span", "field-label", T("Người làm stocktake", "Stocktake done by")));
         var pw = el("div");
         pw.style.marginTop = "0.5rem";
         var pickerRow = buildPersonPicker(pw);
@@ -1112,7 +1202,7 @@
         var bar = el("div", "totals-bar");
         var bl = el("span", "t-label");
         bl.id = "countedLine-" + listId;
-        bl.textContent = "Đã đếm " + totals.counted + "/" + list.total + " món";
+        bl.textContent = T("Đã đếm ", "Counted ") + totals.counted + "/" + list.total + T(" món", " items");
         bar.appendChild(bl);
         var bv = el("span", "tnum t-value");
         var bvNum = el("span");
@@ -1127,8 +1217,8 @@
         search.className = "text-input";
         search.style.background = "var(--surface)";
         search.value = st.search;
-        search.placeholder = "Tìm món trong bảng…";
-        search.setAttribute("aria-label", "Tìm món trong bảng " + list.label);
+        search.placeholder = T("Tìm món trong bảng…", "Search items in this list…");
+        search.setAttribute("aria-label", T("Tìm món trong bảng ", "Search items in ") + list.label);
         search.addEventListener("input", function () {
           st.search = search.value;
           renderStockRows(listId);
@@ -1146,7 +1236,7 @@
         var summary = el("div", "card");
         summary.style.marginTop = "1rem";
         var gt = el("div", "grand-total");
-        gt.appendChild(el("span", "g-label", "Tổng tiền đặt — " + list.label));
+        gt.appendChild(el("span", "g-label", T("Tổng tiền đặt — ", "Order total — ") + list.label));
         var gv = el("span", "tnum g-value");
         var gvNum = el("span");
         gv.appendChild(gvNum);
@@ -1165,10 +1255,10 @@
         summary.appendChild(prog);
 
         var actions = el("div", "action-stack");
-        var andyBtn = el("button", "andy-btn", "Gửi cho Andy");
+        var andyBtn = el("button", "andy-btn", T("Gửi cho Andy", "Send to Andy"));
         andyBtn.type = "button";
         andyBtn.id = "sendAndyBtn-" + listId;
-        andyBtn.setAttribute("aria-label", "Gửi thẳng bảng stocktake " + list.label + " cho Andy");
+        andyBtn.setAttribute("aria-label", T("Gửi thẳng bảng stocktake " + list.label + " cho Andy", "Send the " + list.label + " stocktake straight to Andy"));
         andyBtn.addEventListener("click", function () { doSendToAndy(listId); });
         actions.appendChild(andyBtn);
         var sendBtn = el("button", "send-btn");
@@ -1177,13 +1267,13 @@
         sendBtn.addEventListener("click", function () { doSendShortages(listId); });
         actions.appendChild(sendBtn);
         var row3 = el("div", "btn-row3");
-        var bCsv = el("button", "ghost-btn", "Tải CSV");
+        var bCsv = el("button", "ghost-btn", T("Tải CSV", "Download CSV"));
         bCsv.type = "button";
         bCsv.addEventListener("click", function () { downloadCsv(listId); });
-        var bCopy = el("button", "ghost-btn", "Sao chép text");
+        var bCopy = el("button", "ghost-btn", T("Sao chép text", "Copy text"));
         bCopy.type = "button";
         bCopy.addEventListener("click", function () { copyStockText(listId); });
-        var bReset = el("button", "ghost-btn", "Xoá số đã nhập");
+        var bReset = el("button", "ghost-btn", T("Xoá số đã nhập", "Clear numbers"));
         bReset.type = "button";
         bReset.addEventListener("click", function () {
           st.values = {}; st.progress = null;
@@ -1207,10 +1297,10 @@
         var q = norm(st.search.trim());
         var rows = rowsOf(listId).filter(function (r) { return !q || norm(r.name).indexOf(q) !== -1; });
         var shown = $("#shownLine-" + listId);
-        if (shown) shown.textContent = "Đang hiện " + rows.length + " / " + list.total + " món — " + list.label;
+        if (shown) shown.textContent = T("Đang hiện ", "Showing ") + rows.length + " / " + list.total + T(" món — ", " items — ") + list.label;
         wrap.innerHTML = "";
         if (rows.length === 0) {
-          wrap.appendChild(el("p", "empty-note", "Không tìm thấy món nào khớp."));
+          wrap.appendChild(el("p", "empty-note", T("Không tìm thấy món nào khớp.", "No matching items found.")));
           return;
         }
         var cats = [];
@@ -1238,7 +1328,7 @@
             }
             li.appendChild(top);
             var inputs = el("div", "row-inputs");
-            [["stock", "Còn lại"], ["order", "Đặt thêm"]].forEach(function (pair) {
+            [["stock", T("Còn lại", "On hand")], ["order", T("Đặt thêm", "Order")]].forEach(function (pair) {
               var lab = document.createElement("label");
               lab.appendChild(el("span", "in-label", pair[1]));
               var inp = document.createElement("input");
@@ -1257,7 +1347,7 @@
             });
             var cost = el("p", "row-cost tnum" + (c.costCents > 0 ? " has" : ""), money(c.costCents));
             cost.id = "rowCost-" + listId + "-" + r.key;
-            cost.setAttribute("aria-label", "Tiền đặt — " + r.name);
+            cost.setAttribute("aria-label", T("Tiền đặt — ", "Order cost — ") + r.name);
             inputs.appendChild(cost);
             li.appendChild(inputs);
             ul.appendChild(li);
@@ -1286,7 +1376,7 @@
         var totals = totalsOf(listId);
         var counted = $("#countedLine-" + listId);
         var list = listById(listId);
-        if (counted) counted.textContent = "Đã đếm " + totals.counted + "/" + list.total + " món";
+        if (counted) counted.textContent = T("Đã đếm ", "Counted ") + totals.counted + "/" + list.total + T(" món", " items");
         document.querySelectorAll("#panel-" + listId + " .totals-bar .t-value span, #panel-" + listId + " .g-value span").forEach(function (sp) {
           animateNumber(sp, totals.cents, money);
         });
@@ -1299,10 +1389,11 @@
         var list = listById(listId);
         var flags = flagsOf(listId);
         wrap.innerHTML = "";
-        wrap.appendChild(el("h3", "flags-title", "Món sẽ gửi về danh sách thiếu (" + flags.length + ")"));
+        wrap.appendChild(el("h3", "flags-title", T("Món sẽ gửi về danh sách thiếu (", "Items to send to the shortage list (") + flags.length + ")"));
         if (flags.length === 0) {
           wrap.appendChild(el("p", "flags-empty",
-            "Chưa có món nào hết hoặc sắp hết. Món còn 0 tự gắn “Hết hàng”; món còn ít mà có đặt thêm gắn “Sắp hết”."));
+            T("Chưa có món nào hết hoặc sắp hết. Món còn 0 tự gắn “Hết hàng”; món còn ít mà có đặt thêm gắn “Sắp hết”.",
+              "No items are out or low yet. An item at 0 is flagged “Out of stock”; a low item with an order quantity is flagged “Low stock”.")));
         } else {
           var ul = el("ul", "flags-list");
           flags.forEach(function (f) {
@@ -1310,9 +1401,9 @@
             var main = el("div", "flag-main");
             main.appendChild(el("p", "flag-name", f.r.catalog || f.r.name));
             var meta = "";
-            if (f.r.catalog && f.r.catalog !== f.r.name) meta += "Trong bảng stocktake: " + f.r.name + " · ";
-            meta += f.r.listLabel + " · Còn lại: " + qtyTextFor(f.r, f.c);
-            if (f.c.order) meta += " · Đặt thêm: " + numStr(f.c.order) + (f.r.unit ? " " + f.r.unit : "");
+            if (f.r.catalog && f.r.catalog !== f.r.name) meta += T("Trong bảng stocktake: ", "In the stocktake list: ") + f.r.name + " · ";
+            meta += f.r.listLabel + T(" · Còn lại: ", " · Left: ") + qtyDisplayFor(f.r, f.c);
+            if (f.c.order) meta += T(" · Đặt thêm: ", " · Order: ") + numStr(f.c.order) + (f.r.unit ? " " + f.r.unit : "");
             main.appendChild(el("p", "flag-meta", meta));
             li.appendChild(main);
             li.appendChild(statusBadge(f.c.flag));
@@ -1324,15 +1415,15 @@
         if (sendBtn) {
           var st = stockState[listId];
           sendBtn.disabled = st.sending || flags.length === 0;
-          sendBtn.textContent = st.sending ? "Đang gửi…"
-            : flags.length ? "Gửi danh sách thiếu (" + flags.length + " món)"
-            : "Gửi danh sách thiếu";
+          sendBtn.textContent = st.sending ? T("Đang gửi…", "Sending…")
+            : flags.length ? T("Gửi danh sách thiếu (", "Send shortage list (") + flags.length + T(" món)", " items)")
+            : T("Gửi danh sách thiếu", "Send shortage list");
         }
         var andyBtn2 = $("#sendAndyBtn-" + listId);
         if (andyBtn2) {
           var st2 = stockState[listId];
           andyBtn2.disabled = !!st2.sendingAndy;
-          andyBtn2.textContent = st2.sendingAndy ? "Đang gửi cho Andy…" : "Gửi cho Andy";
+          andyBtn2.textContent = st2.sendingAndy ? T("Đang gửi cho Andy…", "Sending to Andy…") : T("Gửi cho Andy", "Send to Andy");
         }
         var prog = $("#progress-" + listId);
         var p = stockState[listId].progress;
@@ -1353,7 +1444,7 @@
         var flags = flagsOf(listId);
         if (!state.person) {
           var err = $("#stPersonErr-" + listId);
-          if (err) { err.hidden = false; err.textContent = "Chọn người làm stocktake trước khi gửi."; }
+          if (err) { err.hidden = false; err.textContent = T("Chọn người làm stocktake trước khi gửi.", "Choose who did the stocktake before sending."); }
           var card = document.getElementById("stPersonCard-" + listId);
           if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
           return;
@@ -1361,7 +1452,7 @@
         var perr = $("#stPersonErr-" + listId);
         if (perr) perr.hidden = true;
         if (flags.length === 0) {
-          st.progress = { msg: "Chưa có món nào hết hoặc sắp hết để gửi — nhập số Còn lại / Đặt thêm trước.", kind: "err" };
+          st.progress = { msg: T("Chưa có món nào hết hoặc sắp hết để gửi — nhập số Còn lại / Đặt thêm trước.", "No out-of-stock or low items to send yet — enter On hand / Order numbers first."), kind: "err" };
           renderFlags(listId);
           return;
         }
@@ -1373,18 +1464,18 @@
             st.sending = false;
             if (failed === 0) {
               refreshData();
-              st.progress = { msg: "Đã gửi " + done + " món về danh sách hàng thiếu của Shop 1.", kind: "ok" };
+              st.progress = { msg: T("Đã gửi " + done + " món về danh sách hàng thiếu của Shop 1.", "Sent " + done + " items to Shop 1's shortage list."), kind: "ok" };
               burstAt();
-              showToast("Đã gửi " + done + " món thiếu từ stocktake.");
+              showToast(T("Đã gửi " + done + " món thiếu từ stocktake.", "Sent " + done + " low items from the stocktake."));
             } else {
-              st.progress = { msg: "Đã gửi " + done + "/" + flags.length + " món — " + failed + " món lỗi mạng, kiểm tra kết nối rồi gửi lại.", kind: "err" };
+              st.progress = { msg: T("Đã gửi " + done + "/" + flags.length + " món — " + failed + " món lỗi mạng, kiểm tra kết nối rồi gửi lại.", "Sent " + done + "/" + flags.length + " items — " + failed + " failed due to network; check your connection and send again."), kind: "err" };
             }
             renderFlags(listId);
             return;
           }
           var f = flags[i];
           var sentName = f.r.catalog || f.r.name;
-          st.progress = { msg: "Đang gửi " + (i + 1) + "/" + flags.length + ": " + sentName + "…", kind: "" };
+          st.progress = { msg: T("Đang gửi ", "Sending ") + (i + 1) + "/" + flags.length + ": " + sentName + "…", kind: "" };
           renderFlags(listId);
           i++;
           apiPost({
@@ -1406,10 +1497,10 @@
           var s = String(v);
           return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
         }
-        var today = new Date().toLocaleDateString("vi-VN", { timeZone: "Australia/Sydney", day: "2-digit", month: "2-digit", year: "numeric" });
+        var today = new Date().toLocaleDateString(lang === "en" ? "en-AU" : "vi-VN", { timeZone: "Australia/Sydney", day: "2-digit", month: "2-digit", year: "numeric" });
         var lines = [];
-        lines.push(["Stocktake Shop 1 — " + list.label + " — " + today + " — Người làm: " + (state.person || "—")].map(esc).join(","));
-        lines.push(["Nhóm", "Mặt hàng", "Đơn vị", "Đơn giá", "Còn lại", "Đặt thêm", "Tiền đặt"].map(esc).join(","));
+        lines.push(["Stocktake Shop 1 — " + list.label + " — " + today + T(" — Người làm: ", " — Done by: ") + (state.person || "—")].map(esc).join(","));
+        lines.push([T("Nhóm", "Group"), T("Mặt hàng", "Item"), T("Đơn vị", "Unit"), T("Đơn giá", "Unit price"), T("Còn lại", "On hand"), T("Đặt thêm", "Order"), T("Tiền đặt", "Order cost")].map(esc).join(","));
         var sub = 0;
         rowsOf(listId).forEach(function (r) {
           var c = calcOf(listId, r.key);
@@ -1418,7 +1509,7 @@
             c.stock != null ? numStr(c.stock) : "", c.order != null ? numStr(c.order) : "",
             c.costCents ? (c.costCents / 100).toFixed(2) : ""].map(esc).join(","));
         });
-        lines.push(["TỔNG TIỀN ĐẶT — " + list.label, "", "", "", "", "", (sub / 100).toFixed(2)].map(esc).join(","));
+        lines.push([T("TỔNG TIỀN ĐẶT — ", "ORDER TOTAL — ") + list.label, "", "", "", "", "", (sub / 100).toFixed(2)].map(esc).join(","));
         var blob = new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
         var a = document.createElement("a");
         a.href = URL.createObjectURL(blob);
@@ -1426,28 +1517,28 @@
         document.body.appendChild(a);
         a.click();
         setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
-        showToast("Đã tải bảng stocktake (CSV).");
+        showToast(T("Đã tải bảng stocktake (CSV).", "Stocktake downloaded (CSV)."));
       }
 
       /* Nội dung text của bảng stocktake — dùng chung cho Sao chép
          và nút Gửi cho Andy, để hai nơi luôn giống hệt nhau. */
       function buildStockText(listId) {
         var list = listById(listId);
-        var today = new Date().toLocaleDateString("vi-VN", { timeZone: "Australia/Sydney", day: "2-digit", month: "2-digit", year: "numeric" });
+        var today = new Date().toLocaleDateString(lang === "en" ? "en-AU" : "vi-VN", { timeZone: "Australia/Sydney", day: "2-digit", month: "2-digit", year: "numeric" });
         var out = ["STOCKTAKE SHOP 1 — " + list.label.toUpperCase() + " — " + today,
-                   "Người làm: " + (state.person || "—"), ""];
+                   T("Người làm: ", "Done by: ") + (state.person || "—"), ""];
         var any = false, sub = 0;
         rowsOf(listId).forEach(function (r) {
           var c = calcOf(listId, r.key);
           if (!c.counted) return;
           any = true;
           sub += c.costCents;
-          out.push("- " + r.name + ": còn " + (c.stock != null ? numStr(c.stock) : "—") + (r.unit ? " " + r.unit : "") +
-            " · đặt " + (c.order != null ? numStr(c.order) : "0") +
+          out.push("- " + r.name + T(": còn ", ": on hand ") + (c.stock != null ? numStr(c.stock) : "—") + (r.unit ? " " + r.unit : "") +
+            T(" · đặt ", " · order ") + (c.order != null ? numStr(c.order) : "0") +
             (c.costCents ? " · " + money(c.costCents) : "") +
-            (c.flag ? " · " + c.flag.toUpperCase() : ""));
+            (c.flag ? " · " + statusLabel(c.flag).toUpperCase() : ""));
         });
-        if (any) out.push("", "TỔNG TIỀN ĐẶT HÀNG: " + money(sub));
+        if (any) out.push("", T("TỔNG TIỀN ĐẶT HÀNG: ", "ORDER TOTAL: ") + money(sub));
         return { text: out.join("\n"), any: any, subCents: sub };
       }
 
@@ -1457,7 +1548,7 @@
         if (st.sendingAndy) return;
         if (!state.person) {
           var err = $("#stPersonErr-" + listId);
-          if (err) { err.hidden = false; err.textContent = "Chọn người làm stocktake trước khi gửi cho Andy."; }
+          if (err) { err.hidden = false; err.textContent = T("Chọn người làm stocktake trước khi gửi cho Andy.", "Choose who did the stocktake before sending to Andy."); }
           var card = document.getElementById("stPersonCard-" + listId);
           if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
           return;
@@ -1466,14 +1557,14 @@
         if (perr2) perr2.hidden = true;
         var built = buildStockText(listId);
         if (!built.any) {
-          st.progress = { msg: "Chưa nhập số nào để gửi — nhập số Còn lại / Đặt thêm trước khi gửi cho Andy.", kind: "err" };
+          st.progress = { msg: T("Chưa nhập số nào để gửi — nhập số Còn lại / Đặt thêm trước khi gửi cho Andy.", "No numbers entered yet — enter On hand / Order numbers before sending to Andy."), kind: "err" };
           renderFlags(listId);
           return;
         }
         var listName = listId === "sydney" ? "Sydney" : "Packaging";
         var totalText = money(built.subCents);
         st.sendingAndy = true;
-        st.progress = { msg: "Đang gửi bảng " + listName + " cho Andy…", kind: "info" };
+        st.progress = { msg: T("Đang gửi bảng " + listName + " cho Andy…", "Sending the " + listName + " list to Andy…"), kind: "info" };
         renderFlags(listId);
         apiPost({
           action: "sendStocktake",
@@ -1483,27 +1574,27 @@
           body: built.text
         }).then(function () {
           st.sendingAndy = false;
-          st.progress = { msg: "Đã gửi bảng " + listName + " cho Andy — tổng tiền đặt " + totalText + ".", kind: "ok" };
+          st.progress = { msg: T("Đã gửi bảng " + listName + " cho Andy — tổng tiền đặt " + totalText + ".", "Sent the " + listName + " list to Andy — order total " + totalText + "."), kind: "ok" };
           renderFlags(listId);
           burstAt();
-          showToast("Đã gửi bảng " + listName + " cho Andy.");
+          showToast(T("Đã gửi bảng " + listName + " cho Andy.", "Sent the " + listName + " list to Andy."));
         }).catch(function () {
           st.sendingAndy = false;
-          st.progress = { msg: "Gửi cho Andy không thành công — kiểm tra mạng rồi thử lại. Bảng đã nhập vẫn còn nguyên.", kind: "err" };
+          st.progress = { msg: T("Gửi cho Andy không thành công — kiểm tra mạng rồi thử lại. Bảng đã nhập vẫn còn nguyên.", "Sending to Andy failed — check your connection and try again. Your entered numbers are still here."), kind: "err" };
           renderFlags(listId);
         });
       }
 
       function copyStockText(listId) {
         var built = buildStockText(listId);
-        if (!built.any) { showToast("Chưa nhập số nào để sao chép."); return; }
+        if (!built.any) { showToast(T("Chưa nhập số nào để sao chép.", "No numbers entered to copy yet.")); return; }
         var text = built.text;
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(text)
-            .then(function () { showToast("Đã sao chép bảng stocktake."); })
-            .catch(function () { showToast("Không sao chép được — dùng nút Tải CSV."); });
+            .then(function () { showToast(T("Đã sao chép bảng stocktake.", "Stocktake copied.")); })
+            .catch(function () { showToast(T("Không sao chép được — dùng nút Tải CSV.", "Couldn't copy — use Download CSV instead.")); });
         } else {
-          showToast("Không sao chép được — dùng nút Tải CSV.");
+          showToast(T("Không sao chép được — dùng nút Tải CSV.", "Couldn't copy — use Download CSV instead."));
         }
       }
 
@@ -1515,15 +1606,16 @@
         panel.innerHTML = "";
 
         var section = el("section", "block");
-        section.setAttribute("aria-label", "Nhắn tin cho trợ lí của Andy");
+        section.setAttribute("aria-label", T("Nhắn tin cho trợ lí của Andy", "Message Andy's assistant"));
         var head = el("div", "section-head");
-        head.appendChild(el("h2", null, "Nhắn tin cho trợ lí của Andy"));
+        head.appendChild(el("h2", null, T("Nhắn tin cho trợ lí của Andy", "Message Andy's assistant")));
         section.appendChild(head);
 
         var note = el("p", "msg-note");
-        var noteStrong = el("strong", null, "Tin nhắn gửi thẳng cho trợ lí của Andy. ");
+        var noteStrong = el("strong", null, T("Tin nhắn gửi thẳng cho trợ lí của Andy. ", "Messages go straight to Andy's assistant. "));
         note.appendChild(noteStrong);
-        note.appendChild(document.createTextNode("Tin nhắn được lưu ngay vào hệ thống của Shop 1 và chuyển cho Andy xem; mọi thay đổi trong hệ thống đều phải được Andy duyệt trước. Trợ lí trả lời trong vài giây tới vài phút — câu trả lời hiện ở mục Hỏi–đáp gần đây bên dưới, trang tự làm mới nên bạn không cần tải lại trang."));
+        note.appendChild(document.createTextNode(T("Tin nhắn được lưu ngay vào hệ thống của Shop 1 và chuyển cho Andy xem; mọi thay đổi trong hệ thống đều phải được Andy duyệt trước. Trợ lí trả lời trong vài giây tới vài phút — câu trả lời hiện ở mục Hỏi–đáp gần đây bên dưới, trang tự làm mới nên bạn không cần tải lại trang.",
+          "Your message is saved straight into Shop 1's system and passed to Andy; any change to the system needs Andy's approval first. The assistant replies within a few seconds to a few minutes — the reply appears in Recent Q&A below, and the page refreshes itself so you don't need to reload.")));
         section.appendChild(note);
 
         if (msgState.notice) section.appendChild(el("p", "notice-ok rise-in", msgState.notice));
@@ -1533,7 +1625,7 @@
         form.noValidate = true;
 
         var cPerson = el("div", "card");
-        cPerson.appendChild(el("span", "field-label", "1 · Bạn là ai?"));
+        cPerson.appendChild(el("span", "field-label", T("1 · Bạn là ai?", "1 · Who are you?")));
         var pw = el("div");
         pw.style.marginTop = "0.5rem";
         var pickerRow = buildPersonPicker(pw, function () { msgState.personError = ""; });
@@ -1543,21 +1635,21 @@
         form.appendChild(cPerson);
 
         var cMsg = el("div", "card");
-        var lm = el("label", "field-label", "2 · Nội dung tin nhắn");
+        var lm = el("label", "field-label", T("2 · Nội dung tin nhắn", "2 · Your message"));
         lm.setAttribute("for", "msgInput");
         cMsg.appendChild(lm);
         var ta = document.createElement("textarea");
         ta.id = "msgInput";
         ta.className = "text-area";
         ta.value = msgState.text;
-        ta.placeholder = "Gõ tin nhắn cho trợ lí… Ví dụ: Shop 3 cần thêm mayo tuần này, hoặc hỏi về lịch hàng về.";
-        ta.setAttribute("aria-label", "Nội dung tin nhắn cho trợ lí");
+        ta.placeholder = T("Gõ tin nhắn cho trợ lí… Ví dụ: Shop 3 cần thêm mayo tuần này, hoặc hỏi về lịch hàng về.", "Type a message for the assistant… E.g. Shop 3 needs more mayo this week, or ask about delivery schedules.");
+        ta.setAttribute("aria-label", T("Nội dung tin nhắn cho trợ lí", "Message for the assistant"));
         ta.addEventListener("input", function () { msgState.text = ta.value; });
         cMsg.appendChild(ta);
         if (msgState.error) cMsg.appendChild(el("p", "err-text", msgState.error));
         form.appendChild(cMsg);
 
-        var submit = el("button", "primary-btn", msgState.sending ? "Đang gửi…" : "Gửi tin nhắn");
+        var submit = el("button", "primary-btn", msgState.sending ? T("Đang gửi…", "Sending…") : T("Gửi tin nhắn", "Send message"));
         submit.type = "submit";
         submit.disabled = msgState.sending;
         form.appendChild(submit);
@@ -1568,7 +1660,7 @@
            để vòng làm mới 15 giây không đụng vào form đang gõ. */
         var board = el("section", "block-loose");
         board.id = "msgBoard";
-        board.setAttribute("aria-label", "Hỏi đáp gần đây");
+        board.setAttribute("aria-label", T("Hỏi đáp gần đây", "Recent Q&A"));
         section.appendChild(board);
         panel.appendChild(section);
         renderMessageBoard();
@@ -1580,23 +1672,24 @@
         if (!board) return;
         board.innerHTML = "";
         var bHead = el("div", "section-head");
-        bHead.appendChild(el("h2", null, "Hỏi–đáp gần đây"));
+        bHead.appendChild(el("h2", null, T("Hỏi–đáp gần đây", "Recent Q&A")));
         var msgs = serverData.messages;
         if (msgs.length > 0) {
-          bHead.appendChild(el("span", "count-pill tnum", String(msgs.length) + " tin"));
+          bHead.appendChild(el("span", "count-pill tnum", String(msgs.length) + T(" tin", " messages")));
         }
         board.appendChild(bHead);
         if (!serverData.loaded) {
           if (serverData.error) {
             board.appendChild(errorBoxWithRetry(
-              "Không kết nối được máy chủ để tải tin nhắn — trang đang tự thử kết nối lại, hoặc bấm nút bên dưới để thử ngay."));
+              T("Không kết nối được máy chủ để tải tin nhắn — trang đang tự thử kết nối lại, hoặc bấm nút bên dưới để thử ngay.",
+                "Can't reach the server to load messages — the page is retrying automatically, or tap the button below to try now.")));
           } else {
-            board.appendChild(el("p", "empty-note", "Đang tải tin nhắn…"));
+            board.appendChild(el("p", "empty-note", T("Đang tải tin nhắn…", "Loading messages…")));
           }
           return;
         }
         if (msgs.length === 0) {
-          board.appendChild(el("p", "empty-note", "Chưa có tin nhắn nào."));
+          board.appendChild(el("p", "empty-note", T("Chưa có tin nhắn nào.", "No messages yet.")));
           return;
         }
         var ul = el("ul", "msg-list");
@@ -1609,11 +1702,11 @@
           li.appendChild(el("p", "msg-q", m.message || ""));
           if (m.reply) {
             var aw = el("div", "msg-a-wrap");
-            aw.appendChild(el("p", "msg-a-label", "Trợ lí của Andy trả lời"));
+            aw.appendChild(el("p", "msg-a-label", T("Trợ lí của Andy trả lời", "Andy's assistant replied")));
             aw.appendChild(el("p", "msg-a", String(m.reply)));
             li.appendChild(aw);
           } else {
-            li.appendChild(el("p", "msg-pending", "Đang chờ trả lời — câu trả lời sẽ hiện ở đây, thường trong vài giây tới vài phút."));
+            li.appendChild(el("p", "msg-pending", T("Đang chờ trả lời — câu trả lời sẽ hiện ở đây, thường trong vài giây tới vài phút.", "Waiting for a reply — it will appear here, usually within a few seconds to a few minutes.")));
           }
           ul.appendChild(li);
         });
@@ -1626,8 +1719,8 @@
         msgState.personError = "";
         msgState.sendError = "";
         msgState.notice = "";
-        if (!state.person) msgState.personError = "Chọn tên của bạn trước khi gửi.";
-        if (!msgState.text.trim()) msgState.error = "Nhập nội dung tin nhắn trước khi gửi.";
+        if (!state.person) msgState.personError = T("Chọn tên của bạn trước khi gửi.", "Choose your name before sending.");
+        if (!msgState.text.trim()) msgState.error = T("Nhập nội dung tin nhắn trước khi gửi.", "Type your message before sending.");
         if (msgState.personError || msgState.error) { renderMessagesTab(); return; }
         msgState.sending = true;
         renderMessagesTab();
@@ -1636,13 +1729,14 @@
         apiPost({ action: "sendMessage", sender: sentPerson, message: sentText }).then(function () {
           msgState.sending = false;
           msgState.text = "";
-          msgState.notice = "Đã gửi tin nhắn của " + sentPerson + " cho trợ lí của Andy. Câu trả lời sẽ hiện ở mục Hỏi–đáp gần đây bên dưới — thường trong vài giây tới vài phút.";
+          msgState.notice = T("Đã gửi tin nhắn của " + sentPerson + " cho trợ lí của Andy. Câu trả lời sẽ hiện ở mục Hỏi–đáp gần đây bên dưới — thường trong vài giây tới vài phút.",
+            "Sent " + sentPerson + "'s message to Andy's assistant. The reply will appear in Recent Q&A below — usually within a few seconds to a few minutes.");
           renderMessagesTab();
           refreshData();
-          showToast("Đã gửi tin nhắn cho trợ lí.");
+          showToast(T("Đã gửi tin nhắn cho trợ lí.", "Message sent to the assistant."));
         }).catch(function () {
           msgState.sending = false;
-          msgState.sendError = "Gửi tin nhắn không thành công — kiểm tra mạng rồi thử lại. Nội dung bạn đã gõ vẫn còn ở trên.";
+          msgState.sendError = T("Gửi tin nhắn không thành công — kiểm tra mạng rồi thử lại. Nội dung bạn đã gõ vẫn còn ở trên.", "Sending failed — check your connection and try again. What you typed is still above.");
           renderMessagesTab();
           var ta2 = $("#msgInput");
           if (ta2) ta2.value = sentText;
@@ -1684,6 +1778,11 @@
       });
 
       /* ================= Init ================= */
+      var langBtnViEl = document.getElementById("langBtnVi");
+      var langBtnEnEl = document.getElementById("langBtnEn");
+      if (langBtnViEl) langBtnViEl.addEventListener("click", function () { setLanguage("vi"); });
+      if (langBtnEnEl) langBtnEnEl.addEventListener("click", function () { setLanguage("en"); });
+      applyStaticLanguage();
       renderShortages();
       renderReportForm();
       refreshData();
