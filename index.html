@@ -796,6 +796,34 @@
       .hist-section { margin-top: 1.25rem; }
       .hist-sec-title { margin: 0 0 0.5rem; font-size: 1rem; font-weight: 800; letter-spacing: -0.01em; font-family: var(--font-display); }
       .hist-stack { display: flex; flex-direction: column; gap: 0.5rem; }
+      /* Lịch sử chia theo ngày: đầu mỗi mục là hàng tiêu đề (tên
+         mục + nút Mở/Thu tất cả), bên dưới là từng nhóm ngày thu
+         gọn được — dải ngày nhuộm surface-alt, bấm vào để mở/thu
+         các mục của ngày đó. */
+      .hist-sec-head { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
+      .hist-sec-head .hist-sec-title { margin: 0; }
+      .hist-toggle-all {
+        margin-left: auto; flex-shrink: 0;
+        border: 1px solid var(--accent); border-radius: 9999px;
+        background: var(--accent-tint); color: var(--accent-strong);
+        padding: 0.375rem 0.875rem; font-size: 0.8125rem; font-weight: 700;
+        min-height: 2rem; font-family: var(--font-display); white-space: nowrap;
+      }
+      .hist-day-group { border: 1px solid var(--border); border-radius: 0.75rem; background: var(--bg); overflow: hidden; }
+      .hist-day-group + .hist-day-group { margin-top: 0.5rem; }
+      .hist-day-head {
+        display: flex; width: 100%; align-items: center; gap: 0.5rem;
+        border: none; background: var(--surface-alt); color: var(--text);
+        padding: 0.625rem 0.75rem; text-align: left; min-height: 2.75rem;
+      }
+      .hist-day-title { flex: 1; min-width: 0; font-family: var(--font-display); font-weight: 800; font-size: 0.9375rem; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+      .hist-day-head .count-pill { background: var(--surface); }
+      .hist-day-chevron { flex-shrink: 0; display: inline-flex; color: var(--dim); transition: transform var(--dur-fast) var(--ease-std); }
+      .hist-day-group[data-open="true"] .hist-day-chevron { transform: rotate(180deg); }
+      @media (prefers-reduced-motion: reduce) { .hist-day-chevron { transition: none; } }
+      .hist-day-body { padding: 0.5rem; display: flex; flex-direction: column; gap: 0.5rem; }
+      .hist-day-body .hist-entry { background: var(--surface); }
+      .hist-more-note { margin: 0.5rem 0 0; font-size: 0.8125rem; color: var(--dim); }
       .hist-entry { border: 1px solid var(--border); border-radius: 0.75rem; background: var(--bg); padding: 0.625rem 0.75rem; }
       .hist-entry-head { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
       .hist-entry-name { font-weight: 700; font-size: 0.9375rem; overflow-wrap: anywhere; }
@@ -1234,7 +1262,9 @@
     </div>
 
     <!-- ===== Lịch sử report: 3 mục lịch sử của 3 loại report,
-         chỉ hiện khi bấm nút Lịch sử report ở góc truy cập nhanh ===== -->
+         chỉ hiện khi bấm nút Lịch sử report ở góc truy cập nhanh;
+         trong hộp, mỗi mục chia theo ngày, thu gọn/mở rộng được
+         và chỉ giữ 30 ngày gần nhất ===== -->
     <div class="report-modal" id="historyModal" hidden>
       <div class="report-backdrop" id="historyBackdrop"></div>
       <div class="report-dialog" role="dialog" aria-modal="true" aria-labelledby="historyDialogTitle">
@@ -3782,7 +3812,16 @@
          - Order Sydney / Order Packaging: các bản stocktake đã lưu
            trên máy chủ (saveStocktakeSnapshot — trang lưu một bản
            mỗi lần xuất report file/ảnh của bảng đó, cũng là mốc
-           "lần đếm trước" của report). */
+           "lần đếm trước" của report).
+         Mỗi mục được CHIA THEO NGÀY (giờ Australia/Sydney) thành
+         từng nhóm thu gọn/mở rộng được để dễ kiểm tra: ngày gần
+         nhất mở sẵn, các ngày cũ hơn thu gọn, có nút Mở/Thu tất
+         cả cho từng mục. Lịch sử chỉ giữ 30 NGÀY gần nhất: mục
+         cũ hơn tự ẩn khỏi phần lịch sử cho trang nhẹ — đây chỉ
+         là ẩn ở phần hiển thị lịch sử, dữ liệu máy chủ, danh
+         sách Đang thiếu hiện tại và mốc đối chiếu report không
+         hề bị xoá (món thiếu quá 30 ngày vẫn nằm ở tab Hàng
+         đang thiếu như thường). */
       function fmtFullTime(d) {
         if (!d) return "";
         return d.toLocaleString(lang === "en" ? "en-AU" : "vi-VN", { timeZone: "Australia/Sydney", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -3794,34 +3833,167 @@
         if (da) return -1;
         return 0;
       }
-      function historySectionShell(title) {
-        var wrap = el("div", "hist-section");
-        wrap.appendChild(el("h3", "hist-sec-title", title));
+      /* ---------- Chia theo ngày + giữ 30 ngày ---------- */
+      var HISTORY_RETENTION_DAYS = 30;
+      var HISTORY_MAX_SHORTAGES = 60;
+      var HISTORY_MAX_SNAPSHOTS = 30;
+      /* Lựa chọn thu/mở của từng nhóm ngày, nhớ trong phiên để mở
+         lại hộp lịch sử không bị đặt lại: "mục|ngày" -> true/false. */
+      var histOpenDays = {};
+      function sydneyDayKey(d) {
+        return d.toLocaleDateString("en-CA", { timeZone: "Australia/Sydney" });
+      }
+      /* Ngày cũ nhất còn được giữ: hôm nay trừ 29 ngày (tính cả
+         hôm nay là đủ 30 ngày), so theo ngày Sydney dạng YYYY-MM-DD
+         nên so chuỗi là đủ. */
+      function historyCutoffKey() {
+        return sydneyDayKey(new Date(Date.now() - (HISTORY_RETENTION_DAYS - 1) * 86400000));
+      }
+      function historyEntryDay(entry) {
+        var d = entry ? parseServerDate(entry.time) : null;
+        return d ? { key: sydneyDayKey(d), date: d } : { key: "", date: null };
+      }
+      function historyDayLabel(day) {
+        if (!day.date) return T("Không rõ ngày", "Unknown date");
+        var full = day.date.toLocaleDateString(lang === "en" ? "en-AU" : "vi-VN", {
+          timeZone: "Australia/Sydney", weekday: "long", day: "2-digit", month: "2-digit", year: "numeric"
+        });
+        if (day.key === sydneyDayKey(new Date())) return T("Hôm nay", "Today") + " · " + full;
+        if (day.key === sydneyDayKey(new Date(Date.now() - 86400000))) return T("Hôm qua", "Yesterday") + " · " + full;
+        return full;
+      }
+      /* Lọc lịch sử: bỏ mục có ngày cũ hơn 30 ngày (đếm vào
+         pruned để báo lại trong ghi chú đầu hộp), rồi giới hạn
+         số mục mỗi mục cho hộp lịch sử luôn nhẹ (capped). Mục
+         không đọc được ngày thì giữ lại — không tự xoá dữ liệu
+         chưa rõ ngày. */
+      function filterHistoryEntries(entries, maxKeep) {
+        var cutoff = historyCutoffKey();
+        var kept = [], pruned = 0;
+        entries.forEach(function (e) {
+          var dk = historyEntryDay(e).key;
+          if (dk && dk < cutoff) { pruned++; return; }
+          kept.push(e);
+        });
+        var capped = 0;
+        if (kept.length > maxKeep) { capped = kept.length - maxKeep; kept = kept.slice(0, maxKeep); }
+        return { kept: kept, pruned: pruned, capped: capped };
+      }
+      /* Gom các mục (đã sắp xếp mới → cũ) thành nhóm theo ngày,
+         giữ nguyên thứ tự; nhóm không rõ ngày xuống cuối cùng. */
+      function groupEntriesByDay(entries) {
+        var groups = [], byKey = {};
+        entries.forEach(function (e) {
+          var info = historyEntryDay(e);
+          var g = byKey[info.key];
+          if (!g) { g = { key: info.key, date: info.date, items: [] }; byKey[info.key] = g; groups.push(g); }
+          g.items.push(e);
+        });
+        groups.sort(function (a, b) {
+          if (a.key === b.key) return 0;
+          if (a.key === "") return 1;
+          if (b.key === "") return -1;
+          return 0;
+        });
+        return groups;
+      }
+      function syncHistToggleAll(wrap) {
+        var btn = wrap.querySelector(".hist-toggle-all");
+        if (!btn) return;
+        var groups = wrap.querySelectorAll(".hist-day-group");
+        var anyClosed = false;
+        groups.forEach(function (g) { if (g.getAttribute("data-open") !== "true") anyClosed = true; });
+        btn.hidden = groups.length === 0;
+        btn.textContent = anyClosed ? T("Mở tất cả", "Expand all") : T("Thu gọn tất cả", "Collapse all");
+      }
+      function buildDayGroup(sectionId, group, buildEntry, startOpen) {
+        var dayId = group.key || "unknown";
+        var stateKey = sectionId + "|" + dayId;
+        var open = Object.prototype.hasOwnProperty.call(histOpenDays, stateKey) ? histOpenDays[stateKey] : startOpen;
+        var wrap = el("div", "hist-day-group");
+        wrap.setAttribute("data-open", open ? "true" : "false");
+        wrap.setAttribute("data-day", dayId);
+        var head = el("button", "hist-day-head");
+        head.type = "button";
+        head.setAttribute("aria-expanded", open ? "true" : "false");
+        head.appendChild(el("span", "hist-day-title", historyDayLabel(group)));
+        head.appendChild(el("span", "count-pill tnum", group.items.length + T(" mục", " items")));
+        var chev = el("span", "hist-day-chevron");
+        chev.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+        head.appendChild(chev);
+        var body = el("div", "hist-day-body");
+        body.hidden = !open;
+        group.items.forEach(function (item) { body.appendChild(buildEntry(item)); });
+        head.addEventListener("click", function () {
+          var nowOpen = wrap.getAttribute("data-open") !== "true";
+          wrap.setAttribute("data-open", nowOpen ? "true" : "false");
+          head.setAttribute("aria-expanded", nowOpen ? "true" : "false");
+          body.hidden = !nowOpen;
+          histOpenDays[stateKey] = nowOpen;
+          var sec = wrap.closest(".hist-section");
+          if (sec) syncHistToggleAll(sec);
+        });
+        wrap.appendChild(head);
+        wrap.appendChild(body);
         return wrap;
       }
-      function historyShortageSection() {
-        var wrap = historySectionShell(T("Lịch sử report hàng thiếu", "Shortage report history"));
-        var items = (serverData.shortages || []).slice().sort(historyByTimeDesc).slice(0, 15);
-        if (!items.length) {
+      function historySectionShell(sectionId, title) {
+        var wrap = el("div", "hist-section");
+        var headRow = el("div", "hist-sec-head");
+        headRow.appendChild(el("h3", "hist-sec-title", title));
+        var allBtn = el("button", "hist-toggle-all", T("Mở tất cả", "Expand all"));
+        allBtn.type = "button";
+        allBtn.hidden = true;
+        allBtn.addEventListener("click", function () {
+          var groups = wrap.querySelectorAll(".hist-day-group");
+          var target = false;
+          groups.forEach(function (g) { if (g.getAttribute("data-open") !== "true") target = true; });
+          groups.forEach(function (g) {
+            g.setAttribute("data-open", target ? "true" : "false");
+            var h = g.querySelector(".hist-day-head");
+            if (h) h.setAttribute("aria-expanded", target ? "true" : "false");
+            var b = g.querySelector(".hist-day-body");
+            if (b) b.hidden = !target;
+            histOpenDays[sectionId + "|" + g.getAttribute("data-day")] = target;
+          });
+          syncHistToggleAll(wrap);
+        });
+        headRow.appendChild(allBtn);
+        wrap.appendChild(headRow);
+        return wrap;
+      }
+      function buildShortageHistoryEntry(s) {
+        var e = el("div", "hist-entry");
+        var head = el("div", "hist-entry-head");
+        head.appendChild(el("span", "hist-entry-name", s.item || ""));
+        if (s.status) head.appendChild(statusBadge(s.status));
+        e.appendChild(head);
+        var meta = [];
+        if (s.quantity) meta.push(T("Số lượng: ", "Qty: ") + s.quantity);
+        if (s.reporter) meta.push(T("Người báo: ", "Reported by: ") + s.reporter);
+        if (s.time) meta.push(fmtServerTime(s.time) || String(s.time));
+        if (meta.length) e.appendChild(el("p", "hist-entry-meta", meta.join(" · ")));
+        if (s.note) e.appendChild(el("p", "hist-entry-meta", s.note));
+        return e;
+      }
+      function historyShortageSection(stats) {
+        var wrap = historySectionShell("shortage", T("Lịch sử report hàng thiếu", "Shortage report history"));
+        var sorted = (serverData.shortages || []).slice().sort(historyByTimeDesc);
+        if (!sorted.length) {
           wrap.appendChild(el("p", "hist-empty", T("Chưa có lượt báo thiếu nào trên máy chủ.", "No shortage reports on the server yet.")));
           return wrap;
         }
-        var stack = el("div", "hist-stack");
-        items.forEach(function (s) {
-          var e = el("div", "hist-entry");
-          var head = el("div", "hist-entry-head");
-          head.appendChild(el("span", "hist-entry-name", s.item || ""));
-          if (s.status) head.appendChild(statusBadge(s.status));
-          e.appendChild(head);
-          var meta = [];
-          if (s.quantity) meta.push(T("Số lượng: ", "Qty: ") + s.quantity);
-          if (s.reporter) meta.push(T("Người báo: ", "Reported by: ") + s.reporter);
-          if (s.time) meta.push(fmtServerTime(s.time) || String(s.time));
-          if (meta.length) e.appendChild(el("p", "hist-entry-meta", meta.join(" · ")));
-          if (s.note) e.appendChild(el("p", "hist-entry-meta", s.note));
-          stack.appendChild(e);
+        var f = filterHistoryEntries(sorted, HISTORY_MAX_SHORTAGES);
+        if (stats) stats.pruned += f.pruned;
+        if (!f.kept.length) {
+          wrap.appendChild(el("p", "hist-empty", T("Không có lượt báo thiếu nào trong 30 ngày gần nhất — các lượt cũ hơn đã tự ẩn khỏi lịch sử (món vẫn nằm trong danh sách Đang thiếu hiện tại nếu chưa nhập lại).", "No shortage reports in the last 30 days — older ones are hidden from history automatically (items still appear in the current shortage list until restocked).")));
+          return wrap;
+        }
+        groupEntriesByDay(f.kept).forEach(function (g, i) {
+          wrap.appendChild(buildDayGroup("shortage", g, buildShortageHistoryEntry, i === 0));
         });
-        wrap.appendChild(stack);
+        if (f.capped) wrap.appendChild(el("p", "hist-more-note", T("… và còn " + f.capped + " lượt nữa trong 30 ngày gần nhất — đã ẩn bớt để danh sách gọn.", "… and " + f.capped + " more reports in the last 30 days — hidden to keep this list compact.")));
+        syncHistToggleAll(wrap);
         return wrap;
       }
       /* Các món đã đếm trong một bản stocktake đã lưu: khớp values
@@ -3847,42 +4019,51 @@
         });
         return out;
       }
-      function historyStocktakeSection(listId) {
+      function buildStocktakeHistoryEntry(listId, s) {
         var list = listById(listId);
-        var wrap = historySectionShell(listId === "sydney" ? T("Lịch sử order Sydney", "Sydney order history") : T("Lịch sử order Packaging", "Packaging order history"));
+        var counted = historySnapshotItems(listId, s);
+        var e = el("div", "hist-entry");
+        var head = el("div", "hist-entry-head");
+        head.appendChild(el("span", "hist-entry-name", s.time ? (fmtServerTime(s.time) || String(s.time)) : T("Không rõ giờ", "Unknown time")));
+        head.appendChild(el("span", "count-pill tnum", T("Đã đếm ", "Counted ") + counted.length + "/" + list.total + T(" món", " items")));
+        e.appendChild(head);
+        if (s.reporter) e.appendChild(el("p", "hist-entry-meta", T("Người làm stocktake: ", "Stocktake by: ") + s.reporter));
+        if (counted.length) {
+          var MAXSHOW = 24;
+          var parts = counted.slice(0, MAXSHOW).map(function (it) {
+            var t = it.name + ": " + (it.stock != null ? numStr(it.stock) + (it.unit ? " " + it.unit : "") : "—");
+            if (it.order != null) t += T(" · đặt thêm ", " · order ") + numStr(it.order);
+            return t;
+          });
+          var txt = parts.join(" · ");
+          if (counted.length > MAXSHOW) txt += T(" · … và ", " · … and ") + (counted.length - MAXSHOW) + T(" món nữa", " more items");
+          e.appendChild(el("p", "hist-entry-items", txt));
+        }
+        return e;
+      }
+      function historyStocktakeSection(listId, stats) {
+        var wrap = historySectionShell(listId, listId === "sydney" ? T("Lịch sử order Sydney", "Sydney order history") : T("Lịch sử order Packaging", "Packaging order history"));
         var snaps = (serverData.stocktakes || []).filter(function (s) {
           if (!s || typeof s !== "object") return false;
           var raw = String(s.list == null ? "" : s.list).toLowerCase();
           var id = raw.indexOf("sydney") !== -1 ? "sydney" : (raw.indexOf("packag") !== -1 ? "packaging" : "");
           return id === listId && s.values && typeof s.values === "object";
-        }).sort(historyByTimeDesc).slice(0, 8);
+        }).sort(historyByTimeDesc);
         if (!snaps.length) {
           wrap.appendChild(el("p", "hist-empty", T("Chưa có bản stocktake nào của bảng này được lưu trên máy chủ. Trang lưu một bản mỗi lần xuất report (file hoặc ảnh) của bảng này, để đối chiếu với lần đếm sau.", "No saved stocktake for this list on the server yet. The page saves one each time you export this list's report (file or image), to compare against the next count.")));
           return wrap;
         }
-        var stack = el("div", "hist-stack");
-        snaps.forEach(function (s) {
-          var counted = historySnapshotItems(listId, s);
-          var e = el("div", "hist-entry");
-          var head = el("div", "hist-entry-head");
-          head.appendChild(el("span", "hist-entry-name", s.time ? (fmtServerTime(s.time) || String(s.time)) : T("Không rõ giờ", "Unknown time")));
-          head.appendChild(el("span", "count-pill tnum", T("Đã đếm ", "Counted ") + counted.length + "/" + list.total + T(" món", " items")));
-          e.appendChild(head);
-          if (s.reporter) e.appendChild(el("p", "hist-entry-meta", T("Người làm stocktake: ", "Stocktake by: ") + s.reporter));
-          if (counted.length) {
-            var MAXSHOW = 24;
-            var parts = counted.slice(0, MAXSHOW).map(function (it) {
-              var t = it.name + ": " + (it.stock != null ? numStr(it.stock) + (it.unit ? " " + it.unit : "") : "—");
-              if (it.order != null) t += T(" · đặt thêm ", " · order ") + numStr(it.order);
-              return t;
-            });
-            var txt = parts.join(" · ");
-            if (counted.length > MAXSHOW) txt += T(" · … và ", " · … and ") + (counted.length - MAXSHOW) + T(" món nữa", " more items");
-            e.appendChild(el("p", "hist-entry-items", txt));
-          }
-          stack.appendChild(e);
+        var f = filterHistoryEntries(snaps, HISTORY_MAX_SNAPSHOTS);
+        if (stats) stats.pruned += f.pruned;
+        if (!f.kept.length) {
+          wrap.appendChild(el("p", "hist-empty", T("Không có bản stocktake nào của bảng này trong 30 ngày gần nhất — các bản cũ hơn đã tự ẩn khỏi lịch sử.", "No saved stocktake for this list in the last 30 days — older ones are hidden from history automatically.")));
+          return wrap;
+        }
+        groupEntriesByDay(f.kept).forEach(function (g, i) {
+          wrap.appendChild(buildDayGroup(listId, g, function (s) { return buildStocktakeHistoryEntry(listId, s); }, i === 0));
         });
-        wrap.appendChild(stack);
+        if (f.capped) wrap.appendChild(el("p", "hist-more-note", T("… và còn " + f.capped + " bản nữa trong 30 ngày gần nhất — đã ẩn bớt để danh sách gọn.", "… and " + f.capped + " more snapshots in the last 30 days — hidden to keep this list compact.")));
+        syncHistToggleAll(wrap);
         return wrap;
       }
       function renderHistory() {
@@ -3903,9 +4084,20 @@
             : T("Đang tải dữ liệu từ máy chủ…", "Loading data from the server…")));
           return;
         }
-        body.appendChild(historyShortageSection());
-        body.appendChild(historyStocktakeSection("sydney"));
-        body.appendChild(historyStocktakeSection("packaging"));
+        var histStats = { pruned: 0 };
+        var secShortage = historyShortageSection(histStats);
+        var secSydney = historyStocktakeSection("sydney", histStats);
+        var secPackaging = historyStocktakeSection("packaging", histStats);
+        body.appendChild(el("p", "hist-reset-note", T(
+          "Lịch sử chia theo ngày (giờ Sydney), mỗi ngày thu gọn/mở rộng được, và chỉ giữ 30 ngày gần nhất — mục cũ hơn 30 ngày tự ẩn khỏi lịch sử để trang nhẹ, dễ kiểm tra." +
+          (histStats.pruned ? " Đang ẩn " + histStats.pruned + " mục cũ hơn 30 ngày." : "") +
+          " Món thiếu đã báo quá 30 ngày vẫn nằm trong danh sách Đang thiếu hiện tại ở tab Hàng đang thiếu.",
+          "History is grouped by day (Sydney time), each day can be collapsed or expanded, and only the last 30 days are kept — entries older than 30 days are hidden from history automatically to keep it light and easy to check." +
+          (histStats.pruned ? " Currently hiding " + histStats.pruned + " entries older than 30 days." : "") +
+          " Shortages reported over 30 days ago still appear in the current shortage list on the Shortage tab.")));
+        body.appendChild(secShortage);
+        body.appendChild(secSydney);
+        body.appendChild(secPackaging);
       }
       function openHistory() {
         var modal = document.getElementById("historyModal");
