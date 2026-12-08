@@ -327,6 +327,14 @@
       .wh-chip { display: inline-flex; align-items: center; gap: 0.375rem; border: 1px solid var(--border); border-radius: 9999px; padding: 0.25rem 0.625rem; font-size: 0.75rem; font-weight: 600; background: var(--surface); }
       .wh-dot { width: 0.625rem; height: 0.625rem; border-radius: 9999px; flex-shrink: 0; }
       .wh-chip.alert { border-color: var(--accent); background: var(--accent-tint); color: var(--accent-strong); }
+      /* Bảng tổng kết hàng thiếu (Lab): nguồn chung cho 3D, kéo-thả, vuốt */
+      .summary-table-wrap { border: 1px solid var(--border); border-radius: 0.75rem; background: var(--surface); overflow: hidden; }
+      .summary-table { width: 100%; border-collapse: collapse; font-size: 0.8125rem; }
+      .summary-table th { background: var(--surface-alt); text-align: left; padding: 0.5rem 0.625rem; font-family: var(--font-display); font-size: 0.75rem; font-weight: 800; letter-spacing: -0.01em; }
+      .summary-table td { padding: 0.625rem; border-top: 1px solid var(--border); vertical-align: top; overflow-wrap: anywhere; }
+      .summary-table td.st-item { font-weight: 600; }
+      .summary-table td.st-time { white-space: nowrap; }
+      .summary-table .badge { white-space: nowrap; }
       .lab-note { font-size: 0.875rem; color: var(--dim); margin: 0.5rem 0 0; }
       .drag-pool { display: flex; flex-wrap: wrap; gap: 0.5rem; min-height: 3rem; }
       .drag-chip {
@@ -1978,12 +1986,98 @@
         return set;
       }
 
-      var labState = { swipeIndex: 0, basket: [], voiceMsg: "", whStarted: false, invoiceFile: null, invoicePreviewUrl: "", invoiceDelivery: "", invoiceMsg: "", invoiceSent: null };
+      /* Chữ ký của danh sách thiếu: dùng để biết khi nào dữ liệu thật
+         thay đổi thì vẽ lại bảng tổng kết, kéo-thả và thẻ vuốt. */
+      function shortageSig() {
+        return (serverData.loaded ? "1" : "0") + "|" + serverData.shortages.map(function (s) {
+          return [s.item, s.status, s.quantity, s.reporter, s.time].join("~");
+        }).join("|");
+      }
+
+      /* Bảng tổng kết hàng thiếu — nguồn chung duy nhất của tab Lab.
+         Liệt kê đúng serverData.shortages (cùng dữ liệu với tab Hàng
+         đang thiếu). Bản đồ 3D, chips kéo-thả và thẻ vuốt đều sinh ra
+         từ đúng các dòng này; không có item mẫu nào trong tab. */
+      function renderSummaryTable() {
+        var wrap = document.getElementById("labSummaryWrap");
+        if (!wrap) return;
+        var count = document.getElementById("labSummaryCount");
+        wrap.innerHTML = "";
+        if (count) {
+          if (serverData.loaded && serverData.shortages.length > 0) {
+            count.hidden = false;
+            count.textContent = serverData.shortages.length + T(" món", " items");
+          } else {
+            count.hidden = true;
+          }
+        }
+        if (!serverData.loaded) {
+          wrap.appendChild(el("p", "empty-note", serverData.error
+            ? T("Chưa tải được danh sách thiếu từ máy chủ — trang sẽ tự thử kết nối lại.", "Couldn't load the shortage list from the server — the page will keep retrying.")
+            : T("Đang tải danh sách thiếu từ máy chủ…", "Loading the shortage list from the server…")));
+          return;
+        }
+        if (serverData.shortages.length === 0) {
+          wrap.appendChild(el("p", "empty-note", T("Hiện không có món nào đang thiếu.", "Nothing is low right now.")));
+          return;
+        }
+        var tw = el("div", "summary-table-wrap");
+        var table = el("table", "summary-table");
+        var thead = el("thead");
+        var hrow = el("tr");
+        [T("Mặt hàng", "Item"), T("Tình trạng", "Status"), T("Còn lại", "Left"), T("Người báo", "Reporter"), T("Giờ báo", "Time")].forEach(function (h) {
+          var th = el("th", null, h);
+          th.setAttribute("scope", "col");
+          hrow.appendChild(th);
+        });
+        thead.appendChild(hrow);
+        table.appendChild(thead);
+        var tbody = el("tbody");
+        serverData.shortages.forEach(function (s) {
+          var tr = el("tr");
+          tr.appendChild(el("td", "st-item", s.item));
+          var tdStatus = el("td");
+          tdStatus.appendChild(statusBadge(s.status));
+          tr.appendChild(tdStatus);
+          tr.appendChild(el("td", "tnum", s.quantity || "—"));
+          tr.appendChild(el("td", null, s.reporter || "—"));
+          tr.appendChild(el("td", "st-time", fmtServerTime(s.time) || "—"));
+          tbody.appendChild(tr);
+        });
+        table.appendChild(tbody);
+        tw.appendChild(table);
+        wrap.appendChild(tw);
+      }
+
+      var labState = { swipeIndex: 0, basket: [], voiceMsg: "", whStarted: false, invoiceFile: null, invoicePreviewUrl: "", invoiceDelivery: "", invoiceMsg: "", invoiceSent: null, _shortageSig: null };
       var whPulse = { meshes: {}, raf: 0, renderer: null, scene: null, camera: null, group: null, running: false };
 
       function renderLab() {
         var panel = $("#panel-lab");
         panel.innerHTML = "";
+
+        /* --- Bảng tổng kết hàng thiếu: nguồn chung cho cả tab ---
+           Mọi phần bên dưới (bản đồ 3D, kéo-thả, thẻ vuốt) đều sinh ra
+           từ đúng danh sách này — serverData.shortages, cùng dữ liệu
+           với tab Hàng đang thiếu. Không có item mẫu trong tab này. */
+        var s0 = el("section", "block");
+        s0.setAttribute("aria-label", T("Bảng tổng kết hàng thiếu", "Shortage summary table"));
+        var h0 = el("div", "section-head");
+        h0.appendChild(el("h2", null, T("Bảng tổng kết hàng thiếu", "Shortage summary")));
+        var sumCount = el("span", "count-pill tnum");
+        sumCount.id = "labSummaryCount";
+        sumCount.hidden = true;
+        h0.appendChild(sumCount);
+        s0.appendChild(h0);
+        s0.appendChild(el("p", "lab-note", T(
+          "Bảng này là nguồn chung của cả tab: bản đồ 3D, phần kéo-thả và thẻ vuốt bên dưới đều lấy đúng các món trong bảng này, khớp với tab Hàng đang thiếu.",
+          "This table is the single source for the whole tab: the 3D map, drag & drop and swipe cards below all use exactly the items in this table, matching the Low stock tab.")));
+        var sumWrap = el("div");
+        sumWrap.id = "labSummaryWrap";
+        sumWrap.style.marginTop = "0.75rem";
+        s0.appendChild(sumWrap);
+        panel.appendChild(s0);
+        renderSummaryTable();
 
         /* --- 3D warehouse --- */
         var s1 = el("section", "block");
@@ -2087,17 +2181,17 @@
 
         /* --- Drag & drop physics --- */
         var s3 = el("section", "block-loose");
-        s3.appendChild(el("div", "section-head")).appendChild(el("h2", null, T("Kéo-thả: món đã nhập đủ", "Drag & drop: restocked items")));
+        s3.appendChild(el("div", "section-head")).appendChild(el("h2", null, T("Kéo-thả: món đã nhập đủ (thử nghiệm)", "Drag & drop: restocked items (trial)")));
         s3.appendChild(el("p", "lab-note", T(
-          "Kéo từng món đang thiếu thả vào giỏ bên dưới — món rơi xuống và nảy lên như có trọng lượng. Thả vào giỏ chỉ là thao tác thử; muốn xóa thật khỏi danh sách, dùng nút “Đã nhập đủ” ở tab Hàng đang thiếu.",
-          "Drag each low item into the basket below — it drops and bounces with weight. Dropping here is just a rehearsal; to really remove an item, use the “Restocked” button on the Low stock tab.")));
+          "Các món bên dưới là đúng các món trong bảng tổng kết ở trên. Kéo từng món thả vào giỏ — món rơi xuống và nảy lên như có trọng lượng. Thả vào giỏ chỉ là thao tác thử (thử nghiệm); muốn xóa thật khỏi danh sách, dùng nút “Đã nhập đủ” ở tab Hàng đang thiếu.",
+          "The items below are exactly the rows of the summary table above. Drag each one into the basket — it drops and bounces with weight. Dropping here is only a rehearsal (trial); to really remove an item, use the “Restocked” button on the Low stock tab.")));
         var dragCard = el("div", "card");
         var pool = el("div", "drag-pool");
         pool.id = "dragPool";
         dragCard.appendChild(pool);
         var basket = el("div", "drop-basket");
         basket.id = "dropBasket";
-        basket.appendChild(el("p", "basket-title", T("Giỏ “Đã nhập đủ” — thả món vào đây", "“Restocked” basket — drop items here")));
+        basket.appendChild(el("p", "basket-title", T("Giỏ “Đã nhập đủ” (thử nghiệm) — thả món vào đây", "“Restocked” basket (trial) — drop items here")));
         var bl = el("p", "basket-list");
         bl.id = "basketList";
         basket.appendChild(bl);
@@ -2108,7 +2202,10 @@
 
         /* --- Swipe cards --- */
         var s4 = el("section", "block-loose");
-        s4.appendChild(el("div", "section-head")).appendChild(el("h2", null, T("Thẻ vuốt: duyệt nhanh món thiếu", "Swipe cards: quick shortage review")));
+        s4.appendChild(el("div", "section-head")).appendChild(el("h2", null, T("Thẻ vuốt: duyệt nhanh món thiếu (thử nghiệm)", "Swipe cards: quick shortage review (trial)")));
+        s4.appendChild(el("p", "lab-note", T(
+          "Mỗi thẻ là một món trong bảng tổng kết ở trên. Vuốt chỉ là thao tác thử (thử nghiệm) — xóa thật vẫn ở tab Hàng đang thiếu.",
+          "Each card is one row of the summary table above. Swiping is only a rehearsal (trial) — real removal stays on the Low stock tab.")));
         var swipeCard = el("div", "card");
         var stage = el("div", "swipe-stage");
         stage.id = "swipeStage";
@@ -2154,6 +2251,7 @@
         });
         s5.appendChild(steps);
         panel.appendChild(s5);
+        labState._shortageSig = shortageSig();
         observeStorySteps();
         initMagnetic(panel);
         initSpotlight(panel);
@@ -2288,29 +2386,36 @@
         whPulse.renderer = null;
       }
 
-      /* --- Drag & drop with a bouncy landing --- */
+      /* --- Drag & drop with a bouncy landing ---
+         Chips kéo-thả sinh ra từ đúng bảng tổng kết (serverData.shortages).
+         Danh sách trống thì hiện trạng thái trống, không có item mẫu. */
       function dragSourceItems() {
-        if (serverData.shortages.length > 0) return serverData.shortages.map(function (s) { return s.item; });
-        return ["Kewpie mayo", "COMBODIA JASMINE RICE 20KG", "Pork belly RAW", "Wonton wrapper", "Lemon"];
+        return serverData.shortages.map(function (s) { return s.item; });
       }
       function renderDragPool() {
         var pool = document.getElementById("dragPool");
         var bl = document.getElementById("basketList");
         if (!pool) return;
         pool.innerHTML = "";
-        var items = dragSourceItems().filter(function (n) { return labState.basket.indexOf(n) === -1; });
-        if (items.length === 0) pool.appendChild(el("p", "lab-note", T("Đã kéo hết vào giỏ rồi.", "Everything has been dragged into the basket.")));
-        items.forEach(function (name) {
-          var chip = el("div", "drag-chip", name);
-          chip.setAttribute("role", "button");
-          chip.setAttribute("tabindex", "0");
-          chip.setAttribute("aria-label", T("Kéo món ", "Drag item ") + name);
-          makeDraggable(chip, name);
-          chip.addEventListener("keydown", function (e) {
-            if (e.key === "Enter" || e.key === " ") { e.preventDefault(); landInBasket(name, chip); }
+        if (!serverData.loaded) {
+          pool.appendChild(el("p", "lab-note", T("Đang tải danh sách thiếu từ máy chủ…", "Loading the shortage list from the server…")));
+        } else if (serverData.shortages.length === 0) {
+          pool.appendChild(el("p", "lab-note", T("Hiện không có món nào đang thiếu — chưa có món nào để kéo thử.", "Nothing is low right now — there is nothing to rehearse dragging yet.")));
+        } else {
+          var items = dragSourceItems().filter(function (n) { return labState.basket.indexOf(n) === -1; });
+          if (items.length === 0) pool.appendChild(el("p", "lab-note", T("Đã kéo hết vào giỏ rồi.", "Everything has been dragged into the basket.")));
+          items.forEach(function (name) {
+            var chip = el("div", "drag-chip", name);
+            chip.setAttribute("role", "button");
+            chip.setAttribute("tabindex", "0");
+            chip.setAttribute("aria-label", T("Kéo món ", "Drag item ") + name);
+            makeDraggable(chip, name);
+            chip.addEventListener("keydown", function (e) {
+              if (e.key === "Enter" || e.key === " ") { e.preventDefault(); landInBasket(name, chip); }
+            });
+            pool.appendChild(chip);
           });
-          pool.appendChild(chip);
-        });
+        }
         if (bl) {
           bl.textContent = labState.basket.length
             ? T("Trong giỏ: ", "In the basket: ") + labState.basket.join(", ")
@@ -2388,13 +2493,11 @@
         setTimeout(renderDragPool, reducedMotion() ? 30 : 500);
       }
 
-      /* --- Swipe deck --- */
+      /* --- Swipe deck ---
+         Thẻ vuốt sinh ra từ đúng bảng tổng kết (serverData.shortages).
+         Danh sách trống thì hiện trạng thái trống, không có thẻ mẫu. */
       function swipeItems() {
-        if (serverData.shortages.length > 0) return serverData.shortages;
-        return [
-          { item: "Kewpie mayo", status: "Sắp hết", quantity: "2", reporter: "—", time: "" },
-          { item: "Pork belly RAW", status: "Hết hàng", quantity: "0", reporter: "—", time: "" }
-        ];
+        return serverData.shortages;
       }
       function renderSwipeCard() {
         var stage = document.getElementById("swipeStage");
@@ -2402,6 +2505,16 @@
         if (!stage) return;
         stage.innerHTML = "";
         var items = swipeItems();
+        if (!serverData.loaded) {
+          stage.appendChild(el("p", "empty-note", T("Đang tải danh sách thiếu từ máy chủ…", "Loading the shortage list from the server…")));
+          if (note) note.textContent = "";
+          return;
+        }
+        if (items.length === 0) {
+          stage.appendChild(el("p", "empty-note", T("Hiện không có món nào đang thiếu.", "Nothing is low right now.")));
+          if (note) note.textContent = "";
+          return;
+        }
         if (labState.swipeIndex >= items.length) {
           stage.appendChild(el("p", "empty-note", T("Đã duyệt hết thẻ. Bấm “Vẫn thiếu” / “Đã nhập đủ” chỉ là thử thao tác — xóa thật vẫn ở tab Hàng đang thiếu.", "All cards reviewed. The buttons here only rehearse the gesture — real removal stays on the Low stock tab.")));
           if (note) note.textContent = "";
@@ -2413,7 +2526,7 @@
         card.appendChild(el("p", "sw-meta",
           statusLabel(s.status) + " · " + T("Còn lại: ", "Left: ") + (s.quantity || "—") +
           (s.reporter && s.reporter !== "—" ? " · " + s.reporter : "") +
-          (serverData.shortages.length === 0 ? " · " + T("(thẻ mẫu)", "(sample card)") : "")));
+          (s.time ? " · " + fmtServerTime(s.time) : "")));
         card.appendChild(el("p", "sw-meta", (labState.swipeIndex + 1) + " / " + items.length));
         stage.appendChild(card);
         if (note) note.textContent = "";
@@ -2752,11 +2865,26 @@
         });
       }
 
-      /* Live refresh hook: keep the 3D blink + drag/swipe data current
-         without rebuilding the panel (so a drag in progress survives). */
+      /* Live refresh hook: khi danh sách thiếu thật thay đổi, bảng tổng
+         kết, chips kéo-thả, thẻ vuốt và cảnh báo 3D đều cập nhật theo
+         cùng một nguồn. Chữ ký không đổi thì không vẽ lại, để thao tác
+         kéo đang dở không bị gián đoạn. */
       function updateLabLive() {
         if (!renderedTabs.lab) return;
         if (whPulse.refreshAlerts) whPulse.refreshAlerts();
+        var sig = shortageSig();
+        if (labState._shortageSig !== null && sig !== labState._shortageSig) {
+          labState._shortageSig = sig;
+          renderSummaryTable();
+          var valid = {};
+          serverData.shortages.forEach(function (s) { valid[s.item] = true; });
+          labState.basket = labState.basket.filter(function (n) { return valid[n]; });
+          labState.swipeIndex = 0;
+          renderDragPool();
+          renderSwipeCard();
+          return;
+        }
+        labState._shortageSig = sig;
         var stage = document.getElementById("swipeStage");
         if (stage && !stage.querySelector(".swipe-card")) renderSwipeCard();
       }
