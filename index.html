@@ -80,7 +80,8 @@
         background: var(--bg);
       }
       .tab-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
-      @media (min-width: 640px) { .tab-grid { grid-template-columns: repeat(4, 1fr); } }
+      .tab-grid .tab-btn[data-tab="lab"] { grid-column: span 2; }
+      @media (min-width: 640px) { .tab-grid { grid-template-columns: repeat(5, 1fr); } .tab-grid .tab-btn[data-tab="lab"] { grid-column: auto; } }
       .tab-btn {
         position: relative; border-radius: 0.75rem; border: 1px solid var(--border);
         background: var(--surface); color: var(--text);
@@ -278,6 +279,73 @@
         box-shadow: 0 10px 15px rgba(0,0,0,0.2); display: none;
       }
 
+      /* ---------- Scroll progress + story fill ---------- */
+      #scrollProgress { position: fixed; top: 0; left: 0; height: 3px; background: var(--accent); width: 0%; z-index: 90; }
+      .story-fill-wrap { max-width: 22rem; margin: 0.5rem auto 0; }
+      .story-fill-label { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--dim); font-weight: 600; }
+      .story-fill-track { margin-top: 0.25rem; height: 0.625rem; border-radius: 9999px; background: var(--surface-alt); border: 1px solid var(--border); overflow: hidden; }
+      .story-fill-bar { height: 100%; width: 0%; background: var(--accent); border-radius: 9999px; transition: width 0.5s cubic-bezier(0.22,0.9,0.32,1); }
+
+      /* ---------- Lab: 3D warehouse, drag, swipe, voice, scan ---------- */
+      #warehouseMount { height: 300px; width: 100%; border: 1px solid var(--border); border-radius: 0.75rem; background: var(--surface); overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+      #warehouseMount canvas { display: block; }
+      .wh-legend { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-top: 0.75rem; }
+      .wh-chip { display: inline-flex; align-items: center; gap: 0.375rem; border: 1px solid var(--border); border-radius: 9999px; padding: 0.25rem 0.625rem; font-size: 0.75rem; font-weight: 600; background: var(--surface); }
+      .wh-dot { width: 0.625rem; height: 0.625rem; border-radius: 9999px; flex-shrink: 0; }
+      .wh-chip.alert { border-color: var(--accent); background: var(--accent-tint); color: var(--accent-strong); }
+      .lab-note { font-size: 0.875rem; color: var(--dim); margin: 0.5rem 0 0; }
+      .drag-pool { display: flex; flex-wrap: wrap; gap: 0.5rem; min-height: 3rem; }
+      .drag-chip {
+        touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none;
+        border: 1px solid var(--border); background: var(--surface); color: var(--text);
+        border-radius: 9999px; padding: 0.5rem 0.875rem; font-size: 0.875rem; font-weight: 600;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.08); position: relative; z-index: 1;
+      }
+      .drag-chip.dragging { cursor: grabbing; z-index: 60; box-shadow: 0 14px 24px rgba(0,0,0,0.22); }
+      .drop-basket {
+        margin-top: 0.75rem; border: 2px dashed var(--border); border-radius: 0.75rem;
+        padding: 1rem; text-align: center; background: var(--bg); transition: border-color 0.15s ease, background-color 0.15s ease;
+      }
+      .drop-basket.over { border-color: var(--green); background: var(--green-bg); }
+      .drop-basket .basket-title { font-weight: 700; margin: 0; }
+      .drop-basket .basket-list { margin: 0.5rem 0 0; font-size: 0.875rem; color: var(--dim); }
+      .swipe-stage { position: relative; height: 11.5rem; }
+      .swipe-card {
+        position: absolute; inset: 0; border: 1px solid var(--border); border-radius: 1rem;
+        background: var(--surface); padding: 1.25rem; display: flex; flex-direction: column; justify-content: center;
+        text-align: center; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab;
+        box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+      }
+      .swipe-card .sw-name { font-size: 1.125rem; font-weight: 800; margin: 0; overflow-wrap: anywhere; }
+      .swipe-card .sw-meta { margin: 0.375rem 0 0; font-size: 0.875rem; color: var(--dim); }
+      .swipe-hint { display: flex; justify-content: space-between; font-size: 0.75rem; font-weight: 700; margin-top: 0.5rem; }
+      .swipe-hint .left { color: var(--accent); }
+      .swipe-hint .right { color: var(--green); }
+      .swipe-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: 0.75rem; }
+      .tool-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+      @media (max-width: 480px) { .tool-row { grid-template-columns: 1fr; } }
+      .tool-btn {
+        display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+        border: 1px solid var(--border); border-radius: 0.75rem; background: var(--surface);
+        padding: 0.75rem; font-size: 0.9375rem; font-weight: 700; color: var(--text); width: 100%;
+      }
+      .tool-btn.listening { border-color: var(--accent); background: var(--accent-tint); color: var(--accent-strong); }
+      .tool-btn svg { flex-shrink: 0; }
+      #scanVideo { width: 100%; border-radius: 0.75rem; background: #111; margin-top: 0.75rem; max-height: 16rem; object-fit: cover; }
+      .story-steps { position: relative; margin-top: 0.5rem; padding-left: 1.5rem; }
+      .story-steps::before { content: ""; position: absolute; left: 0.4375rem; top: 0.5rem; bottom: 0.5rem; width: 3px; border-radius: 9999px; background: var(--surface-alt); }
+      .story-line-fill { position: absolute; left: 0.4375rem; top: 0.5rem; width: 3px; border-radius: 9999px; background: var(--accent); height: 0%; }
+      .story-step { position: relative; padding: 0.875rem 0; opacity: 0.35; transition: opacity 0.4s ease; }
+      .story-step.on { opacity: 1; }
+      .story-step::before { content: ""; position: absolute; left: -1.5rem; top: 1.25rem; width: 0.875rem; height: 0.875rem; border-radius: 9999px; background: var(--surface); border: 2px solid var(--border); }
+      .story-step.on::before { background: var(--accent); border-color: var(--accent); }
+      .story-step h3 { margin: 0; font-size: 1rem; font-weight: 700; }
+      .story-step p { margin: 0.25rem 0 0; font-size: 0.875rem; color: var(--dim); }
+      .spot-card { position: relative; overflow: hidden; }
+      .spot-card::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(220px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgba(164,38,27,0.10), transparent 65%); opacity: 0; transition: opacity 0.2s ease; }
+      .spot-card:hover::after { opacity: 1; }
+      .magnetic { will-change: transform; }
+
       /* ---------- Motion ---------- */
       @keyframes panel-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
       @keyframes row-exit { to { opacity: 0; transform: translateX(56px); } }
@@ -300,6 +368,7 @@
     </style>
   </head>
   <body>
+    <div id="scrollProgress" aria-hidden="true"></div>
     <main>
       <div class="lang-bar">
         <span class="lang-bar-label" id="langLabel">Ngôn ngữ</span>
@@ -309,9 +378,13 @@
         </div>
       </div>
 
-      <div class="hero-in" id="bowlWrap" aria-hidden="true">
-        <div id="bowlMount"></div>
+      <div class="hero-in" id="bowlWrap">
+        <div id="bowlMount" aria-hidden="true"></div>
         <p class="bowl-caption" id="bowlCaption">Chạm hoặc di chuột lên tô phở để xoay thử</p>
+        <div class="story-fill-wrap" aria-hidden="true">
+          <div class="story-fill-label"><span id="storyFillLabel">Tiến độ kiểm kê</span><span class="tnum" id="storyFillPct">0%</span></div>
+          <div class="story-fill-track"><div class="story-fill-bar" id="storyFillBar"></div></div>
+        </div>
       </div>
 
       <nav class="tabs" id="tabsNav" aria-label="Các danh mục của Shop 1">
@@ -332,6 +405,10 @@
           <button type="button" role="tab" class="tab-btn" data-tab="messages" aria-selected="false">
             <span class="t-label" id="tabMessagesLabel">Nhắn tin cho trợ lí</span>
             <span class="t-sub" id="tabMessagesSub">Hỏi đáp với trợ lí của Andy</span>
+          </button>
+          <button type="button" role="tab" class="tab-btn" data-tab="lab" aria-selected="false">
+            <span class="t-label" id="tabLabLabel">Kho 3D &amp; Lab</span>
+            <span class="t-sub" id="tabLabSub">3D · kéo-thả · vuốt · giọng nói</span>
           </button>
         </div>
       </nav>
@@ -361,6 +438,9 @@
 
       <!-- ===== Tab: Nhắn tin cho trợ lí ===== -->
       <div id="panel-messages" role="tabpanel" aria-label="Nhắn tin cho trợ lí của Andy" class="panel-anim" hidden></div>
+
+      <!-- ===== Tab: Kho 3D & Lab tương tác ===== -->
+      <div id="panel-lab" role="tabpanel" aria-label="Kho 3D và phòng thử tương tác" class="panel-anim" hidden></div>
     </main>
 
     <div id="toast" role="status"></div>
@@ -455,6 +535,8 @@
           serverData.messages = Array.isArray(data.messages) ? data.messages : [];
           if (confirmItem === null && !leavingItem) renderShortages();
           renderMessageBoard();
+          updateStoryFill();
+          updateLabLive();
         }).catch(function () {
           refreshInFlight = false;
           refreshFailures++;
@@ -613,6 +695,9 @@
         set("tabShortageSub", T("Báo thiếu & đang thiếu", "Report & current shortages"));
         set("tabMessagesLabel", T("Nhắn tin cho trợ lí", "Message the assistant"));
         set("tabMessagesSub", T("Hỏi đáp với trợ lí của Andy", "Q&A with Andy's assistant"));
+        set("tabLabLabel", T("Kho 3D & Lab", "3D Store & Lab"));
+        set("tabLabSub", T("3D · kéo-thả · vuốt · giọng nói", "3D · drag · swipe · voice"));
+        set("storyFillLabel", T("Tiến độ kiểm kê", "Stocktake progress"));
         set("currentShortagesTitle", T("Đang thiếu hiện tại", "Currently low / out"));
         set("reportTitle", T("Báo hàng thiếu", "Report low stock"));
         document.querySelectorAll("[data-i18n-stocktake-sub]").forEach(function (n) {
@@ -634,6 +719,8 @@
         if (ppk) ppk.setAttribute("aria-label", T("Danh mục stocktake Packaging", "Packaging stocktake section"));
         var pms = document.getElementById("panel-messages");
         if (pms) pms.setAttribute("aria-label", T("Nhắn tin cho trợ lí của Andy", "Message Andy's assistant"));
+        var plab = document.getElementById("panel-lab");
+        if (plab) plab.setAttribute("aria-label", T("Kho 3D và phòng thử tương tác", "3D store and interaction lab"));
         var viBtn = document.getElementById("langBtnVi");
         var enBtn = document.getElementById("langBtnEn");
         if (viBtn) { viBtn.classList.toggle("active", lang === "vi"); viBtn.setAttribute("aria-pressed", lang === "vi" ? "true" : "false"); }
@@ -649,9 +736,11 @@
         if (typeof renderedTabs !== "undefined" && renderedTabs) {
           if (renderedTabs.sydney) renderStocktake("sydney");
           if (renderedTabs.packaging) renderStocktake("packaging");
+          if (renderedTabs.lab) renderLab();
           if (renderedTabs.messages) renderMessagesTab();
           else renderMessageBoard();
         }
+        updateStoryFill();
       }
 
       function statusBadge(status) {
@@ -1381,6 +1470,7 @@
           animateNumber(sp, totals.cents, money);
         });
         renderFlags(listId);
+        updateStoryFill();
       }
 
       function renderFlags(listId) {
@@ -1744,8 +1834,682 @@
         });
       }
 
+      /* ================= Story fill (cuộn kể chuyện) =================
+         Thanh "nước dùng" dưới tô phở đầy dần theo tiến độ kiểm kê
+         thật: số món đã đếm ở Sydney + Packaging trên tổng số món. */
+      function updateStoryFill() {
+        var bar = document.getElementById("storyFillBar");
+        var pct = document.getElementById("storyFillPct");
+        if (!bar || !pct) return;
+        var counted = 0, total = 0;
+        STOCKTAKE_LISTS.forEach(function (L) {
+          total += L.total;
+          counted += totalsOf(L.id).counted;
+        });
+        var p = total > 0 ? Math.round((counted / total) * 100) : 0;
+        bar.style.width = p + "%";
+        pct.textContent = p + "% · " + counted + "/" + total;
+      }
+
+      /* ================= Lab: Kho 3D & tương tác =================
+         Trả lời câu hỏi của Andy: KHÔNG cần bản đồ thật của shop.
+         Sơ đồ 3D bên dưới là sơ đồ tượng trưng dựng theo NHÓM HÀNG
+         trong catalog (13 nhóm) — mỗi nhóm là một kệ. Món nào đang
+         thiếu thì kệ chứa nhóm của món đó nhấp nháy đỏ. Khi nào có
+         sơ đồ mặt bằng thật chỉ cần đổi vị trí các kệ cho khớp. */
+      var WH_ZONES = [
+        { key: "Grocery", label: "Grocery", color: 0x7a9e5f },
+        { key: "Noodle / Dry Goods", label: "Noodle / Dry", color: 0xc9a44a },
+        { key: "Meat / Protein", label: "Meat / Protein", color: 0xa4261b },
+        { key: "Freezer", label: "Freezer", color: 0x5b8db8 },
+        { key: "Packaging", label: "Packaging", color: 0x8b8680 },
+        { key: "Cleaning / Operating Supplies", label: "Cleaning", color: 0x6b7f9e },
+        { key: "Coffee Items", label: "Coffee", color: 0x7c5a3a },
+        { key: "Drinks", label: "Drinks", color: 0x4a90a4 },
+        { key: "Sauce / Pickle", label: "Sauce / Pickle", color: 0xb86a2e },
+        { key: "Prepared Items", label: "Prepared", color: 0x9e5f7a },
+        { key: "Salad Bar", label: "Salad Bar", color: 0x5f9e7a },
+        { key: "Cooked Meat", label: "Cooked Meat", color: 0x8a4a2e },
+        { key: "Catering", label: "Catering", color: 0xa48a4a }
+      ];
+      function catOfItem(name) {
+        var found = "";
+        Object.keys(CATALOG).forEach(function (c) {
+          if (CATALOG[c].indexOf(name) !== -1) found = c;
+        });
+        return found;
+      }
+      function shortageZoneKeys() {
+        var set = {};
+        serverData.shortages.forEach(function (s) {
+          var c = catOfItem(s.item);
+          if (c) set[c] = true;
+        });
+        return set;
+      }
+
+      var labState = { swipeIndex: 0, basket: [], voiceMsg: "", scanMsg: "", whStarted: false };
+      var whPulse = { meshes: {}, raf: 0, renderer: null, scene: null, camera: null, group: null, running: false };
+
+      function renderLab() {
+        var panel = $("#panel-lab");
+        panel.innerHTML = "";
+
+        /* --- 3D warehouse --- */
+        var s1 = el("section", "block");
+        s1.setAttribute("aria-label", T("Bản đồ kho 3D", "3D store map"));
+        var h1 = el("div", "section-head");
+        h1.appendChild(el("h2", null, T("Bản đồ kho 3D — Shop 1", "Shop 1 — 3D store map")));
+        s1.appendChild(h1);
+        s1.appendChild(el("p", "lab-note", T(
+          "Không cần bản đồ thật của shop: đây là sơ đồ tượng trưng dựng theo 13 nhóm hàng trong catalog, mỗi nhóm là một kệ. Kệ nào có món đang thiếu sẽ nhấp nháy đỏ. Kéo để xoay sơ đồ. Sau này có sơ đồ mặt bằng thật, chỉ cần xếp lại vị trí các kệ cho khớp.",
+          "No real floor plan needed: this is a schematic built from the 13 catalog categories, one shelf per category. A shelf blinks red while it holds a low item. Drag to rotate. If a real floor plan arrives later, only the shelf positions need rearranging.")));
+        var mount = el("div");
+        mount.id = "warehouseMount";
+        s1.appendChild(mount);
+        var legend = el("div", "wh-legend");
+        legend.id = "whLegend";
+        s1.appendChild(legend);
+        panel.appendChild(s1);
+        renderWhLegend();
+        startWarehouse(mount);
+
+        /* --- Voice + barcode tools --- */
+        var s2 = el("section", "block-loose");
+        s2.appendChild(el("div", "section-head")).appendChild(el("h2", null, T("Báo thiếu nhanh", "Quick report")));
+        var tools = el("div", "card spot-card");
+        var row = el("div", "tool-row");
+        var micBtn = el("button", "tool-btn magnetic");
+        micBtn.type = "button";
+        micBtn.id = "voiceBtn";
+        micBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg><span>' + T("Nói tên món", "Say the item name") + "</span>";
+        micBtn.addEventListener("click", startVoiceReport);
+        row.appendChild(micBtn);
+        var scanBtn = el("button", "tool-btn magnetic");
+        scanBtn.type = "button";
+        scanBtn.id = "scanBtn";
+        scanBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></svg><span>' + T("Quét mã vạch", "Scan barcode") + "</span>";
+        scanBtn.addEventListener("click", toggleScan);
+        row.appendChild(scanBtn);
+        tools.appendChild(row);
+        var vmsg = el("p", "lab-note");
+        vmsg.id = "voiceMsg";
+        vmsg.textContent = labState.voiceMsg;
+        tools.appendChild(vmsg);
+        var video = document.createElement("video");
+        video.id = "scanVideo";
+        video.hidden = true;
+        video.setAttribute("playsinline", "");
+        video.muted = true;
+        tools.appendChild(video);
+        var smsg = el("p", "lab-note");
+        smsg.id = "scanMsg";
+        smsg.textContent = labState.scanMsg;
+        tools.appendChild(smsg);
+        s2.appendChild(tools);
+        panel.appendChild(s2);
+
+        /* --- Drag & drop physics --- */
+        var s3 = el("section", "block-loose");
+        s3.appendChild(el("div", "section-head")).appendChild(el("h2", null, T("Kéo-thả: món đã nhập đủ", "Drag & drop: restocked items")));
+        s3.appendChild(el("p", "lab-note", T(
+          "Kéo từng món đang thiếu thả vào giỏ bên dưới — món rơi xuống và nảy lên như có trọng lượng. Thả vào giỏ chỉ là thao tác thử; muốn xóa thật khỏi danh sách, dùng nút “Đã nhập đủ” ở tab Hàng đang thiếu.",
+          "Drag each low item into the basket below — it drops and bounces with weight. Dropping here is just a rehearsal; to really remove an item, use the “Restocked” button on the Low stock tab.")));
+        var dragCard = el("div", "card");
+        var pool = el("div", "drag-pool");
+        pool.id = "dragPool";
+        dragCard.appendChild(pool);
+        var basket = el("div", "drop-basket");
+        basket.id = "dropBasket";
+        basket.appendChild(el("p", "basket-title", T("Giỏ “Đã nhập đủ” — thả món vào đây", "“Restocked” basket — drop items here")));
+        var bl = el("p", "basket-list");
+        bl.id = "basketList";
+        basket.appendChild(bl);
+        dragCard.appendChild(basket);
+        s3.appendChild(dragCard);
+        panel.appendChild(s3);
+        renderDragPool();
+
+        /* --- Swipe cards --- */
+        var s4 = el("section", "block-loose");
+        s4.appendChild(el("div", "section-head")).appendChild(el("h2", null, T("Thẻ vuốt: duyệt nhanh món thiếu", "Swipe cards: quick shortage review")));
+        var swipeCard = el("div", "card");
+        var stage = el("div", "swipe-stage");
+        stage.id = "swipeStage";
+        swipeCard.appendChild(stage);
+        var hint = el("div", "swipe-hint");
+        hint.appendChild(el("span", "left", T("← Vuốt trái: vẫn thiếu", "← Swipe left: still low")));
+        hint.appendChild(el("span", "right", T("Vuốt phải: đã nhập đủ →", "Swipe right: restocked →")));
+        swipeCard.appendChild(hint);
+        var sActs = el("div", "swipe-actions");
+        var bLeft = el("button", "ghost-btn", T("Vẫn thiếu", "Still low"));
+        bLeft.type = "button";
+        bLeft.addEventListener("click", function () { swipeDecide(-1); });
+        var bRight = el("button", "ghost-btn", T("Đã nhập đủ", "Restocked"));
+        bRight.type = "button";
+        bRight.addEventListener("click", function () { swipeDecide(1); });
+        sActs.appendChild(bLeft); sActs.appendChild(bRight);
+        swipeCard.appendChild(sActs);
+        var sNote = el("p", "lab-note");
+        sNote.id = "swipeNote";
+        swipeCard.appendChild(sNote);
+        s4.appendChild(swipeCard);
+        panel.appendChild(s4);
+        renderSwipeCard();
+
+        /* --- Scroll story --- */
+        var s5 = el("section", "block-loose");
+        s5.id = "storySection";
+        s5.appendChild(el("div", "section-head")).appendChild(el("h2", null, T("Một vòng kiểm kê diễn ra thế nào", "How one stocktake round works")));
+        var steps = el("div", "story-steps");
+        steps.id = "storySteps";
+        var fill = el("div", "story-line-fill");
+        fill.id = "storyLineFill";
+        steps.appendChild(fill);
+        [
+          [T("1 · Đếm", "1 · Count"), T("Đếm số còn lại ở tab Sydney và Packaging — thanh nước dùng dưới tô phở đầy dần theo số món đã đếm.", "Count what's on hand in the Sydney and Packaging tabs — the broth bar under the phở bowl fills as you count.")],
+          [T("2 · Gắn cờ", "2 · Flag"), T("Món còn 0 tự gắn “Hết hàng”, món còn ít mà có đặt thêm gắn “Sắp hết” — kệ của nhóm đó trên bản đồ 3D nhấp nháy đỏ.", "An item at 0 is flagged “Out of stock”; a low item with an order is “Low stock” — its shelf blinks red on the 3D map.")],
+          [T("3 · Gửi", "3 · Send"), T("Gửi danh sách thiếu về Shop 1 hoặc gửi thẳng bảng cho Andy — xong là có pháo giấy ăn mừng.", "Send the shortage list to Shop 1 or the sheet straight to Andy — confetti marks it done.")]
+        ].forEach(function (pair) {
+          var stp = el("div", "story-step");
+          stp.appendChild(el("h3", null, pair[0]));
+          stp.appendChild(el("p", null, pair[1]));
+          steps.appendChild(stp);
+        });
+        s5.appendChild(steps);
+        panel.appendChild(s5);
+        observeStorySteps();
+        initMagnetic(panel);
+        initSpotlight(panel);
+      }
+
+      function renderWhLegend() {
+        var legend = document.getElementById("whLegend");
+        if (!legend) return;
+        var alerts = shortageZoneKeys();
+        legend.innerHTML = "";
+        WH_ZONES.forEach(function (z) {
+          var chip = el("span", "wh-chip" + (alerts[z.key] ? " alert" : ""), z.label);
+          var dot = el("span", "wh-dot");
+          dot.style.background = "#" + z.color.toString(16).padStart(6, "0");
+          chip.insertBefore(dot, chip.firstChild);
+          if (alerts[z.key]) chip.appendChild(document.createTextNode(" · " + T("có món thiếu", "has low items")));
+          legend.appendChild(chip);
+        });
+      }
+
+      /* --- 3D warehouse scene (schematic shelves by category) --- */
+      function startWarehouse(mount) {
+        if (typeof THREE === "undefined" || !mount) return;
+        stopWarehouse();
+        var reduced = reducedMotion();
+        var renderer;
+        try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); }
+        catch (e) { mount.textContent = T("Thiết bị không hỗ trợ 3D.", "This device can't show 3D."); return; }
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        mount.appendChild(renderer.domElement);
+        var scene = new THREE.Scene();
+        var camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+        camera.position.set(7.5, 6.5, 9);
+        camera.lookAt(0, 0.6, 0);
+        scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+        var key = new THREE.DirectionalLight(0xfff2e2, 1.6);
+        key.position.set(5, 9, 4);
+        scene.add(key);
+        var floor = new THREE.Mesh(
+          new THREE.PlaneGeometry(13, 9),
+          new THREE.MeshStandardMaterial({ color: 0xdcd8d0, roughness: 0.95 }));
+        floor.rotation.x = -Math.PI / 2;
+        scene.add(floor);
+        var group = new THREE.Group();
+        scene.add(group);
+        var meshes = {};
+        WH_ZONES.forEach(function (z, i) {
+          var col = i % 5, rowIdx = Math.floor(i / 5);
+          var shelf = new THREE.Group();
+          var mat = new THREE.MeshStandardMaterial({ color: z.color, roughness: 0.6 });
+          for (var lvl = 0; lvl < 3; lvl++) {
+            var board = new THREE.Mesh(new THREE.BoxGeometry(2, 0.09, 0.9), mat);
+            board.position.y = 0.35 + lvl * 0.62;
+            shelf.add(board);
+          }
+          [-0.95, 0.95].forEach(function (x) {
+            var post = new THREE.Mesh(new THREE.BoxGeometry(0.09, 1.75, 0.9),
+              new THREE.MeshStandardMaterial({ color: 0x55504a, roughness: 0.7 }));
+            post.position.set(x, 0.875, 0);
+            shelf.add(post);
+          });
+          for (var b = 0; b < 4; b++) {
+            var box = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.3, 0.6),
+              new THREE.MeshStandardMaterial({ color: 0xe8e2d6, roughness: 0.85 }));
+            box.position.set(-0.7 + b * 0.47, 0.55 + (b % 2) * 0.62, 0);
+            shelf.add(box);
+          }
+          shelf.position.set(-5 + col * 2.5, 0, -2.4 + rowIdx * 2.4);
+          group.add(shelf);
+          meshes[z.key] = mat;
+        });
+        group.rotation.y = -0.35;
+        whPulse = { meshes: meshes, raf: 0, renderer: renderer, scene: scene, camera: camera, group: group, running: true };
+        labState.whStarted = true;
+        function resize() {
+          var w = mount.clientWidth, h = mount.clientHeight;
+          if (!w || !h) return;
+          renderer.setSize(w, h);
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+        }
+        resize();
+        if (window.ResizeObserver) new ResizeObserver(resize).observe(mount);
+        /* Drag to rotate */
+        var dragging = false, lastX = 0, vel = 0;
+        mount.addEventListener("pointerdown", function (e) {
+          dragging = true; lastX = e.clientX; vel = 0;
+          mount.setPointerCapture(e.pointerId);
+        });
+        mount.addEventListener("pointermove", function (e) {
+          if (!dragging) return;
+          var dx = e.clientX - lastX;
+          lastX = e.clientX;
+          vel = dx * 0.005;
+          group.rotation.y += vel;
+        });
+        mount.addEventListener("pointerup", function () { dragging = false; });
+        mount.addEventListener("pointercancel", function () { dragging = false; });
+        var alerts = shortageZoneKeys();
+        function frame(now) {
+          if (!whPulse.running) return;
+          whPulse.raf = requestAnimationFrame(frame);
+          if (!dragging && Math.abs(vel) > 0.0004) { group.rotation.y += vel; vel *= 0.95; }
+          var pulse = 0.55 + 0.45 * Math.sin(now / 280);
+          Object.keys(meshes).forEach(function (k) {
+            var m = meshes[k];
+            if (alerts[k]) { m.emissive.setHex(0xa4261b); m.emissiveIntensity = pulse; }
+            else { m.emissiveIntensity = 0; }
+          });
+          renderer.render(scene, camera);
+        }
+        if (reduced) {
+          Object.keys(meshes).forEach(function (k) {
+            if (alerts[k]) { meshes[k].emissive.setHex(0xa4261b); meshes[k].emissiveIntensity = 0.7; }
+          });
+          renderer.render(scene, camera);
+          whPulse.running = false;
+        } else {
+          requestAnimationFrame(frame);
+        }
+        whPulse.refreshAlerts = function () { alerts = shortageZoneKeys(); renderWhLegend(); };
+      }
+      function stopWarehouse() {
+        if (whPulse.raf) cancelAnimationFrame(whPulse.raf);
+        if (whPulse.renderer) {
+          try { whPulse.renderer.dispose(); } catch (e) {}
+          if (whPulse.renderer.domElement && whPulse.renderer.domElement.parentNode) {
+            whPulse.renderer.domElement.parentNode.removeChild(whPulse.renderer.domElement);
+          }
+        }
+        whPulse.running = false;
+        whPulse.renderer = null;
+      }
+
+      /* --- Drag & drop with a bouncy landing --- */
+      function dragSourceItems() {
+        if (serverData.shortages.length > 0) return serverData.shortages.map(function (s) { return s.item; });
+        return ["Kewpie mayo", "COMBODIA JASMINE RICE 20KG", "Pork belly RAW", "Wonton wrapper", "Lemon"];
+      }
+      function renderDragPool() {
+        var pool = document.getElementById("dragPool");
+        var bl = document.getElementById("basketList");
+        if (!pool) return;
+        pool.innerHTML = "";
+        var items = dragSourceItems().filter(function (n) { return labState.basket.indexOf(n) === -1; });
+        if (items.length === 0) pool.appendChild(el("p", "lab-note", T("Đã kéo hết vào giỏ rồi.", "Everything has been dragged into the basket.")));
+        items.forEach(function (name) {
+          var chip = el("div", "drag-chip", name);
+          chip.setAttribute("role", "button");
+          chip.setAttribute("tabindex", "0");
+          chip.setAttribute("aria-label", T("Kéo món ", "Drag item ") + name);
+          makeDraggable(chip, name);
+          chip.addEventListener("keydown", function (e) {
+            if (e.key === "Enter" || e.key === " ") { e.preventDefault(); landInBasket(name, chip); }
+          });
+          pool.appendChild(chip);
+        });
+        if (bl) {
+          bl.textContent = labState.basket.length
+            ? T("Trong giỏ: ", "In the basket: ") + labState.basket.join(", ")
+            : T("Giỏ đang trống.", "The basket is empty.");
+        }
+      }
+      function makeDraggable(chip, name) {
+        chip.addEventListener("pointerdown", function (e) {
+          e.preventDefault();
+          var startX = e.clientX, startY = e.clientY;
+          var dx = 0, dy = 0, moved = false;
+          chip.classList.add("dragging");
+          chip.setPointerCapture(e.pointerId);
+          var basket = document.getElementById("dropBasket");
+          function move(ev) {
+            dx = ev.clientX - startX; dy = ev.clientY - startY;
+            if (Math.abs(dx) + Math.abs(dy) > 4) moved = true;
+            chip.style.transform = "translate(" + dx + "px," + dy + "px) rotate(" + (dx * 0.04) + "deg)";
+            if (basket) {
+              var r = basket.getBoundingClientRect();
+              basket.classList.toggle("over", ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom);
+            }
+          }
+          function up(ev) {
+            chip.removeEventListener("pointermove", move);
+            chip.removeEventListener("pointerup", up);
+            chip.removeEventListener("pointercancel", up);
+            chip.classList.remove("dragging");
+            if (basket) basket.classList.remove("over");
+            var r = basket ? basket.getBoundingClientRect() : null;
+            var inBasket = r && ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom;
+            if (inBasket && moved) {
+              landInBasket(name, chip);
+            } else if (!reducedMotion()) {
+              chip.animate(
+                [{ transform: chip.style.transform }, { transform: "translate(0,0) rotate(0deg)" }],
+                { duration: 420, easing: "cubic-bezier(.34,1.56,.64,1)" }
+              ).onfinish = function () { chip.style.transform = ""; };
+              if (!moved) chip.style.transform = "";
+            } else {
+              chip.style.transform = "";
+            }
+          }
+          chip.addEventListener("pointermove", move);
+          chip.addEventListener("pointerup", up);
+          chip.addEventListener("pointercancel", up);
+        });
+      }
+      function landInBasket(name, chip) {
+        if (labState.basket.indexOf(name) === -1) labState.basket.push(name);
+        if (chip && !reducedMotion()) {
+          chip.animate(
+            [{ transform: chip.style.transform || "translate(0,0)", opacity: 1 },
+             { transform: "translate(0,26px) scale(0.92)", opacity: 1, offset: 0.55 },
+             { transform: "translate(0,-8px) scale(1)", opacity: 0.9, offset: 0.8 },
+             { transform: "translate(0,0) scale(1)", opacity: 0 }],
+            { duration: 480, easing: "ease-out" }
+          ).onfinish = function () { renderDragPool(); };
+        } else {
+          renderDragPool();
+        }
+        var basket = document.getElementById("dropBasket");
+        burstAt(basket);
+        showToast(T("Đã thả “" + name + "” vào giỏ đã nhập đủ (thử nghiệm).", "Dropped “" + name + "” into the restocked basket (rehearsal)."));
+        setTimeout(renderDragPool, reducedMotion() ? 30 : 500);
+      }
+
+      /* --- Swipe deck --- */
+      function swipeItems() {
+        if (serverData.shortages.length > 0) return serverData.shortages;
+        return [
+          { item: "Kewpie mayo", status: "Sắp hết", quantity: "2", reporter: "—", time: "" },
+          { item: "Pork belly RAW", status: "Hết hàng", quantity: "0", reporter: "—", time: "" }
+        ];
+      }
+      function renderSwipeCard() {
+        var stage = document.getElementById("swipeStage");
+        var note = document.getElementById("swipeNote");
+        if (!stage) return;
+        stage.innerHTML = "";
+        var items = swipeItems();
+        if (labState.swipeIndex >= items.length) {
+          stage.appendChild(el("p", "empty-note", T("Đã duyệt hết thẻ. Bấm “Vẫn thiếu” / “Đã nhập đủ” chỉ là thử thao tác — xóa thật vẫn ở tab Hàng đang thiếu.", "All cards reviewed. The buttons here only rehearse the gesture — real removal stays on the Low stock tab.")));
+          if (note) note.textContent = "";
+          return;
+        }
+        var s = items[labState.swipeIndex];
+        var card = el("div", "swipe-card");
+        card.appendChild(el("p", "sw-name", s.item));
+        card.appendChild(el("p", "sw-meta",
+          statusLabel(s.status) + " · " + T("Còn lại: ", "Left: ") + (s.quantity || "—") +
+          (s.reporter && s.reporter !== "—" ? " · " + s.reporter : "") +
+          (serverData.shortages.length === 0 ? " · " + T("(thẻ mẫu)", "(sample card)") : "")));
+        card.appendChild(el("p", "sw-meta", (labState.swipeIndex + 1) + " / " + items.length));
+        stage.appendChild(card);
+        if (note) note.textContent = "";
+        makeSwipeable(card);
+      }
+      function makeSwipeable(card) {
+        card.addEventListener("pointerdown", function (e) {
+          e.preventDefault();
+          var startX = e.clientX, dx = 0;
+          card.setPointerCapture(e.pointerId);
+          card.style.cursor = "grabbing";
+          function move(ev) {
+            dx = ev.clientX - startX;
+            card.style.transform = "translateX(" + dx + "px) rotate(" + (dx * 0.05) + "deg)";
+            card.style.background = dx > 40 ? "var(--green-bg)" : dx < -40 ? "var(--accent-tint)" : "var(--surface)";
+          }
+          function up() {
+            card.removeEventListener("pointermove", move);
+            card.removeEventListener("pointerup", up);
+            card.removeEventListener("pointercancel", up);
+            card.style.cursor = "grab";
+            if (dx > 80) swipeDecide(1, card);
+            else if (dx < -80) swipeDecide(-1, card);
+            else if (!reducedMotion()) {
+              card.animate([{ transform: card.style.transform }, { transform: "translateX(0) rotate(0deg)" }],
+                { duration: 350, easing: "cubic-bezier(.34,1.56,.64,1)" }).onfinish = function () {
+                card.style.transform = ""; card.style.background = "var(--surface)";
+              };
+            } else { card.style.transform = ""; card.style.background = "var(--surface)"; }
+          }
+          card.addEventListener("pointermove", move);
+          card.addEventListener("pointerup", up);
+          card.addEventListener("pointercancel", up);
+        });
+      }
+      function swipeDecide(dir, cardEl) {
+        var items = swipeItems();
+        var s = items[labState.swipeIndex];
+        if (!s) return;
+        var note = document.getElementById("swipeNote");
+        var stage = document.getElementById("swipeStage");
+        var card = cardEl || (stage ? stage.querySelector(".swipe-card") : null);
+        function advance() {
+          if (note) {
+            note.textContent = dir > 0
+              ? T("“" + s.item + "” → đã nhập đủ (thử nghiệm, chưa xóa khỏi danh sách thật).", "“" + s.item + "” → restocked (rehearsal, not removed from the real list).")
+              : T("“" + s.item + "” → vẫn thiếu, giữ nguyên trong danh sách.", "“" + s.item + "” → still low, kept on the list.");
+          }
+          labState.swipeIndex++;
+          renderSwipeCard();
+          if (note) {
+            note.textContent = dir > 0
+              ? T("“" + s.item + "” → đã nhập đủ (thử nghiệm, chưa xóa khỏi danh sách thật).", "“" + s.item + "” → restocked (rehearsal, not removed from the real list).")
+              : T("“" + s.item + "” → vẫn thiếu, giữ nguyên trong danh sách.", "“" + s.item + "” → still low, kept on the list.");
+          }
+        }
+        if (card && !reducedMotion()) {
+          if (dir > 0) burstAt(card);
+          card.animate(
+            [{ transform: card.style.transform || "translateX(0)", opacity: 1 },
+             { transform: "translateX(" + (dir * 130) + "%) rotate(" + (dir * 10) + "deg)", opacity: 0 }],
+            { duration: 320, easing: "ease-in" }
+          ).onfinish = advance;
+        } else {
+          if (dir > 0 && card) burstAt(card);
+          advance();
+        }
+      }
+
+      /* --- Voice report: nói tên món, tự tìm trong catalog --- */
+      function startVoiceReport() {
+        var msg = document.getElementById("voiceMsg");
+        var btn = document.getElementById("voiceBtn");
+        var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) {
+          labState.voiceMsg = T("Trình duyệt này không hỗ trợ nhận giọng nói — mở trang bằng Chrome trên Android hoặc Safari/Chrome bản mới rồi thử lại, hoặc gõ tìm món ở tab Hàng đang thiếu.", "This browser doesn't support voice recognition — try Chrome on Android or a recent Safari/Chrome, or type the item in the Low stock tab.");
+          if (msg) msg.textContent = labState.voiceMsg;
+          return;
+        }
+        var rec = new SR();
+        rec.lang = lang === "en" ? "en-AU" : "vi-VN";
+        rec.interimResults = false;
+        rec.maxAlternatives = 1;
+        if (btn) btn.classList.add("listening");
+        labState.voiceMsg = T("Đang nghe… hãy nói tên món, ví dụ “mayo” hoặc “gạo”.", "Listening… say an item name, e.g. “mayo” or “rice”.");
+        if (msg) msg.textContent = labState.voiceMsg;
+        rec.onresult = function (ev) {
+          var said = ev.results[0][0].transcript.trim();
+          var q = norm(said);
+          var match = null;
+          Object.keys(CATALOG).forEach(function (c) {
+            CATALOG[c].forEach(function (n) { if (!match && norm(n).indexOf(q) !== -1) match = n; });
+          });
+          if (!match) {
+            Object.keys(CATALOG).forEach(function (c) {
+              CATALOG[c].forEach(function (n) { if (!match && q.indexOf(norm(n)) !== -1) match = n; });
+            });
+          }
+          if (match) {
+            labState.voiceMsg = T("Nghe được “" + said + "” → khớp món: " + match + ". Đã điền sẵn vào ô tìm món ở tab Hàng đang thiếu.", "Heard “" + said + "” → matched item: " + match + ". It's filled into the item search on the Low stock tab.");
+            formState.search = said;
+            var tabBtn = document.querySelector('.tab-btn[data-tab="shortage"]');
+            if (tabBtn) tabBtn.click();
+            renderReportForm();
+            showToast(T("Đã chọn theo giọng nói: ", "Voice matched: ") + match);
+          } else {
+            labState.voiceMsg = T("Nghe được “" + said + "” nhưng chưa khớp món nào trong catalog — thử nói ngắn hơn, ví dụ chỉ tên chính của món.", "Heard “" + said + "” but it didn't match the catalog — try a shorter name, e.g. just the item's main word.");
+          }
+          var m2 = document.getElementById("voiceMsg");
+          if (m2) m2.textContent = labState.voiceMsg;
+        };
+        rec.onerror = function () {
+          labState.voiceMsg = T("Không nghe rõ hoặc mic bị chặn — kiểm tra quyền mic của trình duyệt rồi thử lại.", "Couldn't hear you or the mic is blocked — check the browser's mic permission and try again.");
+          var m3 = document.getElementById("voiceMsg");
+          if (m3) m3.textContent = labState.voiceMsg;
+        };
+        rec.onend = function () { if (btn) btn.classList.remove("listening"); };
+        try { rec.start(); } catch (e) { if (btn) btn.classList.remove("listening"); }
+      }
+
+      /* --- Barcode scan: camera + BarcodeDetector, có nút dừng --- */
+      var scanStream = null, scanTimer = null;
+      function stopScan() {
+        if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
+        if (scanStream) { scanStream.getTracks().forEach(function (t) { t.stop(); }); scanStream = null; }
+        var v = document.getElementById("scanVideo");
+        if (v) { v.hidden = true; v.srcObject = null; }
+        var b = document.getElementById("scanBtn");
+        if (b) b.querySelector("span").textContent = T("Quét mã vạch", "Scan barcode");
+      }
+      function toggleScan() {
+        if (scanStream) { stopScan(); return; }
+        var msg = document.getElementById("scanMsg");
+        var video = document.getElementById("scanVideo");
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          labState.scanMsg = T("Trình duyệt này không mở được camera — hãy mở trang bằng Chrome/Safari trực tiếp (không mở trong Messenger).", "This browser can't open the camera — open the page directly in Chrome/Safari (not inside Messenger).");
+          if (msg) msg.textContent = labState.scanMsg;
+          return;
+        }
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } }).then(function (stream) {
+          scanStream = stream;
+          video.srcObject = stream;
+          video.hidden = false;
+          video.play();
+          var b = document.getElementById("scanBtn");
+          if (b) b.querySelector("span").textContent = T("Dừng quét", "Stop scanning");
+          labState.scanMsg = T("Đang mở camera — đưa mã vạch trên thùng hàng vào khung hình.", "Camera open — hold the barcode on the carton in frame.");
+          if (msg) msg.textContent = labState.scanMsg;
+          if (!("BarcodeDetector" in window)) {
+            labState.scanMsg = T("Camera đã mở, nhưng trình duyệt này không có bộ đọc mã vạch built-in (Chrome Android có). Bạn vẫn xem được hình camera; hãy gõ tên món ở tab Hàng đang thiếu.", "Camera is open, but this browser has no built-in barcode reader (Chrome on Android does). You can still see the camera view; type the item in the Low stock tab instead.");
+            if (msg) msg.textContent = labState.scanMsg;
+            return;
+          }
+          var detector = new window.BarcodeDetector({ formats: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "qr_code"] });
+          scanTimer = setInterval(function () {
+            if (video.readyState < 2) return;
+            detector.detect(video).then(function (codes) {
+              if (!codes || !codes.length) return;
+              var code = codes[0].rawValue;
+              stopScan();
+              labState.scanMsg = T("Đã quét được mã: " + code + ". Catalog Shop 1 lưu theo tên món chứ không lưu mã vạch, nên hãy đối chiếu tên in trên thùng rồi chọn món ở tab Hàng đang thiếu.", "Scanned code: " + code + ". Shop 1's catalog is stored by item name, not barcode, so match the name printed on the carton and pick the item in the Low stock tab.");
+              var m2 = document.getElementById("scanMsg");
+              if (m2) m2.textContent = labState.scanMsg;
+              showToast(T("Đã quét mã ", "Scanned code ") + code);
+              burstAt(video);
+            }).catch(function () {});
+          }, 450);
+        }).catch(function () {
+          labState.scanMsg = T("Không mở được camera — kiểm tra quyền camera của trình duyệt, và đừng mở trang trong Messenger.", "Couldn't open the camera — check the browser's camera permission, and don't open the page inside Messenger.");
+          if (msg) msg.textContent = labState.scanMsg;
+        });
+      }
+
+      /* --- Scroll story: steps light up as they enter view --- */
+      var storyObserver = null;
+      function observeStorySteps() {
+        var steps = document.querySelectorAll("#storySteps .story-step");
+        var fillEl = document.getElementById("storyLineFill");
+        if (!steps.length) return;
+        function paint() {
+          var on = 0;
+          steps.forEach(function (s) { if (s.classList.contains("on")) on++; });
+          if (fillEl) fillEl.style.height = (steps.length ? (on / steps.length) * 100 : 0) + "%";
+        }
+        if (storyObserver) storyObserver.disconnect();
+        if (!("IntersectionObserver" in window) || reducedMotion()) {
+          steps.forEach(function (s) { s.classList.add("on"); });
+          paint();
+          return;
+        }
+        storyObserver = new IntersectionObserver(function (entries) {
+          entries.forEach(function (en) { if (en.isIntersecting) en.target.classList.add("on"); });
+          paint();
+        }, { threshold: 0.4 });
+        steps.forEach(function (s) { storyObserver.observe(s); });
+      }
+
+      /* --- Magnetic buttons + spotlight cards (desktop, fine pointer) --- */
+      function finePointer() {
+        return window.matchMedia && window.matchMedia("(pointer: fine)").matches && !reducedMotion();
+      }
+      function initMagnetic(root) {
+        if (!finePointer()) return;
+        (root || document).querySelectorAll(".magnetic, .primary-btn, .andy-btn").forEach(function (btn) {
+          if (btn._magnetBound) return;
+          btn._magnetBound = true;
+          btn.classList.add("magnetic");
+          btn.addEventListener("pointermove", function (e) {
+            var r = btn.getBoundingClientRect();
+            var x = e.clientX - (r.left + r.width / 2);
+            var y = e.clientY - (r.top + r.height / 2);
+            btn.style.transform = "translate(" + (x * 0.18) + "px," + (y * 0.28) + "px)";
+          });
+          btn.addEventListener("pointerleave", function () {
+            btn.animate([{ transform: btn.style.transform }, { transform: "translate(0,0)" }],
+              { duration: 380, easing: "cubic-bezier(.34,1.56,.64,1)" }).onfinish = function () { btn.style.transform = ""; };
+          });
+        });
+      }
+      function initSpotlight(root) {
+        (root || document).querySelectorAll(".spot-card").forEach(function (card) {
+          if (card._spotBound) return;
+          card._spotBound = true;
+          card.addEventListener("pointermove", function (e) {
+            var r = card.getBoundingClientRect();
+            card.style.setProperty("--spot-x", ((e.clientX - r.left) / r.width) * 100 + "%");
+            card.style.setProperty("--spot-y", ((e.clientY - r.top) / r.height) * 100 + "%");
+          });
+        });
+      }
+
+      /* Live refresh hook: keep the 3D blink + drag/swipe data current
+         without rebuilding the panel (so a drag in progress survives). */
+      function updateLabLive() {
+        if (!renderedTabs.lab) return;
+        if (whPulse.refreshAlerts) whPulse.refreshAlerts();
+        var stage = document.getElementById("swipeStage");
+        if (stage && !stage.querySelector(".swipe-card")) renderSwipeCard();
+      }
+
       /* ================= Tabs ================= */
-      var renderedTabs = { sydney: false, packaging: false, messages: false };
+      var renderedTabs = { sydney: false, packaging: false, messages: false, lab: false };
       document.querySelectorAll(".tab-btn").forEach(function (btn) {
         btn.addEventListener("click", function () {
           var id = btn.getAttribute("data-tab");
@@ -1755,7 +2519,7 @@
             b.classList.toggle("active", on);
             b.setAttribute("aria-selected", on ? "true" : "false");
           });
-          ["shortage", "sydney", "packaging", "messages"].forEach(function (t) {
+          ["shortage", "sydney", "packaging", "messages", "lab"].forEach(function (t) {
             var p = $("#panel-" + t);
             p.hidden = t !== id;
             if (t === id) {
@@ -1774,6 +2538,10 @@
           } else if (id === "messages") {
             renderMessagesTab();
           }
+          if (id === "lab") {
+            renderLab();
+            renderedTabs[id] = true;
+          }
         });
       });
 
@@ -1785,6 +2553,23 @@
       applyStaticLanguage();
       renderShortages();
       renderReportForm();
+      updateStoryFill();
+      initMagnetic(document);
+      /* Scroll progress: thin bar at the very top fills with page scroll. */
+      (function () {
+        var barEl = document.getElementById("scrollProgress");
+        if (!barEl) return;
+        var ticking = false;
+        window.addEventListener("scroll", function () {
+          if (ticking) return;
+          ticking = true;
+          requestAnimationFrame(function () {
+            ticking = false;
+            var max = document.documentElement.scrollHeight - window.innerHeight;
+            barEl.style.width = (max > 0 ? (window.scrollY / max) * 100 : 0) + "%";
+          });
+        }, { passive: true });
+      })();
       refreshData();
       setInterval(refreshData, 15000);
     </script>
