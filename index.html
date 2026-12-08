@@ -269,6 +269,14 @@
       .r-stat-low .r-stat-num { color: var(--amber); }
       .r-stat-low .r-stat-label { color: var(--amber); }
       .r-summary-line { margin: 0.75rem 0 0; font-size: 0.9375rem; font-weight: 600; }
+      .r-waiting-line { color: var(--accent-strong); font-weight: 700; }
+      /* Dòng nhu cầu của các shop khác, nằm ngay dưới tên món trong
+         report: detail đậm; từ 2 shop chờ trở lên thì cả dòng đỏ đậm
+         để sếp thấy mức khẩn; món không có shop nào đặt gần đây thì
+         dòng xám nhỏ. */
+      .r-demand { display: block; margin-top: 0.25rem; font-size: 0.8125rem; font-weight: 600; color: var(--text); }
+      .r-demand.hot { color: var(--accent); font-weight: 800; }
+      .r-demand-none { display: block; margin-top: 0.25rem; font-size: 0.75rem; font-weight: 500; color: var(--dim); }
       .r-section-title { margin: 1.25rem 0 0.5rem; font-size: 1rem; font-weight: 800; letter-spacing: -0.01em; font-family: var(--font-display); }
       .r-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
       .r-table th { background: var(--surface-alt); text-align: left; padding: 0.5rem 0.625rem; font-size: 0.75rem; font-weight: 800; font-family: var(--font-display); }
@@ -290,7 +298,8 @@
         .r-table tr.is-out { border-color: var(--accent); }
         .r-table td { border-top: none; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.4375rem 0.75rem; text-align: right; }
         .r-table td::before { content: attr(data-label); font-size: 0.75rem; font-weight: 700; color: var(--dim); text-align: left; flex-shrink: 0; }
-        .r-table td.r-item { font-size: 0.9375rem; }
+        .r-table td.r-item { font-size: 0.9375rem; flex-wrap: wrap; }
+        .r-table td.r-item .r-demand, .r-table td.r-item .r-demand-none { flex: 0 0 100%; text-align: left; }
         .r-table td.r-time { white-space: normal; }
       }
 
@@ -782,8 +791,13 @@
 
       /* Dữ liệu sống tải từ máy chủ, làm mới mỗi 15 giây.
          shortages: [{item,status,quantity,reporter,time,note}]
-         messages:  [{sender,message,reply,time}] */
-      var serverData = { loaded: false, error: false, shortages: [], messages: [] };
+         messages:  [{sender,message,reply,time}]
+         demand:    { tên món: {detail, shops, total} } — nhu cầu của
+                    các shop khác lấy từ email order 72 giờ gần nhất;
+                    máy chủ cũ không trả trường này thì để null và
+                    report giữ nguyên như trước.
+         demandUpdated: giờ cập nhật nhu cầu (chuỗi, có thể rỗng). */
+      var serverData = { loaded: false, error: false, shortages: [], messages: [], demand: null, demandUpdated: "" };
 
       /* Mọi request đều có hạn giờ: nếu máy chủ Google treo hoặc mạng
          chập chờn, request tự hủy sau hạn giờ thay vì treo vô hạn,
@@ -852,6 +866,8 @@
           serverData.error = false;
           serverData.shortages = Array.isArray(data.shortages) ? data.shortages : [];
           serverData.messages = Array.isArray(data.messages) ? data.messages : [];
+          serverData.demand = (data.demand && typeof data.demand === "object" && !Array.isArray(data.demand)) ? data.demand : null;
+          serverData.demandUpdated = typeof data.demandUpdated === "string" ? data.demandUpdated : "";
           if (confirmItem === null && !leavingItem) renderShortages();
           renderMessageBoard();
           updateStoryFill();
@@ -1311,30 +1327,93 @@
           hour: "2-digit", minute: "2-digit"
         });
       }
+      /* ===== Nhu cầu của các shop khác (từ email order) =====
+         serverData.demand do máy chủ trả kèm action=list: ánh xạ
+         tên món -> {detail, shops, total}. Khi máy chủ chưa trả
+         (bản dữ liệu cũ) hoặc ánh xạ rỗng, hasDemandData() = false
+         và report giữ nguyên đúng như trước — không dòng nhu cầu,
+         không đổi thứ tự, không báo lỗi. */
+      function hasDemandData() {
+        var d = serverData.demand;
+        return !!(d && typeof d === "object" && Object.keys(d).length > 0);
+      }
+      function demandFor(item) {
+        if (!hasDemandData()) return null;
+        var v = serverData.demand[item];
+        return (v && typeof v === "object") ? v : null;
+      }
+      function demandShopCount(item) {
+        var v = demandFor(item);
+        if (!v) return 0;
+        var n = parseInt(v.shops, 10);
+        return isNaN(n) || n < 0 ? 0 : n;
+      }
+      /* Các phần của dòng nhu cầu cho một món: detail giữ nguyên
+         tiếng Việt như dữ liệu gốc; các nhãn đi theo ngôn ngữ trang.
+         text = detail + rest (dùng cho bản chữ và ảnh); hot = từ 2
+         shop đang chờ trở lên. */
+      function demandLineParts(item) {
+        var v = demandFor(item);
+        if (!v) return null;
+        var shops = demandShopCount(item);
+        var rest = " — " + shops + " " + (lang === "en"
+          ? (shops === 1 ? "shop waiting" : "shops waiting")
+          : "shop đang chờ");
+        if (v.total != null && String(v.total) !== "") {
+          rest += " · " + T("Tổng cần: ", "Total needed: ") + v.total;
+        }
+        var detail = String(v.detail == null ? "" : v.detail);
+        return { detail: detail, rest: rest, text: detail + rest, shops: shops, hot: shops >= 2 };
+      }
+      function demandWaitingText(n) {
+        return T("Trong đó " + n + " món đang có shop khác chờ lấy",
+                 "Of these, " + n + " items are also being waited on by other shops");
+      }
+      function demandNoOrderText() {
+        return T("Chưa có shop nào đặt gần đây", "No shop has ordered this recently");
+      }
       function bossReportData() {
         var order = { "Hết hàng": 0, "Sắp hết": 1 };
-        var sorted = serverData.shortages.slice().sort(function (a, b) {
-          var oa = order.hasOwnProperty(a.status) ? order[a.status] : 2;
-          var ob = order.hasOwnProperty(b.status) ? order[b.status] : 2;
-          return oa - ob;
+        var hasDemand = hasDemandData();
+        var indexed = serverData.shortages.map(function (s, i) { return { s: s, i: i }; });
+        indexed.sort(function (x, y) {
+          var oa = order.hasOwnProperty(x.s.status) ? order[x.s.status] : 2;
+          var ob = order.hasOwnProperty(y.s.status) ? order[y.s.status] : 2;
+          if (oa !== ob) return oa - ob;
+          if (hasDemand) {
+            var da = demandShopCount(x.s.item), db = demandShopCount(y.s.item);
+            if (da !== db) return db - da;
+          }
+          return x.i - y.i;
         });
-        var outCount = 0, lowCount = 0;
+        var sorted = indexed.map(function (x) { return x.s; });
+        var outCount = 0, lowCount = 0, waitingCount = 0;
         sorted.forEach(function (s) {
           if (s.status === "Hết hàng") outCount++;
           else if (s.status === "Sắp hết") lowCount++;
+          if (demandFor(s.item)) waitingCount++;
         });
         return {
           sorted: sorted,
           total: sorted.length,
           outCount: outCount,
           lowCount: lowCount,
-          generatedAt: reportNowText()
+          generatedAt: reportNowText(),
+          hasDemand: hasDemand,
+          waitingCount: waitingCount,
+          demandUpdated: hasDemand ? (serverData.demandUpdated || "") : ""
         };
       }
       function reportBadgeHTML(status) {
         var cls = status === "Hết hàng" ? "r-badge r-badge-out"
           : status === "Sắp hết" ? "r-badge r-badge-low" : "r-badge r-badge-other";
         return '<span class="' + cls + '">' + escapeHtml(statusLabel(status)) + "</span>";
+      }
+      function demandLineHTML(item, hasDemand) {
+        if (!hasDemand) return "";
+        var p = demandLineParts(item);
+        if (!p) return '<span class="r-demand-none">' + escapeHtml(demandNoOrderText()) + "</span>";
+        return '<span class="r-demand' + (p.hot ? " hot" : "") + '"><strong>' + escapeHtml(p.detail) + "</strong>" + escapeHtml(p.rest) + "</span>";
       }
       function buildBossReportHTML() {
         var d = bossReportData();
@@ -1346,7 +1425,9 @@
         var h = '<div class="boss-report">';
         h += '<div class="r-head"><p class="r-brand">PHO HOME · SHOP 1</p>'
           + '<h3 class="r-title">' + escapeHtml(T("Báo cáo hàng thiếu — PHO HOME Shop 1", "Shortage report — PHO HOME Shop 1")) + "</h3>"
-          + '<p class="r-generated">' + escapeHtml(T("Tạo lúc: ", "Generated: ")) + escapeHtml(d.generatedAt) + "</p></div>";
+          + '<p class="r-generated">' + escapeHtml(T("Tạo lúc: ", "Generated: ")) + escapeHtml(d.generatedAt)
+          + (d.demandUpdated ? escapeHtml(" · " + T("Nhu cầu cập nhật lúc ", "Demand updated at ") + d.demandUpdated) : "")
+          + "</p></div>";
         h += '<div class="r-summary">'
           + '<div class="r-stat"><span class="r-stat-num">' + d.total + '</span><span class="r-stat-label">' + escapeHtml(T("Tổng món đang thiếu", "Total items low / out")) + "</span></div>"
           + '<div class="r-stat r-stat-out"><span class="r-stat-num">' + d.outCount + '</span><span class="r-stat-label">' + escapeHtml(T("Hết hàng — order gấp", "Out of stock — order urgently")) + "</span></div>"
@@ -1355,6 +1436,9 @@
         h += '<p class="r-summary-line">' + escapeHtml(
           T("Tổng cộng " + d.total + " món đang thiếu: " + d.outCount + " món hết hàng (cần order gấp), " + d.lowCount + " món sắp hết.",
             "In total " + d.total + " items are low: " + d.outCount + " out of stock (order urgently), " + d.lowCount + " low stock.")) + "</p>";
+        if (d.hasDemand) {
+          h += '<p class="r-summary-line r-waiting-line">' + escapeHtml(demandWaitingText(d.waitingCount)) + "</p>";
+        }
         if (d.total === 0) {
           h += '<p class="r-empty">' + escapeHtml(T("Hiện không có món nào đang thiếu.", "Nothing is low right now.")) + "</p>";
         } else {
@@ -1365,7 +1449,7 @@
             + "</tr></thead><tbody>";
           d.sorted.forEach(function (s) {
             h += '<tr' + (s.status === "Hết hàng" ? ' class="is-out"' : "") + ">"
-              + '<td class="r-item" data-label="' + escapeHtml(L.item) + '">' + escapeHtml(s.item) + "</td>"
+              + '<td class="r-item" data-label="' + escapeHtml(L.item) + '">' + escapeHtml(s.item) + demandLineHTML(s.item, d.hasDemand) + "</td>"
               + '<td data-label="' + escapeHtml(L.status) + '">' + reportBadgeHTML(s.status) + "</td>"
               + '<td data-label="' + escapeHtml(L.left) + '">' + escapeHtml(s.quantity || "—") + "</td>"
               + '<td data-label="' + escapeHtml(L.reporter) + '">' + escapeHtml(s.reporter || "—") + "</td>"
@@ -1385,16 +1469,22 @@
         var d = bossReportData();
         var lines = [];
         lines.push(T("BÁO CÁO HÀNG THIẾU — PHO HOME SHOP 1", "SHORTAGE REPORT — PHO HOME SHOP 1"));
-        lines.push(T("Tạo lúc: ", "Generated: ") + d.generatedAt);
+        lines.push(T("Tạo lúc: ", "Generated: ") + d.generatedAt
+          + (d.demandUpdated ? " · " + T("Nhu cầu cập nhật lúc ", "Demand updated at ") + d.demandUpdated : ""));
         lines.push(T(
           "Tổng: " + d.total + " món đang thiếu (" + d.outCount + " hết hàng, " + d.lowCount + " sắp hết)",
           "Total: " + d.total + " items low (" + d.outCount + " out of stock, " + d.lowCount + " low stock)"));
+        if (d.hasDemand) lines.push(demandWaitingText(d.waitingCount));
         lines.push("");
         if (d.total === 0) {
           lines.push(T("Hiện không có món nào đang thiếu.", "Nothing is low right now."));
         } else {
           d.sorted.forEach(function (s) {
             lines.push("- " + s.item + " — " + statusLabel(s.status) + " — " + T("Còn lại: ", "Left: ") + (s.quantity || "—"));
+            if (d.hasDemand) {
+              var p = demandLineParts(s.item);
+              lines.push("    " + (p ? p.text : demandNoOrderText()));
+            }
           });
         }
         return lines.join("\n");
@@ -1422,6 +1512,10 @@
         ".r-stat-low .r-stat-num{color:#96690e}",
         ".r-stat-low .r-stat-label{color:#96690e}",
         ".r-summary-line{margin:0.75rem 0 0;font-size:0.9375rem;font-weight:600}",
+        ".r-waiting-line{color:#7e1a10;font-weight:700}",
+        ".r-demand{display:block;margin-top:0.25rem;font-size:0.8125rem;font-weight:600;color:#2a2724}",
+        ".r-demand.hot{color:#a4261b;font-weight:800}",
+        ".r-demand-none{display:block;margin-top:0.25rem;font-size:0.75rem;font-weight:500;color:#8b8680}",
         ".r-section-title{margin:1.25rem 0 0.5rem;font-size:1rem;font-weight:800;letter-spacing:-0.01em}",
         ".r-table{width:100%;border-collapse:collapse;font-size:0.875rem}",
         ".r-table th{background:#ececea;text-align:left;padding:0.5rem 0.625rem;font-size:0.75rem;font-weight:800}",
@@ -1443,7 +1537,8 @@
         ".r-table tr.is-out{border-color:#a4261b}",
         ".r-table td{border-top:none;display:flex;align-items:center;justify-content:space-between;gap:0.75rem;padding:0.4375rem 0.75rem;text-align:right}",
         ".r-table td::before{content:attr(data-label);font-size:0.75rem;font-weight:700;color:#8b8680;text-align:left;flex-shrink:0}",
-        ".r-table td.r-item{font-size:0.9375rem}",
+        ".r-table td.r-item{font-size:0.9375rem;flex-wrap:wrap}",
+        ".r-table td.r-item .r-demand,.r-table td.r-item .r-demand-none{flex:0 0 100%;text-align:left}",
         ".r-table td.r-time{white-space:normal}",
         "}"
       ].join("\n");
@@ -1647,7 +1742,8 @@
           foot: imgFont(500, 22), empty: imgFont(600, 30)
         };
         var title = T("Báo cáo hàng thiếu — PHO HOME Shop 1", "Shortage report — PHO HOME Shop 1");
-        var meta = T("Tạo lúc: ", "Generated: ") + d.generatedAt;
+        var meta = T("Tạo lúc: ", "Generated: ") + d.generatedAt
+          + (d.demandUpdated ? " · " + T("Nhu cầu cập nhật lúc ", "Demand updated at ") + d.demandUpdated : "");
         var mc = imgMeasureCtx();
         /* Đo chiều cao trước để biết canvas cao bao nhiêu. */
         mc.font = F.title;
@@ -1655,6 +1751,11 @@
         mc.font = F.meta;
         headerH += imgWrapLines(mc, meta, contentW).length * 34 + 16 + 4 + 24;
         var STAT_H = 118;
+        /* Dòng tổng kết nhu cầu ngay dưới 3 ô tổng kết (chỉ khi có
+           dữ liệu nhu cầu), khớp với bản xem trước. */
+        mc.font = imgFont(700, 26);
+        var waitLines = d.hasDemand ? imgWrapLines(mc, demandWaitingText(d.waitingCount), contentW) : [];
+        var WAIT_H = waitLines.length ? waitLines.length * 34 + 12 : 0;
         var rows = d.sorted.map(function (s) {
           var pillText = statusLabel(s.status);
           mc.font = F.pill;
@@ -1671,15 +1772,29 @@
           var subLines = imgWrapLines(mc, subParts.join(" · "), contentW - 48);
           var noteLines = [];
           if (s.note) noteLines = imgWrapLines(mc, T("Ghi chú: ", "Note: ") + s.note, contentW - 48);
-          var h = 20 + nameLines.length * 38 + 8 + subLines.length * 34 + (noteLines.length ? 4 + noteLines.length * 34 : 0) + 18;
-          return { s: s, pillText: pillText, pillW: pillW, nameLines: nameLines, subLines: subLines, noteLines: noteLines, h: h };
+          /* Dòng nhu cầu của shop khác ngay dưới tên món: có nhu cầu
+             thì đo số dòng đã wrap; không có thì một dòng xám nhỏ. */
+          var dp = d.hasDemand ? demandLineParts(s.item) : null;
+          var dLines = [], dSingle = false;
+          if (dp) {
+            mc.font = imgFont(600, 25);
+            dLines = imgWrapLines(mc, dp.text, contentW - 48);
+            mc.font = imgFont(800, 25);
+            var detailW = mc.measureText(dp.detail).width;
+            mc.font = F.sub;
+            dSingle = dLines.length === 1 && detailW + mc.measureText(dp.rest).width <= contentW - 48;
+          }
+          var dNone = d.hasDemand && !dp;
+          var h = 20 + nameLines.length * 38 + 8 + subLines.length * 34 + (noteLines.length ? 4 + noteLines.length * 34 : 0)
+            + (dLines.length ? 6 + dLines.length * 33 : 0) + (dNone ? 6 + 30 : 0) + 18;
+          return { s: s, pillText: pillText, pillW: pillW, nameLines: nameLines, subLines: subLines, noteLines: noteLines, dp: dp, dLines: dLines, dSingle: dSingle, dNone: dNone, h: h };
         });
         var rowsH = 0;
         rows.forEach(function (r) { rowsH += r.h + 12; });
         var emptyH = d.total === 0 ? 96 + 12 : 0;
         mc.font = F.foot;
         var footerH = 16 + imgWrapLines(mc, imgFooterText(), contentW).length * 30;
-        var totalH = MARGIN * 2 + 40 + headerH + STAT_H + 20 + rowsH + emptyH + 10 + footerH + 36;
+        var totalH = MARGIN * 2 + 40 + headerH + STAT_H + 20 + WAIT_H + rowsH + emptyH + 10 + footerH + 36;
 
         var canvas = document.createElement("canvas");
         canvas.width = W * SCALE;
@@ -1719,6 +1834,15 @@
           ctx.textAlign = "left";
         });
         y += STAT_H + 20;
+
+        if (waitLines.length) {
+          ctx.fillStyle = d.waitingCount > 0 ? IMG_RED_DARK : IMG_DIM;
+          ctx.font = imgFont(700, 26);
+          ctx.textBaseline = "top";
+          ctx.textAlign = "left";
+          waitLines.forEach(function (ln) { ctx.fillText(ln, contentX, y); y += 34; });
+          y += 12;
+        }
 
         if (d.total === 0) {
           imgRR(ctx, contentX, y, contentW, 96, 16);
@@ -1763,6 +1887,31 @@
             if (r.noteLines.length) {
               ty += 4;
               r.noteLines.forEach(function (ln) { ctx.fillText(ln, tx, ty); ty += 34; });
+            }
+            /* Dòng nhu cầu: detail đậm + phần còn lại thường trên
+               cùng một dòng khi vừa; dài hơn thì wrap cả dòng. Từ 2
+               shop chờ trở lên tô đỏ đậm. Món không có shop nào đặt
+               gần đây: dòng xám nhỏ. */
+            if (r.dLines.length && r.dp) {
+              ty += 6;
+              ctx.fillStyle = r.dp.hot ? IMG_RED : IMG_TEXT;
+              if (r.dSingle) {
+                ctx.font = imgFont(800, 25);
+                ctx.fillText(r.dp.detail, tx, ty);
+                var dw = ctx.measureText(r.dp.detail).width;
+                ctx.font = F.sub;
+                ctx.fillText(r.dp.rest, tx + dw, ty);
+                ty += 33;
+              } else {
+                ctx.font = imgFont(600, 25);
+                r.dLines.forEach(function (ln) { ctx.fillText(ln, tx, ty); ty += 33; });
+              }
+            } else if (r.dNone) {
+              ty += 6;
+              ctx.fillStyle = IMG_DIM;
+              ctx.font = imgFont(500, 22);
+              ctx.fillText(demandNoOrderText(), tx, ty);
+              ty += 30;
             }
             /* Pill tình trạng ở góc phải trên của hàng */
             var pillX = contentX + contentW - r.pillW - 18;
