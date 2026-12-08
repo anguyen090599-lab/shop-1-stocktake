@@ -5399,6 +5399,25 @@
         return buckets;
       }
 
+      /* Vẽ lại biểu đồ mà KHÔNG làm giao diện nhảy: renderLabCharts()
+         thay toàn bộ nội dung #labChartsWrap, phần tử vừa bấm bị xoá
+         khỏi DOM nên trình duyệt mất focus và có thể tự cuộn về đầu
+         trang. Ghi lại vị trí cuộn trước khi vẽ, vẽ xong khôi phục
+         đúng vị trí đó và trả focus về phần tử tương ứng mới (không
+         kèm cuộn), để người dùng đang xem ở đâu thì ở nguyên đó. */
+      function rerenderChartsKeepScroll(refocus) {
+        var y = window.scrollY || window.pageYOffset || 0;
+        renderLabCharts();
+        if (Math.abs((window.scrollY || 0) - y) > 1) window.scrollTo(0, y);
+        if (typeof refocus === "function") {
+          var t = refocus();
+          if (t && t.focus) {
+            try { t.focus({ preventScroll: true }); } catch (e) { t.focus(); }
+            if (Math.abs((window.scrollY || 0) - y) > 1) window.scrollTo(0, y);
+          }
+        }
+      }
+
       function renderLabCharts() {
         var wrap = document.getElementById("labChartsWrap");
         if (!wrap) return;
@@ -5439,7 +5458,7 @@
         chart.setAttribute("role", "group");
         chart.setAttribute("aria-label", T("Biểu đồ cột lượt trao đổi theo ", "Bar chart of exchanges by ") + (chartState.range === "day" ? T("ngày", "day") : T("tuần", "week")));
         var fills = [];
-        buckets.forEach(function (b) {
+        buckets.forEach(function (b, bIdx) {
           var col = el("button", "bar-col" + (b.key === chartState.periodKey ? " selected" : ""));
           col.type = "button";
           col.setAttribute("aria-pressed", b.key === chartState.periodKey ? "true" : "false");
@@ -5451,7 +5470,10 @@
           col.appendChild(fill);
           col.addEventListener("click", function () {
             chartState.periodKey = b.key;
-            renderLabCharts();
+            rerenderChartsKeepScroll(function () {
+              var cols = document.querySelectorAll("#labChartsWrap .bar-col");
+              return cols[bIdx] || null;
+            });
           });
           chart.appendChild(col);
           fills.push(fill);
@@ -5500,7 +5522,7 @@
         var maxCat = 1;
         catNames.forEach(function (c) { if (catCounts[c] > maxCat) maxCat = catCounts[c]; });
         var catFills = [];
-        catNames.forEach(function (c) {
+        catNames.forEach(function (c, cIdx) {
           var row = el("button", "hbar-row" + (chartState.cat === c ? " selected" : ""));
           row.type = "button";
           row.setAttribute("aria-pressed", chartState.cat === c ? "true" : "false");
@@ -5514,7 +5536,10 @@
           row.appendChild(el("span", "hbar-count tnum", String(catCounts[c])));
           row.addEventListener("click", function () {
             chartState.cat = chartState.cat === c ? "" : c;
-            renderLabCharts();
+            rerenderChartsKeepScroll(function () {
+              var rows = document.querySelectorAll("#labChartsWrap button.hbar-row");
+              return rows[cIdx] || null;
+            });
           });
           card2.appendChild(row);
           catFills.push(fill);
@@ -5762,12 +5787,23 @@
         [["day", T("Theo ngày", "By day")], ["week", T("Theo tuần", "By week")]].forEach(function (pair) {
           var b = el("button", "seg-btn" + (chartState.range === pair[0] ? " active" : ""), pair[1]);
           b.type = "button";
+          b.setAttribute("data-range", pair[0]);
           b.setAttribute("aria-pressed", chartState.range === pair[0] ? "true" : "false");
           b.addEventListener("click", function () {
             if (chartState.range === pair[0]) return;
             chartState.range = pair[0];
             chartState.periodKey = null;
-            renderLab();
+            /* Chỉ cập nhật trạng thái hai nút ngay tại chỗ + vẽ lại
+               riêng phần biểu đồ, giữ nguyên vị trí cuộn. Trước đây
+               bấm nút này gọi renderLab() — dựng lại toàn bộ Lab
+               (xoá trắng panel, tạo lại cả bản đồ kho 3D) nên trang
+               mất vị trí đang xem và nhảy lên trên. */
+            seg.querySelectorAll(".seg-btn").forEach(function (x) {
+              var on = x.getAttribute("data-range") === pair[0];
+              x.classList.toggle("active", on);
+              x.setAttribute("aria-pressed", on ? "true" : "false");
+            });
+            rerenderChartsKeepScroll();
           });
           seg.appendChild(b);
         });
@@ -6919,7 +6955,7 @@
            tác chạm đang dở không bị gián đoạn). */
         var sig = exchangeSig();
         if (chartSig !== null && sig !== chartSig) {
-          renderLabCharts();
+          rerenderChartsKeepScroll();
           return;
         }
         chartSig = sig;
