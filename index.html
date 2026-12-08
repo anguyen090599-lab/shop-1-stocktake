@@ -8,7 +8,7 @@
     <title>Shop 1 — Stocktake công khai</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <style>
       :root {
         color-scheme: light dark;
@@ -25,6 +25,15 @@
         --amber-bg: #f7f0dc;
         --green: #3c7a51;
         --green-bg: #eaf2ec;
+        --font-body: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        --font-display: "Manrope", "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        --dur-fast: 180ms;
+        --dur-std: 300ms;
+        --dur-large: 500ms;
+        --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+        --ease-std: cubic-bezier(0.25, 0.9, 0.3, 1);
+        --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+        --shadow-card-hover: 0 10px 28px rgba(42, 39, 36, 0.09), 0 2px 8px rgba(42, 39, 36, 0.05);
       }
       @media (prefers-color-scheme: dark) {
         :root {
@@ -41,6 +50,7 @@
           --amber-bg: #2f2817;
           --green: #6cb386;
           --green-bg: #1e2c22;
+          --shadow-card-hover: 0 10px 28px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.3);
         }
       }
       * { box-sizing: border-box; }
@@ -48,11 +58,19 @@
       html { -webkit-text-size-adjust: 100%; }
       body {
         margin: 0;
-        font-family: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
+        font-family: var(--font-body);
         background: var(--bg);
         color: var(--text);
         font-size: 16px;
-        line-height: 1.5;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+      }
+      h2, h3, .tab-btn .t-label, .primary-btn, .andy-btn, .send-btn,
+      .totals-bar .t-value, .grand-total .g-value, .grand-total .g-label,
+      .swipe-card .sw-name, .msg-person, .drop-basket .basket-title,
+      .count-pill, .section-head h2 {
+        font-family: var(--font-display);
       }
       button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
       button { font-family: inherit; cursor: pointer; }
@@ -87,7 +105,7 @@
         background: var(--surface); color: var(--text);
         padding: 0.625rem 0.5rem; text-align: center;
       }
-      .tab-btn .t-label { display: block; font-size: 0.875rem; line-height: 1.25; font-weight: 700; }
+      .tab-btn .t-label { display: block; font-size: 0.9375rem; line-height: 1.25; font-weight: 800; letter-spacing: -0.01em; }
       .tab-btn .t-sub { display: block; margin-top: 0.125rem; font-size: 11px; line-height: 1.25; color: var(--dim); }
       .tab-btn.active { border-color: var(--accent); background: var(--accent); color: #fff; }
       .tab-btn.active .t-sub { color: rgba(255,255,255,0.85); }
@@ -103,9 +121,22 @@
       section.block { padding-top: 1.25rem; }
       section.block-loose { padding-top: 2rem; }
       .section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.75rem; }
-      .section-head h2 { font-size: 1.25rem; font-weight: 700; margin: 0; }
+      .section-head h2 { font-size: 1.375rem; font-weight: 800; letter-spacing: -0.015em; line-height: 1.2; margin: 0; }
       .section-head .aside-note { font-size: 0.875rem; color: var(--dim); }
       .card { border: 1px solid var(--border); border-radius: 0.75rem; background: var(--surface); padding: 1rem; }
+      @media (hover: hover) and (pointer: fine) {
+        .card, .group-card, .msg-card {
+          transition: transform var(--dur-std) var(--ease-out), box-shadow var(--dur-std) var(--ease-out);
+        }
+        .card:hover, .group-card:hover, .msg-card:hover {
+          transform: translateY(-2px);
+          box-shadow: var(--shadow-card-hover);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .card, .group-card, .msg-card { transition: none; }
+        .card:hover, .group-card:hover, .msg-card:hover { transform: none; box-shadow: none; }
+      }
       .card + .card { margin-top: 0.75rem; }
       .empty-note { border: 1px solid var(--border); border-radius: 0.75rem; background: var(--surface); padding: 1.25rem 1rem; font-size: 0.875rem; color: var(--dim); margin: 0; }
       .count-pill { border-radius: 9999px; background: var(--accent-tint); padding: 0.25rem 0.625rem; font-size: 0.75rem; font-weight: 700; color: var(--accent-strong); }
@@ -209,7 +240,7 @@
       .totals-bar .t-label { font-size: 0.875rem; color: var(--dim); }
       .totals-bar .t-value { font-size: 1.125rem; font-weight: 800; color: var(--accent); }
       .group-card { overflow: hidden; border: 1px solid var(--border); border-radius: 0.75rem; background: var(--surface); }
-      .group-card h3 { background: var(--surface-alt); padding: 0.5rem 1rem; font-size: 0.875rem; font-weight: 700; margin: 0; }
+      .group-card h3 { background: var(--surface-alt); padding: 0.5rem 1rem; font-size: 0.9375rem; font-weight: 800; letter-spacing: -0.01em; margin: 0; }
       .group-card ul { list-style: none; margin: 0; padding: 0 1rem; }
       .group-card li { padding: 0.75rem 0; }
       .group-card li + li { border-top: 1px solid var(--border); }
@@ -273,18 +304,21 @@
       .msg-a { margin: 0.25rem 0 0; font-size: 0.9375rem; overflow-wrap: anywhere; white-space: pre-wrap; }
       .msg-pending { margin: 0.75rem 0 0; font-size: 0.875rem; color: var(--dim); font-style: italic; }
       #toast {
-        position: fixed; left: 1rem; right: 1rem; bottom: 1.5rem; z-index: 50;
+        position: fixed; left: 1rem; right: 1rem; bottom: calc(1.5rem + max(env(safe-area-inset-bottom, 0px), 0px)); z-index: 50;
         border-radius: 0.75rem; background: var(--text); color: var(--bg);
         padding: 0.75rem 1rem; text-align: center; font-size: 0.875rem; font-weight: 600;
         box-shadow: 0 10px 15px rgba(0,0,0,0.2); display: none;
+        opacity: 0; transform: translateY(10px) scale(0.98);
       }
+      #toast.toast-show { opacity: 1; transform: translateY(0) scale(1); }
+      #toast.toast-hide { opacity: 0; transform: translateY(8px) scale(0.98); }
 
       /* ---------- Scroll progress + story fill ---------- */
       #scrollProgress { position: fixed; top: 0; left: 0; height: 3px; background: var(--accent); width: 0%; z-index: 90; }
       .story-fill-wrap { max-width: 22rem; margin: 0.5rem auto 0; }
       .story-fill-label { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--dim); font-weight: 600; }
       .story-fill-track { margin-top: 0.25rem; height: 0.625rem; border-radius: 9999px; background: var(--surface-alt); border: 1px solid var(--border); overflow: hidden; }
-      .story-fill-bar { height: 100%; width: 0%; background: var(--accent); border-radius: 9999px; transition: width 0.5s cubic-bezier(0.22,0.9,0.32,1); }
+      .story-fill-bar { height: 100%; width: 0%; background: var(--accent); border-radius: 9999px; transition: width var(--dur-large) var(--ease-out); }
 
       /* ---------- Lab: 3D warehouse, drag, swipe, voice, invoice ---------- */
       #warehouseMount { height: 300px; width: 100%; border: 1px solid var(--border); border-radius: 0.75rem; background: var(--surface); overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
@@ -304,7 +338,7 @@
       .drag-chip.dragging { cursor: grabbing; z-index: 60; box-shadow: 0 14px 24px rgba(0,0,0,0.22); }
       .drop-basket {
         margin-top: 0.75rem; border: 2px dashed var(--border); border-radius: 0.75rem;
-        padding: 1rem; text-align: center; background: var(--bg); transition: border-color 0.15s ease, background-color 0.15s ease;
+        padding: 1rem; text-align: center; background: var(--bg); transition: border-color var(--dur-fast) var(--ease-std), background-color var(--dur-fast) var(--ease-std);
       }
       .drop-basket.over { border-color: var(--green); background: var(--green-bg); }
       .drop-basket .basket-title { font-weight: 700; margin: 0; }
@@ -338,35 +372,71 @@
       .story-steps { position: relative; margin-top: 0.5rem; padding-left: 1.5rem; }
       .story-steps::before { content: ""; position: absolute; left: 0.4375rem; top: 0.5rem; bottom: 0.5rem; width: 3px; border-radius: 9999px; background: var(--surface-alt); }
       .story-line-fill { position: absolute; left: 0.4375rem; top: 0.5rem; width: 3px; border-radius: 9999px; background: var(--accent); height: 0%; }
-      .story-step { position: relative; padding: 0.875rem 0; opacity: 0.35; transition: opacity 0.4s ease; }
+      .story-step { position: relative; padding: 0.875rem 0; opacity: 0.35; transition: opacity var(--dur-std) var(--ease-std); }
       .story-step.on { opacity: 1; }
       .story-step::before { content: ""; position: absolute; left: -1.5rem; top: 1.25rem; width: 0.875rem; height: 0.875rem; border-radius: 9999px; background: var(--surface); border: 2px solid var(--border); }
       .story-step.on::before { background: var(--accent); border-color: var(--accent); }
-      .story-step h3 { margin: 0; font-size: 1rem; font-weight: 700; }
+      .story-step h3 { margin: 0; font-size: 1.0625rem; font-weight: 800; letter-spacing: -0.01em; }
       .story-step p { margin: 0.25rem 0 0; font-size: 0.875rem; color: var(--dim); }
       .spot-card { position: relative; overflow: hidden; }
-      .spot-card::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(220px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgba(164,38,27,0.10), transparent 65%); opacity: 0; transition: opacity 0.2s ease; }
+      .spot-card::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(220px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgba(164,38,27,0.10), transparent 65%); opacity: 0; transition: opacity var(--dur-fast) var(--ease-std); }
       .spot-card:hover::after { opacity: 1; }
       .magnetic { will-change: transform; }
 
-      /* ---------- Motion ---------- */
-      @keyframes panel-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+      /* ---------- Motion ----------
+         Hệ thời gian chuẩn: nhanh 150–200ms · chuẩn 250–350ms · lớn 400–600ms.
+         Mọi hiệu ứng mới đều tắt khi người dùng bật giảm chuyển động. */
+      @keyframes panel-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
       @keyframes row-exit { to { opacity: 0; transform: translateX(56px); } }
-      @keyframes tick-pop { 0% { opacity: 0; transform: scale(0.3); } 55% { opacity: 1; transform: scale(1.25); } 100% { opacity: 1; transform: scale(1); } }
-      @keyframes num-pop { 0% { transform: scale(1); } 40% { transform: scale(1.28); } 100% { transform: scale(1); } }
-      @keyframes hero-in { from { opacity: 0; transform: translateY(10px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+      @keyframes tick-pop { 0% { opacity: 0; transform: scale(0.3); } 55% { opacity: 1; transform: scale(1.18); } 100% { opacity: 1; transform: scale(1); } }
+      @keyframes check-draw { from { stroke-dashoffset: 26; } to { stroke-dashoffset: 0; } }
+      @keyframes num-pop { 0% { transform: scale(1); } 40% { transform: scale(1.22); } 100% { transform: scale(1); } }
+      @keyframes hero-in { from { opacity: 0; transform: translateY(10px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
       @keyframes rise-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+      @keyframes expand-in { from { opacity: 0; transform: translateY(-4px) scale(0.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
+      @keyframes stagger-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+      .tick-badge svg { width: 1.25rem; height: 1.25rem; display: block; }
+      .tick-badge svg path {
+        fill: none; stroke: currentColor; stroke-width: 3;
+        stroke-linecap: round; stroke-linejoin: round;
+        stroke-dasharray: 26; stroke-dashoffset: 0;
+      }
       @media (prefers-reduced-motion: no-preference) {
-        .panel-anim { animation: panel-in 0.38s cubic-bezier(0.22, 0.9, 0.32, 1) both; }
-        .row-exit { animation: row-exit 0.5s ease-in 0.08s both; }
-        .tick-pop { animation: tick-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
-        .num-pop { animation: num-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both; display: inline-block; }
-        .hero-in { animation: hero-in 0.7s cubic-bezier(0.22, 0.9, 0.32, 1) both; }
-        .rise-in { animation: rise-in 0.4s cubic-bezier(0.22, 0.9, 0.32, 1) both; }
-        button:not(.item-opt) {
-          transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, opacity 0.18s ease;
+        .panel-anim { animation: panel-in var(--dur-std) var(--ease-out) both; }
+        /* Chuyển tab: các thẻ trong tab hiện dần kiểu staggered, rất nhẹ.
+           Chỉ chạy khi panel mang lớp .tab-enter (JS gắn lúc chuyển tab
+           rồi gỡ sau ~650ms) để vòng làm mới dữ liệu 15 giây không
+           phát lại hiệu ứng. */
+        .tab-enter .card, .tab-enter .group-card, .tab-enter .msg-card,
+        .tab-enter .shortage-list, .tab-enter .empty-note, .tab-enter .totals-bar {
+          animation: stagger-in var(--dur-std) var(--ease-out) both;
         }
-        button:not(.item-opt):active { transform: scale(0.96); }
+        .tab-enter .card:nth-of-type(2), .tab-enter .group-card:nth-of-type(2) { animation-delay: 40ms; }
+        .tab-enter .card:nth-of-type(3), .tab-enter .group-card:nth-of-type(3) { animation-delay: 80ms; }
+        .tab-enter .card:nth-of-type(4), .tab-enter .group-card:nth-of-type(4) { animation-delay: 120ms; }
+        .tab-enter .card:nth-of-type(n+5), .tab-enter .group-card:nth-of-type(n+5) { animation-delay: 150ms; }
+        .row-exit { animation: row-exit var(--dur-large) var(--ease-std) 0.08s both; }
+        .tick-pop { animation: tick-pop 450ms var(--ease-spring) both; }
+        .tick-badge svg path { stroke-dashoffset: 26; animation: check-draw var(--dur-std) var(--ease-out) 80ms forwards; }
+        .num-pop { animation: num-pop 450ms var(--ease-spring) both; display: inline-block; }
+        .hero-in { animation: hero-in 600ms var(--ease-out) both; }
+        .rise-in { animation: rise-in var(--dur-std) var(--ease-out) both; }
+        /* Panel xác nhận / khối mở ra: mở mượt thay vì hiện đột ngột. */
+        .confirm-box { animation: expand-in var(--dur-std) var(--ease-out) both; transform-origin: top center; }
+        .item-list, .lang-toggle, .tab-btn, .person-btn, .chip, .status-btn {
+          transition: background-color var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std), opacity var(--dur-fast) var(--ease-std);
+        }
+        #toast { transition: opacity var(--dur-std) var(--ease-out), transform var(--dur-std) var(--ease-out); }
+        button:not(.item-opt) {
+          transition: transform var(--dur-fast) var(--ease-spring), background-color var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std), opacity var(--dur-fast) var(--ease-std), box-shadow var(--dur-fast) var(--ease-std);
+        }
+        button:not(.item-opt):active { transform: scale(0.97); }
+        /* Nút từ tính (desktop) không giành transform với trạng thái bấm. */
+        .magnetic:active { transform: scale(0.97); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #toast { transition: none; }
+        .tick-badge svg path { stroke-dashoffset: 0; animation: none; }
       }
     </style>
   </head>
@@ -609,12 +679,26 @@
       }
 
       var toastTimer = null;
+      var toastHideTimer = null;
       function showToast(msg) {
         var t = $("#toast");
         t.textContent = msg;
-        t.style.display = "block";
         if (toastTimer) clearTimeout(toastTimer);
-        toastTimer = setTimeout(function () { t.style.display = "none"; }, 3500);
+        if (toastHideTimer) clearTimeout(toastHideTimer);
+        t.style.display = "block";
+        t.classList.remove("toast-hide");
+        /* Buộc trình duyệt áp trạng thái ẩn trước, rồi mới chuyển sang hiện
+           để transition chạy được cả khi toast đang hiện sẵn. */
+        void t.offsetWidth;
+        t.classList.add("toast-show");
+        toastTimer = setTimeout(function () {
+          t.classList.remove("toast-show");
+          t.classList.add("toast-hide");
+          toastHideTimer = setTimeout(function () {
+            t.style.display = "none";
+            t.classList.remove("toast-hide");
+          }, reducedMotion() ? 0 : 300);
+        }, 3500);
       }
 
       /* Confetti burst (DOM + Web Animations) */
@@ -844,8 +928,9 @@
           var li = el("li");
           if (leavingItem === s.item) li.className = "row-exit";
           if (leavingItem === s.item) {
-            var tick = el("span", "tick-badge tick-pop", "✓");
+            var tick = el("span", "tick-badge tick-pop");
             tick.setAttribute("aria-hidden", "true");
+            tick.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12.5l5 5L19.5 7"/></svg>';
             li.appendChild(tick);
           }
           var top = el("div", "shortage-top");
@@ -2694,6 +2779,10 @@
               p.classList.remove("panel-anim");
               void p.offsetWidth;
               p.classList.add("panel-anim");
+              /* Stagger nhẹ cho các thẻ trong tab; gỡ lớp sau khi chạy
+                 xong để các lần vẽ lại sau đó không phát lại hiệu ứng. */
+              p.classList.add("tab-enter");
+              setTimeout(function () { p.classList.remove("tab-enter"); }, 700);
             }
           });
           if ((id === "sydney" || id === "packaging") && !renderedTabs[id]) {
@@ -2719,6 +2808,11 @@
       if (langBtnViEl) langBtnViEl.addEventListener("click", function () { setLanguage("vi"); });
       if (langBtnEnEl) langBtnEnEl.addEventListener("click", function () { setLanguage("en"); });
       applyStaticLanguage();
+      var firstPanel = document.getElementById("panel-shortage");
+      if (firstPanel && !reducedMotion()) {
+        firstPanel.classList.add("tab-enter");
+        setTimeout(function () { firstPanel.classList.remove("tab-enter"); }, 700);
+      }
       renderShortages();
       renderReportForm();
       updateStoryFill();
