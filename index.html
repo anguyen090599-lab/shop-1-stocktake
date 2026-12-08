@@ -315,6 +315,28 @@
       .item-opt.selected { background: var(--accent-tint); font-weight: 600; }
       .item-opt .opt-cat { flex-shrink: 0; font-size: 0.75rem; color: var(--dim); font-weight: 400; }
       .item-none { padding: 1rem 0.75rem; font-size: 0.875rem; color: var(--dim); margin: 0; }
+      /* Chọn nhiều món: vòng tick trên từng dòng catalog + thẻ chi
+         tiết các món đã chọn (tình trạng & số lượng riêng từng món). */
+      .item-opt .opt-check {
+        flex-shrink: 0; width: 1.375rem; height: 1.375rem; border-radius: 9999px;
+        border: 2px solid var(--border); color: transparent;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 0.8125rem; font-weight: 800; line-height: 1;
+        transition: background-color var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std);
+      }
+      .item-opt.selected .opt-check { background: var(--accent); border-color: var(--accent); color: #fff; }
+      .item-opt .opt-name { flex: 1; min-width: 0; }
+      .sel-empty { margin: 0.625rem 0 0; font-size: 0.875rem; color: var(--dim); }
+      .sel-row { padding-top: 0.75rem; }
+      .sel-row + .sel-row { border-top: 1px solid var(--border); margin-top: 0.75rem; }
+      .sel-row-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; }
+      .sel-row-name { font-weight: 700; overflow-wrap: anywhere; padding-top: 0.25rem; }
+      .sel-remove {
+        flex-shrink: 0; border: none; border-radius: 9999px; background: var(--surface-alt); color: var(--text);
+        width: 2rem; height: 2rem; min-height: 2rem; font-size: 1.125rem; line-height: 1; font-weight: 700;
+      }
+      .sel-status-grid { grid-template-columns: 1fr 1fr; }
+      .sel-qty-label { display: block; margin-top: 0.75rem; font-size: 0.8125rem; font-weight: 600; color: var(--dim); }
       .status-grid { margin-top: 0.5rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
       .status-btn {
         border-radius: 0.75rem; border: 1px solid var(--border); background: transparent;
@@ -1829,12 +1851,35 @@
         });
       })();
 
-      /* ================= Report form ================= */
+      /* ================= Report form =================
+         Chọn NHIỀU món cùng lúc: chạm để tick / bỏ tick trong danh
+         sách catalog (giữ ô tìm kiếm + chip danh mục để lọc nhanh).
+         Mỗi món đã chọn có tình trạng + số lượng riêng ở thẻ 2;
+         người báo và ghi chú dùng chung cho cả lượt. Một lần bấm
+         gửi = mỗi món một bản ghi reportShortage riêng, gửi lần
+         lượt; món gửi lỗi được giữ lại trong danh sách chọn. */
       var CATEGORIES = ["Tất cả"].concat(Object.keys(CATALOG));
       var formState = {
-        search: "", cat: "Tất cả", item: "", status: "",
-        qty: "", note: "", errors: {}, sendError: "", sent: null, sending: false
+        search: "", cat: "Tất cả",
+        selected: [], /* [{name, status, qty}] — status mặc định "Hết hàng" */
+        note: "", errors: {}, sendError: "", sent: null,
+        sending: false, sendDone: 0, sendTotal: 0
       };
+
+      function selectedEntry(name) {
+        for (var i = 0; i < formState.selected.length; i++) {
+          if (formState.selected[i].name === name) return formState.selected[i];
+        }
+        return null;
+      }
+      function toggleSelect(name) {
+        if (selectedEntry(name)) {
+          formState.selected = formState.selected.filter(function (x) { return x.name !== name; });
+        } else {
+          formState.selected.push({ name: name, status: "Hết hàng", qty: "" });
+        }
+        if (formState.selected.length > 0) formState.errors.item = "";
+      }
 
       function filteredCatalogItems() {
         var q = norm(formState.search.trim());
@@ -1856,21 +1901,24 @@
           card.appendChild(el("p", null, T("Đã gửi báo cáo.", "Report sent.")));
           card.querySelector("p").style.cssText = "font-weight:600;color:var(--green);margin:0";
           var dl = el("dl", "sent-summary");
-          [[T("Mặt hàng", "Item"), formState.sent.item], [T("Tình trạng", "Status"), statusLabel(formState.sent.status)],
-           [T("Số lượng còn lại", "Quantity left"), formState.sent.qty], [T("Người báo", "Reporter"), formState.sent.person]
-          ].forEach(function (pair) {
+          formState.sent.items.forEach(function (it) {
             var row = el("div", "row");
-            row.appendChild(el("dt", null, pair[0]));
-            row.appendChild(el("dd", null, pair[1]));
+            row.appendChild(el("dt", null, it.item));
+            row.appendChild(el("dd", null, statusLabel(it.status) + " · " + it.qty));
             dl.appendChild(row);
           });
+          var prow = el("div", "row");
+          prow.appendChild(el("dt", null, T("Người báo", "Reporter")));
+          prow.appendChild(el("dd", null, formState.sent.person));
+          dl.appendChild(prow);
           card.appendChild(dl);
-          var again = el("button", "primary-btn", T("Báo tiếp món khác", "Report another item"));
+          var again = el("button", "primary-btn", T("Báo tiếp món khác", "Report more items"));
           again.type = "button";
           again.style.marginTop = "1rem";
           again.addEventListener("click", function () {
-            formState.item = ""; formState.status = ""; formState.qty = ""; formState.note = "";
+            formState.selected = []; formState.note = "";
             formState.search = ""; formState.cat = "Tất cả"; formState.errors = {}; formState.sent = null;
+            formState.sendError = "";
             renderReportForm();
           });
           card.appendChild(again);
@@ -1918,6 +1966,7 @@
         var listBox = el("div", "item-list");
         listBox.id = "itemListBox";
         listBox.setAttribute("role", "listbox");
+        listBox.setAttribute("aria-multiselectable", "true");
         listBox.setAttribute("aria-label", T("Danh sách mặt hàng", "Item list"));
         c1.appendChild(listBox);
         var chosen = el("p");
@@ -1930,53 +1979,18 @@
         c1.appendChild(errItem);
         form.appendChild(c1);
 
-        /* 2 · Status */
+        /* 2 · Chi tiết từng món đã chọn: tình trạng + số lượng riêng */
         var c2 = el("div", "card");
-        c2.appendChild(el("span", "field-label", T("2 · Tình trạng", "2 · Status")));
-        var sg = el("div", "status-grid");
-        sg.setAttribute("role", "radiogroup");
-        sg.setAttribute("aria-label", T("Tình trạng", "Status"));
-        ["Hết hàng", "Sắp hết", "Đã nhập lại"].forEach(function (s) {
-          var b = el("button", "status-btn", statusLabel(s));
-          b.type = "button";
-          b.setAttribute("role", "radio");
-          b.setAttribute("data-status", s);
-          if (formState.status === s) {
-            b.classList.add("selected");
-            if (s === "Đã nhập lại") b.classList.add("green");
-          }
-          b.setAttribute("aria-checked", formState.status === s ? "true" : "false");
-          b.addEventListener("click", function () {
-            formState.status = s;
-            sg.querySelectorAll(".status-btn").forEach(function (x) {
-              var on = x.getAttribute("data-status") === s;
-              x.classList.toggle("selected", on);
-              x.classList.toggle("green", on && s === "Đã nhập lại");
-              x.setAttribute("aria-checked", on ? "true" : "false");
-            });
-          });
-          sg.appendChild(b);
-        });
-        c2.appendChild(sg);
-        if (formState.errors.status) c2.appendChild(el("p", "err-text", formState.errors.status));
+        c2.appendChild(el("span", "field-label", T("2 · Chi tiết món đã chọn", "2 · Selected items")));
+        var rowsBox = el("div");
+        rowsBox.id = "selRowsBox";
+        c2.appendChild(rowsBox);
         form.appendChild(c2);
 
-        /* 3 · Qty + note */
+        /* 3 · Ghi chú dùng chung cho cả lượt */
         var c3 = el("div", "card");
-        var l3 = el("label", "field-label", T("3 · Số lượng còn lại", "3 · Quantity left"));
-        l3.setAttribute("for", "qtyInput");
-        c3.appendChild(l3);
-        var qty = document.createElement("input");
-        qty.id = "qtyInput"; qty.type = "text"; qty.className = "text-input";
-        qty.value = formState.qty;
-        qty.placeholder = T("Ví dụ: 0, 2 thùng, 5kg…", "E.g. 0, 2 boxes, 5kg…");
-        qty.setAttribute("name", "qtyText");
-        qty.addEventListener("input", function () { formState.qty = qty.value; });
-        c3.appendChild(qty);
-        if (formState.errors.qty) c3.appendChild(el("p", "err-text", formState.errors.qty));
-        var ln = el("label", "field-label", T("Ghi chú (không bắt buộc)", "Note (optional)"));
+        var ln = el("label", "field-label", T("3 · Ghi chú (không bắt buộc)", "3 · Note (optional)"));
         ln.setAttribute("for", "noteInput");
-        ln.style.marginTop = "1rem";
         c3.appendChild(ln);
         var note = document.createElement("input");
         note.id = "noteInput"; note.type = "text"; note.className = "text-input";
@@ -2004,14 +2018,30 @@
           form.appendChild(se);
         }
 
-        var submit = el("button", "primary-btn", formState.sending ? T("Đang gửi…", "Sending…") : T("Gửi báo cáo", "Send report"));
+        var submit = el("button", "primary-btn", submitLabelText());
         submit.type = "submit";
+        submit.id = "reportSubmitBtn";
         submit.disabled = formState.sending;
         form.appendChild(submit);
 
         form.addEventListener("submit", submitReport);
         wrap.appendChild(form);
         renderItemList();
+        renderSelectedRows();
+      }
+
+      function submitLabelText() {
+        if (formState.sending) {
+          return T("Đang gửi… (" + formState.sendDone + "/" + formState.sendTotal + " món)",
+            "Sending… (" + formState.sendDone + "/" + formState.sendTotal + " items)");
+        }
+        var n = formState.selected.length;
+        return T("Gửi báo cáo (" + n + " món)",
+          "Send report (" + n + (n === 1 ? " item" : " items") + ")");
+      }
+      function updateSubmitLabel() {
+        var b = $("#reportSubmitBtn");
+        if (b) { b.textContent = submitLabelText(); b.disabled = formState.sending; }
       }
 
       function renderItemList() {
@@ -2023,73 +2053,214 @@
           box.appendChild(el("p", "item-none", T("Không tìm thấy món nào khớp.", "No matching items found.")));
         } else {
           items.forEach(function (it) {
-            var b = el("button", "item-opt" + (formState.item === it.name ? " selected" : ""));
+            var on = !!selectedEntry(it.name);
+            var b = el("button", "item-opt" + (on ? " selected" : ""));
             b.type = "button";
             b.setAttribute("role", "option");
-            b.setAttribute("aria-selected", formState.item === it.name ? "true" : "false");
-            b.appendChild(el("span", null, it.name));
+            b.setAttribute("data-item-name", it.name);
+            b.setAttribute("aria-selected", on ? "true" : "false");
+            var check = el("span", "opt-check", "✓");
+            check.setAttribute("aria-hidden", "true");
+            b.appendChild(check);
+            b.appendChild(el("span", "opt-name", it.name));
             b.appendChild(el("span", "opt-cat", it.cat));
             b.addEventListener("click", function () {
-              formState.item = it.name;
-              box.querySelectorAll(".item-opt").forEach(function (x) {
-                var on = x === b;
-                x.classList.toggle("selected", on);
-                x.setAttribute("aria-selected", on ? "true" : "false");
-              });
-              renderChosenLine();
+              toggleSelect(it.name);
+              syncPickerSelection();
+              renderSelectedRows();
+              renderSelectedCount();
+              updateSubmitLabel();
               var e = $("#errItem");
-              if (e) e.hidden = true;
+              if (e && formState.selected.length > 0) e.hidden = true;
             });
             box.appendChild(b);
           });
         }
-        renderChosenLine();
+        renderSelectedCount();
       }
-      function renderChosenLine() {
+      /* Đồng bộ dấu tick trong danh sách catalog theo formState.selected
+         mà không dựng lại cả danh sách (giữ vị trí cuộn + ô tìm kiếm). */
+      function syncPickerSelection() {
+        var box = $("#itemListBox");
+        if (!box) return;
+        box.querySelectorAll(".item-opt").forEach(function (x) {
+          var on = !!selectedEntry(x.getAttribute("data-item-name"));
+          x.classList.toggle("selected", on);
+          x.setAttribute("aria-selected", on ? "true" : "false");
+        });
+      }
+      function renderSelectedCount() {
         var c = $("#chosenLine");
         if (!c) return;
         c.innerHTML = "";
-        if (formState.item) {
-          c.appendChild(document.createTextNode(T("Đã chọn: ", "Selected: ")));
-          var st = el("strong", null, formState.item);
-          c.appendChild(st);
+        var n = formState.selected.length;
+        if (lang === "en") {
+          var stEn = el("strong", "tnum", String(n));
+          c.appendChild(stEn);
+          c.appendChild(document.createTextNode(n === 1 ? " item selected" : " items selected"));
+        } else {
+          c.appendChild(document.createTextNode("Đã chọn "));
+          var stVi = el("strong", "tnum", String(n));
+          c.appendChild(stVi);
+          c.appendChild(document.createTextNode(" món"));
         }
+      }
+
+      /* Thẻ 2: mỗi món đã chọn một hàng — tên món, nút tình trạng
+         riêng (Hết hàng / Sắp hết), ô số lượng riêng, nút bỏ chọn. */
+      function renderSelectedRows() {
+        var box = $("#selRowsBox");
+        if (!box) return;
+        box.innerHTML = "";
+        if (formState.selected.length === 0) {
+          box.appendChild(el("p", "sel-empty",
+            T("Chưa chọn món nào — chạm vào các món trong danh sách ở trên để tick chọn, chọn được nhiều món cùng lúc.",
+              "No items selected yet — tap items in the list above to tick them; you can pick several at once.")));
+          return;
+        }
+        formState.selected.forEach(function (entry) { box.appendChild(buildSelRow(entry)); });
+      }
+      function buildSelRow(entry) {
+        var row = el("div", "sel-row");
+        var head = el("div", "sel-row-head");
+        head.appendChild(el("span", "sel-row-name", entry.name));
+        var rm = el("button", "sel-remove", "×");
+        rm.type = "button";
+        rm.setAttribute("aria-label", T("Bỏ chọn " + entry.name, "Remove " + entry.name));
+        rm.addEventListener("click", function () {
+          toggleSelect(entry.name);
+          syncPickerSelection();
+          renderSelectedRows();
+          renderSelectedCount();
+          updateSubmitLabel();
+        });
+        head.appendChild(rm);
+        row.appendChild(head);
+
+        var sg = el("div", "status-grid sel-status-grid");
+        sg.setAttribute("role", "radiogroup");
+        sg.setAttribute("aria-label", T("Tình trạng của ", "Status of ") + entry.name);
+        ["Hết hàng", "Sắp hết"].forEach(function (s) {
+          var b = el("button", "status-btn" + (entry.status === s ? " selected" : ""), statusLabel(s));
+          b.type = "button";
+          b.setAttribute("role", "radio");
+          b.setAttribute("data-status", s);
+          b.setAttribute("aria-checked", entry.status === s ? "true" : "false");
+          b.addEventListener("click", function () {
+            entry.status = s;
+            sg.querySelectorAll(".status-btn").forEach(function (x) {
+              var on = x.getAttribute("data-status") === s;
+              x.classList.toggle("selected", on);
+              x.setAttribute("aria-checked", on ? "true" : "false");
+            });
+          });
+          sg.appendChild(b);
+        });
+        row.appendChild(sg);
+
+        var ql = el("span", "sel-qty-label", T("Số lượng còn lại", "Quantity left"));
+        row.appendChild(ql);
+        var q = document.createElement("input");
+        q.type = "text"; q.className = "text-input";
+        q.style.marginTop = "0.375rem";
+        q.value = entry.qty;
+        q.placeholder = T("Ví dụ: 0, 2 thùng, 5kg…", "E.g. 0, 2 boxes, 5kg…");
+        q.setAttribute("aria-label", T("Số lượng còn lại của ", "Quantity left for ") + entry.name);
+        q.addEventListener("input", function () {
+          entry.qty = q.value;
+          if (q.value.trim() && formState.errors.qtyNames) {
+            var idx = formState.errors.qtyNames.indexOf(entry.name);
+            if (idx !== -1) {
+              formState.errors.qtyNames.splice(idx, 1);
+              var et = row.querySelector(".err-text");
+              if (et) et.remove();
+            }
+          }
+        });
+        row.appendChild(q);
+        if (formState.errors.qtyNames && formState.errors.qtyNames.indexOf(entry.name) !== -1) {
+          row.appendChild(el("p", "err-text", T("Nhập số lượng còn lại cho món này.", "Enter the quantity left for this item.")));
+        }
+        return row;
       }
 
       function submitReport(e) {
         e.preventDefault();
+        if (formState.sending) return;
         var errs = {};
-        if (!formState.item) errs.item = T("Chọn một mặt hàng trong danh sách.", "Choose an item from the list.");
-        if (!formState.status) errs.status = T("Chọn tình trạng của món này.", "Choose the status of this item.");
-        if (!formState.qty.trim()) errs.qty = T("Nhập số lượng còn lại (ví dụ: 0, 2 thùng, 5kg).", "Enter the quantity left (e.g. 0, 2 boxes, 5kg).");
+        if (formState.selected.length === 0) errs.item = T("Chọn ít nhất một mặt hàng trong danh sách.", "Choose at least one item from the list.");
+        var qtyNames = [];
+        formState.selected.forEach(function (en) { if (!en.qty.trim()) qtyNames.push(en.name); });
+        if (qtyNames.length > 0) errs.qtyNames = qtyNames;
         if (!state.person) errs.person = T("Chọn người báo.", "Choose who is reporting.");
         formState.errors = errs;
         formState.sendError = "";
         if (Object.keys(errs).length > 0) { renderReportForm(); return; }
 
-        formState.sending = true;
-        renderReportForm();
-        var sentItem = formState.item, sentStatus = formState.status,
-            sentQty = formState.qty.trim(), sentNote = formState.note.trim(),
-            sentPerson = state.person;
-        apiPost({
-          action: "reportShortage",
-          item: sentItem,
-          status: sentStatus,
-          quantity: sentQty,
-          reporter: sentPerson,
-          note: sentNote
-        }).then(function () {
-          formState.sending = false;
-          refreshData();
-          burstAt();
-          formState.sent = { item: sentItem, status: sentStatus, qty: sentQty, person: sentPerson };
-          renderReportForm();
-        }).catch(function () {
-          formState.sending = false;
-          formState.sendError = T("Gửi không thành công — kiểm tra mạng rồi thử lại.", "Sending failed — check your connection and try again.");
-          renderReportForm();
+        /* Chụp lại giá trị tại thời điểm bấm gửi, để sửa form trong
+           lúc đang gửi không làm lệch các món chưa gửi. */
+        var queue = formState.selected.map(function (en) {
+          return { name: en.name, status: en.status, qty: en.qty.trim() };
         });
+        var total = queue.length;
+        var noteText = formState.note.trim();
+        var person = state.person;
+        var sentOk = [];
+        var failed = [];
+        formState.sending = true;
+        formState.sendDone = 0;
+        formState.sendTotal = total;
+        renderReportForm();
+
+        var i = 0;
+        function finish() {
+          formState.sending = false;
+          if (failed.length === 0) {
+            refreshData();
+            burstAt();
+            formState.sent = { items: sentOk, person: person };
+            formState.selected = [];
+            formState.note = "";
+            showToast(T("Đã gửi thành công " + total + " món.", "Sent " + total + (total === 1 ? " item" : " items") + " successfully."));
+            renderReportForm();
+          } else {
+            /* Món lỗi ở lại trong danh sách chọn để gửi lại; món
+               thành công đã lên máy chủ nên bỏ khỏi danh sách chọn
+               và làm mới danh sách đang thiếu ngay. */
+            formState.selected = failed;
+            refreshData();
+            var names = failed.map(function (x) { return "“" + x.name + "”"; }).join(", ");
+            formState.sendError = T(
+              "Đã gửi " + sentOk.length + "/" + total + " món. " + failed.length + " món gửi lỗi: " + names + " — các món lỗi vẫn còn trong danh sách chọn, kiểm tra mạng rồi bấm gửi lại.",
+              "Sent " + sentOk.length + "/" + total + " items. " + failed.length + " failed: " + names + " — the failed items are still in your selection; check your connection and send again.");
+            showToast(T("Đã gửi " + sentOk.length + " món, lỗi " + failed.length + " món.", "Sent " + sentOk.length + " items, " + failed.length + " failed."));
+            renderReportForm();
+          }
+        }
+        function next() {
+          if (i >= queue.length) { finish(); return; }
+          var entry = queue[i];
+          i++;
+          apiPost({
+            action: "reportShortage",
+            item: entry.name,
+            status: entry.status,
+            quantity: entry.qty,
+            reporter: person,
+            note: noteText
+          }).then(function () {
+            sentOk.push({ item: entry.name, status: entry.status, qty: entry.qty });
+            formState.sendDone = sentOk.length + failed.length;
+            updateSubmitLabel();
+            next();
+          }).catch(function () {
+            failed.push(entry);
+            formState.sendDone = sentOk.length + failed.length;
+            updateSubmitLabel();
+            next();
+          });
+        }
+        next();
       }
 
       /* ================= Stocktake ================= */
