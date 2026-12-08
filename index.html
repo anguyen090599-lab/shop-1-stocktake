@@ -420,6 +420,35 @@
       }
       .compact-toggle-btn[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-tint); color: var(--accent-strong); }
       .section-head-actions { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; }
+      /* Nút "Xoá tất cả" ở đầu danh sách đang thiếu: viền đỏ, chữ đỏ,
+         đứng cạnh nút Rút gọn. Hộp xác nhận xoá hàng loạt dùng nền
+         tint đỏ thay cho nền xanh của hộp "Đã nhập đủ". */
+      .clear-all-btn {
+        flex-shrink: 0; border: 1px solid var(--accent); border-radius: 9999px;
+        background: var(--accent-tint); color: var(--accent-strong);
+        padding: 0.375rem 0.875rem; font-size: 0.8125rem; font-weight: 700;
+        min-height: 2rem; font-family: var(--font-display);
+      }
+      .confirm-box.danger { border-color: var(--accent); background: var(--accent-tint); }
+      .confirm-ok.danger { background: var(--accent); }
+      #clearAllWrap .confirm-box { margin-top: 0.75rem; }
+      /* Nút Sửa / Xoá trên từng đơn web gần đây + banner đang sửa đơn */
+      .order-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.625rem; }
+      .order-act-btn {
+        border: 1px solid var(--border); border-radius: 9999px; background: var(--surface);
+        color: var(--text); padding: 0.375rem 0.875rem; font-size: 0.8125rem; font-weight: 700;
+        min-height: 2rem; font-family: var(--font-display);
+      }
+      .order-act-btn.danger { border-color: var(--accent); background: var(--accent-tint); color: var(--accent-strong); }
+      .order-list .confirm-box { margin-top: 0.75rem; }
+      .edit-banner { border: 1px solid var(--amber); background: var(--amber-bg); border-radius: 0.75rem; padding: 1rem; }
+      .edit-banner-title { margin: 0; font-weight: 800; font-family: var(--font-display); font-size: 0.9375rem; }
+      .edit-banner-sub { margin: 0.375rem 0 0; font-size: 0.875rem; color: var(--text); }
+      .edit-banner .ghost-btn { margin-top: 0.75rem; background: var(--surface); }
+      /* Hàng biểu đồ so sánh lượng hàng các shop đã lấy: cột số rộng
+         hơn flow-row thường để chứa cả lượt món + tổng số lượng. */
+      .flow-row.cmp { grid-template-columns: minmax(4.25rem, 6.5rem) 1fr minmax(5.25rem, auto); }
+      .flow-row.cmp .hbar-count { white-space: nowrap; }
 
       /* ---------- Đặt hàng bằng ảnh (tab Đặt hàng) ---------- */
       .scan-block { margin-top: 0.75rem; border-top: 1px dashed var(--border); padding-top: 0.75rem; }
@@ -886,10 +915,12 @@
             <h2 id="currentShortagesTitle">Đang thiếu hiện tại</h2>
             <div class="section-head-actions">
               <span class="count-pill tnum" id="shortageCountPill" hidden></span>
+              <button type="button" class="clear-all-btn" id="clearAllBtn" hidden><span id="clearAllBtnText">Xoá tất cả</span></button>
               <button type="button" class="compact-toggle-btn" id="shortageCompactBtn" aria-pressed="false">Rút gọn</button>
             </div>
           </div>
           <div id="shortageNotice"></div>
+          <div id="clearAllWrap"></div>
           <div id="shortageListWrap"></div>
           <div class="report-export-bar">
             <button type="button" class="report-export-btn magnetic" id="exportReportBtn">
@@ -1374,6 +1405,15 @@
       var shortagePersonError = "";
       var shortageSendError = "";
       var shortageNotice = "";
+      /* Xoá tất cả món đang thiếu cùng lúc: bấm nút "Xoá tất cả" thì
+         hiện hộp xác nhận (clearAllConfirming), xác nhận xong trang
+         gửi lần lượt từng món với trạng thái "Đã nhập lại" — cùng
+         action reportShortage như nút "Đã nhập đủ" của từng món.
+         Tên người báo không bắt buộc: có chọn người thì ghi tên,
+         không thì để trống. */
+      var clearAllConfirming = false;
+      var clearAllBusy = false;
+      var clearAllError = "";
 
       function renderShortages() {
         var wrap = $("#shortageListWrap");
@@ -1407,6 +1447,46 @@
           noticeBox.appendChild(el("p", "notice-err",
             T("Mất kết nối máy chủ — đang hiện dữ liệu lần tải gần nhất, trang sẽ tự thử tải lại.",
               "Lost connection to the server — showing the last loaded data; the page will keep retrying.")));
+        }
+
+        /* Nút + hộp xác nhận "Xoá tất cả": nút chỉ hiện khi danh
+           sách đã tải và có từ 2 món trở lên (1 món thì dùng nút
+           "Đã nhập đủ" của chính món đó cho nhanh). */
+        var caBtn = document.getElementById("clearAllBtn");
+        if (caBtn) {
+          caBtn.hidden = !(serverData.loaded && serverData.shortages.length >= 2) || clearAllConfirming;
+          var caTxt = document.getElementById("clearAllBtnText");
+          if (caTxt) caTxt.textContent = T("Xoá tất cả", "Clear all");
+        }
+        var caWrap = document.getElementById("clearAllWrap");
+        if (caWrap) {
+          caWrap.innerHTML = "";
+          if (clearAllConfirming && serverData.loaded && serverData.shortages.length > 0) {
+            var caBox = el("div", "confirm-box danger");
+            caBox.appendChild(el("p", "confirm-title",
+              T("Xoá tất cả " + serverData.shortages.length + " món khỏi danh sách thiếu?",
+                "Remove all " + serverData.shortages.length + " items from the shortage list?")));
+            caBox.appendChild(el("p", "confirm-sub",
+              T("Mọi món sẽ được báo là “Đã nhập lại”. Chỉ bấm khi Shop 1 đã nhập đủ toàn bộ danh sách này.",
+                "Every item will be reported as “Restocked”. Only confirm once Shop 1 has restocked the whole list.")));
+            if (clearAllError) caBox.appendChild(el("p", "err-text", clearAllError));
+            var caActions = el("div", "confirm-actions");
+            var caCancel = el("button", "confirm-cancel", T("Huỷ", "Cancel"));
+            caCancel.type = "button";
+            caCancel.disabled = clearAllBusy;
+            caCancel.addEventListener("click", function () {
+              clearAllConfirming = false; clearAllError = ""; renderShortages();
+            });
+            var caOk = el("button", "confirm-ok danger", T("Xoá tất cả", "Clear all"));
+            caOk.type = "button";
+            caOk.disabled = clearAllBusy;
+            if (clearAllBusy) caOk.textContent = T("Đang xoá…", "Clearing…");
+            caOk.addEventListener("click", function () { clearAllShortages(caOk, caCancel); });
+            caActions.appendChild(caCancel);
+            caActions.appendChild(caOk);
+            caBox.appendChild(caActions);
+            caWrap.appendChild(caBox);
+          }
         }
 
         if (!serverData.loaded) {
@@ -1449,17 +1529,6 @@
             var box = el("div", "confirm-box");
             box.appendChild(el("p", "confirm-title", T("Xóa " + s.item + " khỏi danh sách thiếu?", "Remove " + s.item + " from the shortage list?")));
             box.appendChild(el("p", "confirm-sub", T("Món này sẽ được báo là “Đã nhập lại”.", "This item will be reported as “Restocked”.")));
-            if (!state.person) {
-              var ask = el("div");
-              ask.style.marginTop = "0.75rem";
-              ask.appendChild(el("span", "field-label", T("Ai đang báo món này đã nhập đủ?", "Who is reporting this item as restocked?")));
-              var pickerWrap = el("div");
-              pickerWrap.style.marginTop = "0.5rem";
-              buildPersonPicker(pickerWrap, function () { shortagePersonError = ""; renderShortages(); });
-              ask.appendChild(pickerWrap);
-              box.appendChild(ask);
-            }
-            if (shortagePersonError) box.appendChild(el("p", "err-text", shortagePersonError));
             var actions = el("div", "confirm-actions");
             var cancel = el("button", "confirm-cancel", T("Huỷ", "Cancel"));
             cancel.type = "button";
@@ -1490,11 +1559,8 @@
       }
 
       function confirmRestocked(s, okBtn, cancelBtn) {
-        if (!state.person) {
-          shortagePersonError = T("Chọn người báo trước khi xác nhận.", "Choose who is reporting before confirming.");
-          renderShortages();
-          return;
-        }
+        /* Tên người báo không bắt buộc: đã chọn người ở form báo
+           thiếu thì ghi kèm, chưa chọn thì gửi trống. */
         shortagePersonError = "";
         shortageSendError = "";
         okBtn.disabled = true;
@@ -1505,7 +1571,7 @@
           item: s.item,
           status: "Đã nhập lại",
           quantity: "Đã nhập đủ",
-          reporter: state.person,
+          reporter: state.person || "",
           note: ""
         }).then(function () {
           confirmItem = null;
@@ -1522,6 +1588,56 @@
             "Couldn't send for “" + s.item + "” — check your connection and try again. The item is still on the list.");
           renderShortages();
         });
+      }
+
+      /* Xoá toàn bộ danh sách đang thiếu trong một lần bấm: gửi
+         lần lượt từng món với trạng thái "Đã nhập lại" (giống hệt
+         nút "Đã nhập đủ" của từng món, chỉ là làm hết cả danh
+         sách). Món nào lỗi mạng thì ở lại danh sách và được kể tên
+         trong thông báo lỗi để gửi lại sau. */
+      function clearAllShortages(okBtn, cancelBtn) {
+        if (clearAllBusy) return;
+        var items = serverData.shortages.map(function (s) { return s.item; });
+        if (items.length === 0) { clearAllConfirming = false; renderShortages(); return; }
+        clearAllBusy = true;
+        clearAllError = "";
+        shortageNotice = "";
+        shortageSendError = "";
+        if (okBtn) okBtn.disabled = true;
+        if (cancelBtn) cancelBtn.disabled = true;
+        var done = 0;
+        var failed = [];
+        function next() {
+          var idx = done + failed.length;
+          if (idx >= items.length) {
+            clearAllBusy = false;
+            if (failed.length === 0) {
+              clearAllConfirming = false;
+              shortageNotice = T("Đã xoá tất cả " + items.length + " món khỏi danh sách thiếu.",
+                "Removed all " + items.length + " items from the shortage list.");
+              burstAt();
+              showToast(T("Đã xoá tất cả món đang thiếu.", "Cleared the whole shortage list."));
+            } else {
+              clearAllError = T(
+                "Đã xoá " + done + "/" + items.length + " món. " + failed.length + " món lỗi: " + failed.map(function (x) { return "“" + x + "”"; }).join(", ") + " — các món lỗi vẫn còn trong danh sách, kiểm tra mạng rồi bấm Xoá tất cả lại.",
+                "Cleared " + done + "/" + items.length + " items. " + failed.length + " failed: " + failed.map(function (x) { return "“" + x + "”"; }).join(", ") + " — the failed items are still on the list; check your connection and clear again.");
+            }
+            refreshData();
+            renderShortages();
+            return;
+          }
+          if (okBtn) okBtn.textContent = T("Đang xoá… (" + (idx + 1) + "/" + items.length + ")", "Clearing… (" + (idx + 1) + "/" + items.length + ")");
+          apiPost({
+            action: "reportShortage",
+            item: items[idx],
+            status: "Đã nhập lại",
+            quantity: "Đã nhập đủ",
+            reporter: state.person || "",
+            note: ""
+          }).then(function () { done++; next(); })
+            .catch(function () { failed.push(items[idx]); next(); });
+        }
+        next();
       }
 
       /* ================= Report cho sếp =================
@@ -2378,7 +2494,7 @@
           });
           var prow = el("div", "row");
           prow.appendChild(el("dt", null, T("Người báo", "Reporter")));
-          prow.appendChild(el("dd", null, formState.sent.person));
+          prow.appendChild(el("dd", null, formState.sent.person || "—"));
           dl.appendChild(prow);
           card.appendChild(dl);
           var again = el("button", "primary-btn", T("Báo tiếp món khác", "Report more items"));
@@ -2463,9 +2579,9 @@
         c3.appendChild(note);
         form.appendChild(c3);
 
-        /* 4 · Person */
+        /* 4 · Person — không bắt buộc, chọn thì báo thiếu ghi kèm tên */
         var c4 = el("div", "card");
-        c4.appendChild(el("span", "field-label", T("3 · Người báo", "3 · Reporter")));
+        c4.appendChild(el("span", "field-label", T("3 · Người báo (không bắt buộc)", "3 · Reporter (optional)")));
         var pw = el("div");
         pw.style.marginTop = "0.5rem";
         var pickerRow = buildPersonPicker(pw);
@@ -2645,7 +2761,8 @@
         if (formState.sending) return;
         var errs = {};
         if (formState.selected.length === 0) errs.item = T("Chọn ít nhất một mặt hàng trong danh sách.", "Choose at least one item from the list.");
-        if (!state.person) errs.person = T("Chọn người báo.", "Choose who is reporting.");
+        /* Tên người báo không bắt buộc: chọn người thì ghi kèm,
+           không chọn vẫn gửi được. */
         formState.errors = errs;
         formState.sendError = "";
         if (Object.keys(errs).length > 0) {
@@ -2733,7 +2850,10 @@
          (backend ghi vào tab Đơn hàng của cùng Sheet và tính đơn
          web là yêu cầu mới nhất của shop đó khi đối chiếu nhu cầu:
          đơn web và email, cái nào mới hơn thì lấy). Không đăng
-         nhập: ai có link, chọn shop + điền tên là đặt được.
+         nhập: ai có link, chọn shop + tick món là đặt được — tên
+         người đặt và số lượng từng món đều không bắt buộc. Đơn đã
+         gửi có thể sửa (action updateOrder) hoặc xoá (action
+         deleteOrder) ngay trong mục "Đơn web gần đây".
          Nếu máy chủ chưa nhận action này (backend chưa cập nhật),
          trang báo rõ và đưa nút sao chép / tải đơn dạng chữ để
          nhân viên vẫn gửi được đơn qua kênh khác, không mất đơn. */
@@ -2751,11 +2871,24 @@
                          mặc định "Hết hàng" như form báo thiếu */
         note: "", errors: {}, sendError: "", sent: null,
         sentFallback: null, sending: false,
+        /* Đang sửa một đơn đã gửi: editing giữ định danh đơn gốc
+           {id, shop, time, reporter} để gửi action updateOrder;
+           null khi đang đặt đơn mới như bình thường. */
+        editing: null,
         /* Đặt hàng bằng ảnh: scanAsk là các dòng OCR chưa khớp chắc
            đang chờ thành viên xác nhận lại; scanStatus là dòng trạng
            thái hiển thị dưới nút chụp ảnh. */
         scanBusy: false, scanStatus: "", scanAsk: []
       };
+      /* Xoá đơn trong "Đơn web gần đây": orderDeleteKey là định
+         danh của đơn đang mở hộp xác nhận xoá (null = không đơn
+         nào); orderActionError hiện trong chính hộp xác nhận đó. */
+      var orderDeleteKey = null;
+      var orderDeleteBusy = false;
+      var orderActionError = "";
+      function orderKeyOf(o) {
+        return [o.shop || "", o.time || "", o.reporter || ""].join("|");
+      }
 
       function orderSelectedEntry(name) {
         for (var i = 0; i < orderState.selected.length; i++) {
@@ -2794,7 +2927,7 @@
       function buildOrderText(sent) {
         var lines = [];
         lines.push(T("ĐƠN ĐẶT HÀNG — ", "STOCK ORDER — ") + orderShopLabel(sent.shop).toUpperCase());
-        lines.push(T("Người đặt: ", "Ordered by: ") + sent.person);
+        lines.push(T("Người đặt: ", "Ordered by: ") + (sent.person || "—"));
         lines.push(T("Ngày giờ: ", "Date/time: ") + reportNowText());
         lines.push("");
         sent.items.forEach(function (it) {
@@ -2818,8 +2951,8 @@
         head.appendChild(el("h2", null, T("Đặt hàng từ Shop 1", "Order stock from Shop 1")));
         section.appendChild(head);
         section.appendChild(el("p", "lab-note", T(
-          "Dành cho nhân viên Shop 2, 3, 4, 5 không đặt qua email được. Chọn shop của bạn, điền tên, tick các món cần — với mỗi món, chọn thêm tình trạng ở shop bạn: “Hết hàng” nếu đã hết sạch, “Sắp hết” nếu còn ít. Số lượng ghi cũng được, bỏ trống cũng gửi được, và mỗi món có ô ghi chú riêng. Cũng có thể chụp ảnh danh sách viết tay để trang tự điền món. Đơn gửi thẳng về hệ thống của Shop 1, không cần đăng nhập, và được tính là yêu cầu mới nhất của shop bạn khi đối chiếu với Shop 1.",
-          "For staff at Shops 2, 3, 4, 5 who can't order by email. Pick your shop, enter your name and tick the items you need — for each item, also pick your shop's status: “Out of stock” if it's completely gone, “Low stock” if only a little is left. Quantities are optional, and each item has its own note field. You can also photograph a handwritten list and the page fills the items in for you. The order goes straight into Shop 1's system, no sign-in needed, and counts as your shop's newest request when checked against Shop 1.")));
+          "Dành cho nhân viên Shop 2, 3, 4, 5 không đặt qua email được. Chọn shop của bạn, tick các món cần — với mỗi món, chọn thêm tình trạng ở shop bạn: “Hết hàng” nếu đã hết sạch, “Sắp hết” nếu còn ít. Tên người đặt và số lượng đều không bắt buộc, bỏ trống vẫn gửi được, và mỗi món có ô ghi chú riêng. Cũng có thể chụp ảnh danh sách viết tay để trang tự điền món. Đơn gửi thẳng về hệ thống của Shop 1, không cần đăng nhập, và được tính là yêu cầu mới nhất của shop bạn khi đối chiếu với Shop 1. Gửi nhầm thì sửa hoặc xoá đơn ngay trong mục Đơn web gần đây bên dưới.",
+          "For staff at Shops 2, 3, 4, 5 who can't order by email. Pick your shop and tick the items you need — for each item, also pick your shop's status: “Out of stock” if it's completely gone, “Low stock” if only a little is left. Your name and quantities are both optional, and each item has its own note field. You can also photograph a handwritten list and the page fills the items in for you. The order goes straight into Shop 1's system, no sign-in needed, and counts as your shop's newest request when checked against Shop 1. Sent the wrong thing? Edit or delete the order right in Recent web orders below.")));
         panel.appendChild(section);
 
         var formSection = el("section", "block");
@@ -2850,7 +2983,9 @@
         }
         if (orderState.sent) {
           var card = el("div", "card rise-in");
-          var okP = el("p", null, T("Đã gửi đơn đặt hàng.", "Order sent."));
+          var okP = el("p", null, orderState.sent.updated
+            ? T("Đã cập nhật đơn.", "Order updated.")
+            : T("Đã gửi đơn đặt hàng.", "Order sent."));
           okP.style.cssText = "font-weight:600;color:var(--green);margin:0";
           card.appendChild(okP);
           var dl = el("dl", "sent-summary");
@@ -2869,7 +3004,7 @@
           });
           var prow = el("div", "row");
           prow.appendChild(el("dt", null, T("Người đặt", "Ordered by")));
-          prow.appendChild(el("dd", null, orderState.sent.person));
+          prow.appendChild(el("dd", null, orderState.sent.person || "—"));
           dl.appendChild(prow);
           if (orderState.sent.note) {
             var nrow = el("div", "row");
@@ -2878,9 +3013,11 @@
             dl.appendChild(nrow);
           }
           card.appendChild(dl);
-          card.appendChild(el("p", "lab-note", T(
-            "Đơn đã vào hệ thống của Shop 1 và được tính là yêu cầu mới nhất của shop bạn. Giữ lại bản chữ bên dưới nếu cần gửi thêm qua tin nhắn.",
-            "The order is in Shop 1's system and counts as your shop's newest request. Keep the text copy below if you also need to forward it by message.")));
+          card.appendChild(el("p", "lab-note", orderState.sent.updated
+            ? T("Đơn đã được sửa trong hệ thống của Shop 1 và được tính là yêu cầu mới nhất của shop bạn. Giữ lại bản chữ bên dưới nếu cần gửi thêm qua tin nhắn.",
+                "The order has been updated in Shop 1's system and counts as your shop's newest request. Keep the text copy below if you also need to forward it by message.")
+            : T("Đơn đã vào hệ thống của Shop 1 và được tính là yêu cầu mới nhất của shop bạn. Giữ lại bản chữ bên dưới nếu cần gửi thêm qua tin nhắn.",
+                "The order is in Shop 1's system and counts as your shop's newest request. Keep the text copy below if you also need to forward it by message.")));
           var copyBtn = el("button", "ghost-btn", T("Sao chép đơn dạng chữ", "Copy order as text"));
           copyBtn.type = "button";
           copyBtn.style.marginTop = "0.75rem";
@@ -2900,6 +3037,7 @@
             orderState.selected = []; orderState.note = "";
             orderState.search = ""; orderState.cat = "Tất cả"; orderState.listExpanded = false;
             orderState.errors = {}; orderState.sent = null; orderState.sendError = "";
+            orderState.editing = null;
             orderState.scanAsk = []; orderState.scanStatus = ""; orderState.scanBusy = false;
             renderOrderForm();
           });
@@ -2910,6 +3048,29 @@
 
         var form = el("form", "stack");
         form.noValidate = true;
+
+        /* Banner khi đang sửa một đơn đã gửi (nạp từ nút "Sửa đơn"
+           trong Đơn web gần đây): báo rõ đang sửa đơn nào và cho
+           huỷ sửa để quay lại đặt đơn mới. */
+        if (orderState.editing) {
+          var eb = el("div", "edit-banner");
+          eb.appendChild(el("p", "edit-banner-title",
+            T("Đang sửa đơn của " + orderShopLabel(orderState.editing.shop) + (orderState.editing.time ? " · gửi lúc " + fmtServerTime(orderState.editing.time) : ""),
+              "Editing the order from " + orderShopLabel(orderState.editing.shop) + (orderState.editing.time ? " · sent " + fmtServerTime(orderState.editing.time) : ""))));
+          eb.appendChild(el("p", "edit-banner-sub",
+            T("Đổi shop, món, số lượng, tình trạng hay ghi chú rồi bấm “Cập nhật đơn” ở cuối form — đơn cũ sẽ được thay bằng nội dung mới này.",
+              "Change the shop, items, quantities, statuses or notes, then tap “Update order” at the end of the form — the old order is replaced by this new version.")));
+          var cancelEdit = el("button", "ghost-btn", T("Huỷ sửa — đặt đơn mới", "Cancel editing — place a new order"));
+          cancelEdit.type = "button";
+          cancelEdit.addEventListener("click", function () {
+            orderState.editing = null;
+            orderState.selected = []; orderState.note = "";
+            orderState.errors = {}; orderState.sendError = ""; orderState.sentFallback = null;
+            renderOrderForm();
+          });
+          eb.appendChild(cancelEdit);
+          form.appendChild(eb);
+        }
 
         /* 1 · Shop */
         var cShop = el("div", "card");
@@ -2949,9 +3110,10 @@
         form.appendChild(cShop);
 
         /* 2 · Tên người đặt (gõ tự do — nhân viên các shop không
-           nằm trong danh sách người báo của Shop 1) */
+           nằm trong danh sách người báo của Shop 1). Không bắt
+           buộc: bỏ trống vẫn gửi đơn được. */
         var cName = el("div", "card");
-        var lName = el("label", "field-label", T("2 · Tên của bạn", "2 · Your name"));
+        var lName = el("label", "field-label", T("2 · Tên của bạn (không bắt buộc)", "2 · Your name (optional)"));
         lName.setAttribute("for", "orderPersonInput");
         cName.appendChild(lName);
         var nameInput = document.createElement("input");
@@ -3110,8 +3272,14 @@
       }
 
       function orderSubmitLabelText() {
-        if (orderState.sending) return T("Đang gửi đơn…", "Sending order…");
         var n = orderState.selected.length;
+        if (orderState.sending) {
+          return orderState.editing ? T("Đang cập nhật đơn…", "Updating order…") : T("Đang gửi đơn…", "Sending order…");
+        }
+        if (orderState.editing) {
+          return T("Cập nhật đơn (" + n + " món)",
+            "Update order (" + n + (n === 1 ? " item" : " items") + ")");
+        }
         return T("Gửi đơn đặt hàng (" + n + " món)",
           "Send order (" + n + (n === 1 ? " item" : " items") + ")");
       }
@@ -3478,7 +3646,8 @@
         if (orderState.sending) return;
         var errs = {};
         if (!orderState.shop) errs.shop = T("Chọn shop của bạn trước.", "Choose your shop first.");
-        if (!orderState.personName.trim()) errs.person = T("Điền tên của bạn trước khi gửi đơn.", "Enter your name before sending the order.");
+        /* Tên người đặt không bắt buộc: điền thì ghi kèm vào đơn,
+           bỏ trống vẫn gửi được. */
         if (orderState.selected.length === 0) errs.item = T("Chọn ít nhất một mặt hàng trong danh sách.", "Choose at least one item from the list.");
         /* Số lượng là tùy chọn: món chưa ghi số lượng vẫn gửi được,
            Shop 1 sẽ đối chiếu lại với shop khi chuẩn bị hàng. */
@@ -3487,13 +3656,21 @@
         orderState.sentFallback = null;
         if (Object.keys(errs).length > 0) { renderOrderForm(); return; }
 
+        var editing = orderState.editing;
         var payload = {
-          action: "placeOrder",
+          action: editing ? "updateOrder" : "placeOrder",
           shop: orderState.shop,
           reporter: orderState.personName.trim(),
           items: orderState.selected.map(function (en) { return { item: en.name, quantity: en.qty.trim(), status: en.status || "Hết hàng", note: (en.note || "").trim() }; }),
           note: orderState.note.trim()
         };
+        if (editing) {
+          /* Định danh đơn gốc để máy chủ tìm đúng dòng đơn cần sửa. */
+          payload.id = editing.id || "";
+          payload.origShop = editing.shop;
+          payload.origTime = editing.time;
+          payload.origReporter = editing.reporter;
+        }
         orderState.sending = true;
         renderOrderForm();
         apiPost(payload).then(function () {
@@ -3502,14 +3679,18 @@
             shop: payload.shop,
             person: payload.reporter,
             items: payload.items,
-            note: payload.note
+            note: payload.note,
+            updated: !!editing
           };
+          orderState.editing = null;
           orderState.selected = [];
           orderState.note = "";
           renderOrderForm();
           refreshData();
           burstAt();
-          showToast(T("Đã gửi đơn của " + payload.shop + " về Shop 1.", payload.shop + "'s order sent to Shop 1."));
+          showToast(editing
+            ? T("Đã cập nhật đơn của " + payload.shop + ".", payload.shop + "'s order updated.")
+            : T("Đã gửi đơn của " + payload.shop + " về Shop 1.", payload.shop + "'s order sent to Shop 1."));
         }).catch(function () {
           orderState.sending = false;
           orderState.sentFallback = {
@@ -3518,9 +3699,11 @@
             items: payload.items,
             note: payload.note
           };
-          orderState.sendError = T(
-            "Gửi đơn chưa thành công — có thể máy chủ chưa nhận được đơn web hoặc mạng đang chập chờn. Đơn của bạn vẫn còn nguyên bên dưới: kiểm tra mạng rồi bấm gửi lại, hoặc bấm nút sao chép đơn dạng chữ để gửi qua kênh khác, đừng để mất đơn.",
-            "The order didn't go through — the server may not accept web orders yet, or the connection dropped. Your order is still intact below: check your connection and send again, or copy it as text to send another way so it isn't lost.");
+          orderState.sendError = editing
+            ? T("Cập nhật đơn chưa thành công — có thể máy chủ chưa hỗ trợ sửa đơn hoặc mạng đang chập chờn. Nội dung bạn sửa vẫn còn nguyên trong form: kiểm tra mạng rồi bấm cập nhật lại, hoặc sao chép đơn dạng chữ để gửi qua kênh khác.",
+                "The update didn't go through — the server may not support editing orders yet, or the connection dropped. Your edited order is still in the form: check your connection and update again, or copy it as text to send another way.")
+            : T("Gửi đơn chưa thành công — có thể máy chủ chưa nhận được đơn web hoặc mạng đang chập chờn. Đơn của bạn vẫn còn nguyên bên dưới: kiểm tra mạng rồi bấm gửi lại, hoặc bấm nút sao chép đơn dạng chữ để gửi qua kênh khác, đừng để mất đơn.",
+                "The order didn't go through — the server may not accept web orders yet, or the connection dropped. Your order is still intact below: check your connection and send again, or copy it as text to send another way so it isn't lost.");
           renderOrderForm();
         });
       }
@@ -3573,9 +3756,129 @@
           else if (o.item) { itemsText = String(o.item) + (o.quantity ? " × " + o.quantity : ""); }
           if (itemsText) li.appendChild(el("p", "order-items", itemsText));
           if (o.note) li.appendChild(el("p", "order-meta", String(o.note)));
+
+          /* Sửa / Xoá đơn: sửa thì nạp đơn vào form đặt hàng ở trên
+             (gửi lại bằng action updateOrder), xoá thì xác nhận
+             ngay trong dòng rồi gửi action deleteOrder. */
+          var key = orderKeyOf(o);
+          var acts = el("div", "order-actions");
+          var editBtn = el("button", "order-act-btn", T("Sửa đơn", "Edit order"));
+          editBtn.type = "button";
+          editBtn.addEventListener("click", function () { startEditOrder(o); });
+          acts.appendChild(editBtn);
+          var delBtn = el("button", "order-act-btn danger", T("Xoá đơn", "Delete order"));
+          delBtn.type = "button";
+          delBtn.addEventListener("click", function () {
+            orderDeleteKey = key;
+            orderActionError = "";
+            renderOrderRecent();
+          });
+          acts.appendChild(delBtn);
+          li.appendChild(acts);
+          if (orderDeleteKey === key) {
+            var dBox = el("div", "confirm-box danger");
+            dBox.appendChild(el("p", "confirm-title", T("Xoá đơn này của " + shopText + "?", "Delete this order from " + shopText + "?")));
+            dBox.appendChild(el("p", "confirm-sub", T("Đơn sẽ bị xoá khỏi hệ thống — Shop 1 sẽ không còn thấy đơn này khi đối chiếu nhu cầu.", "The order will be removed from the system — Shop 1 will no longer see it when checking demand.")));
+            if (orderActionError) dBox.appendChild(el("p", "err-text", orderActionError));
+            var dActions = el("div", "confirm-actions");
+            var dCancel = el("button", "confirm-cancel", T("Huỷ", "Cancel"));
+            dCancel.type = "button";
+            dCancel.disabled = orderDeleteBusy;
+            dCancel.addEventListener("click", function () {
+              orderDeleteKey = null; orderActionError = ""; renderOrderRecent();
+            });
+            var dOk = el("button", "confirm-ok danger", orderDeleteBusy ? T("Đang xoá…", "Deleting…") : T("Xoá đơn", "Delete order"));
+            dOk.type = "button";
+            dOk.disabled = orderDeleteBusy;
+            dOk.addEventListener("click", function () { deleteOrder(o); });
+            dActions.appendChild(dCancel);
+            dActions.appendChild(dOk);
+            dBox.appendChild(dActions);
+            li.appendChild(dBox);
+          }
           ul.appendChild(li);
         });
         section.appendChild(ul);
+      }
+
+      /* Nạp một đơn đã gửi vào form đặt hàng để sửa: shop, người
+         đặt, từng món (số lượng / tình trạng / ghi chú) và ghi chú
+         chung đều được điền lại đúng như đơn gốc; định danh đơn gốc
+         giữ trong orderState.editing để lúc gửi đi action
+         updateOrder kèm theo. */
+      function startEditOrder(o) {
+        var items = [];
+        if (Array.isArray(o.items)) {
+          o.items.forEach(function (it) {
+            if (typeof it === "string") items.push({ name: it, qty: "", note: "", status: "Hết hàng" });
+            else if (it && typeof it === "object" && it.item) {
+              items.push({
+                name: String(it.item),
+                qty: it.quantity ? String(it.quantity) : "",
+                note: it.note ? String(it.note) : "",
+                status: it.status ? String(it.status) : "Hết hàng"
+              });
+            }
+          });
+        } else if (typeof o.items === "string" && o.items) {
+          items.push({ name: o.items, qty: "", note: "", status: "Hết hàng" });
+        } else if (o.item) {
+          items.push({ name: String(o.item), qty: o.quantity ? String(o.quantity) : "", note: "", status: "Hết hàng" });
+        }
+        orderState.shop = o.shop ? String(o.shop) : "";
+        orderState.personName = o.reporter ? String(o.reporter) : "";
+        orderState.selected = items;
+        orderState.note = o.note ? String(o.note) : "";
+        orderState.errors = {};
+        orderState.sendError = "";
+        orderState.sent = null;
+        orderState.sentFallback = null;
+        orderState.scanAsk = [];
+        orderState.scanStatus = "";
+        orderState.editing = {
+          id: o.id || "",
+          shop: orderState.shop,
+          time: o.time ? String(o.time) : "",
+          reporter: orderState.personName
+        };
+        orderDeleteKey = null;
+        orderActionError = "";
+        renderOrderForm();
+        var fw = document.getElementById("orderFormWrap");
+        if (fw) fw.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
+        showToast(T("Đã tải đơn vào form — sửa xong bấm “Cập nhật đơn”.", "Order loaded into the form — edit it, then tap “Update order”."));
+      }
+
+      /* Xoá hẳn một đơn web đã gửi: gửi action deleteOrder kèm
+         định danh đơn (shop + giờ gửi + người đặt, và id nếu máy
+         chủ có trả). Xoá thành công thì bỏ đơn khỏi dữ liệu hiện
+         tại ngay và tải lại từ máy chủ để chắc chắn đồng bộ. */
+      function deleteOrder(o) {
+        if (orderDeleteBusy) return;
+        orderDeleteBusy = true;
+        orderActionError = "";
+        renderOrderRecent();
+        apiPost({
+          action: "deleteOrder",
+          id: o.id || "",
+          shop: o.shop ? String(o.shop) : "",
+          time: o.time ? String(o.time) : "",
+          reporter: o.reporter ? String(o.reporter) : ""
+        }).then(function () {
+          orderDeleteBusy = false;
+          orderDeleteKey = null;
+          var k = orderKeyOf(o);
+          serverData.orders = (serverData.orders || []).filter(function (x) { return orderKeyOf(x) !== k; });
+          renderOrderRecent();
+          refreshData();
+          showToast(T("Đã xoá đơn của " + (o.shop ? orderShopLabel(String(o.shop)) : "shop") + ".", "Order deleted."));
+        }).catch(function () {
+          orderDeleteBusy = false;
+          orderActionError = T(
+            "Xoá đơn chưa thành công — máy chủ có thể chưa hỗ trợ xoá đơn, hoặc mạng đang chập chờn. Đơn vẫn còn nguyên, thử lại sau.",
+            "Couldn't delete the order — the server may not support deleting orders yet, or the connection dropped. The order is unchanged; try again later.");
+          renderOrderRecent();
+        });
       }
 
       /* ================= Chuyển hàng giữa các shop phụ =================
@@ -3674,7 +3977,7 @@
         var lines = [];
         lines.push(T("CHUYỂN HÀNG GIỮA CÁC SHOP PHỤ", "TRANSFER BETWEEN SUB-SHOPS"));
         lines.push(sent.fromShop + " → " + sent.toShop);
-        lines.push(T("Người ghi: ", "Recorded by: ") + sent.reporter);
+        lines.push(T("Người ghi: ", "Recorded by: ") + (sent.reporter || "—"));
         lines.push(T("Ngày giờ: ", "Date/time: ") + reportNowText());
         lines.push("");
         sent.items.forEach(function (it) {
@@ -3693,8 +3996,8 @@
         head.appendChild(el("h2", null, T("Chuyển hàng giữa các shop phụ", "Transfers between sub-shops")));
         section.appendChild(head);
         section.appendChild(el("p", "lab-note", T(
-          "Trường hợp đặc biệt: khi stock chuyển thẳng từ shop phụ này sang shop phụ khác mà không qua Shop 1 (ví dụ shop này dư, shop kia đang hết), hãy ghi lại ở đây ngay khi chuyển — chọn shop chuyển, shop nhận, món và số lượng. Lượt chuyển được lưu vào hệ thống và tính vào biểu đồ lưu chuyển trong Kho 3D & Lab.",
-          "Special case: when stock moves directly from one sub-shop to another without going through Shop 1 (e.g. one shop has extra while another has run out), record it here as it happens — pick the sending shop, the receiving shop, the items and quantities. The transfer is saved to the system and counted in the flow charts in the 3D Store & Lab.")));
+          "Trường hợp đặc biệt: khi stock chuyển thẳng từ shop phụ này sang shop phụ khác mà không qua Shop 1 (ví dụ shop này dư, shop kia đang hết), hãy ghi lại ở đây ngay khi chuyển — chọn shop chuyển, shop nhận và món đã chuyển. Tên người ghi và số lượng đều không bắt buộc. Lượt chuyển được lưu vào hệ thống và tính vào biểu đồ lưu chuyển trong Kho 3D & Lab.",
+          "Special case: when stock moves directly from one sub-shop to another without going through Shop 1 (e.g. one shop has extra while another has run out), record it here as it happens — pick the sending shop, the receiving shop and the items moved. Your name and quantities are both optional. The transfer is saved to the system and counted in the flow charts in the 3D Store & Lab.")));
         panel.appendChild(section);
 
         var formSection = el("section", "block");
@@ -3757,7 +4060,7 @@
           });
           var prow = el("div", "row");
           prow.appendChild(el("dt", null, T("Người ghi", "Recorded by")));
-          prow.appendChild(el("dd", null, transferState.sent.reporter));
+          prow.appendChild(el("dd", null, transferState.sent.reporter || "—"));
           dl.appendChild(prow);
           if (transferState.sent.note) {
             var nrow = el("div", "row");
@@ -3873,7 +4176,7 @@
 
         /* 3 · Người ghi + ghi chú */
         var cWho = el("div", "card");
-        var lName = el("label", "field-label", T("3 · Tên người ghi", "3 · Your name"));
+        var lName = el("label", "field-label", T("3 · Tên người ghi (không bắt buộc)", "3 · Your name (optional)"));
         lName.setAttribute("for", "transferPersonInput");
         cWho.appendChild(lName);
         var nameInput = document.createElement("input");
@@ -4047,7 +4350,8 @@
         if (transferState.fromShop && transferState.toShop && transferState.fromShop === transferState.toShop) {
           errs.route = T("Shop chuyển và shop nhận phải khác nhau.", "The sending and receiving shops must be different.");
         }
-        if (!transferState.personName.trim()) errs.person = T("Điền tên người ghi trước khi lưu.", "Enter your name before saving.");
+        /* Tên người ghi không bắt buộc: điền thì ghi kèm, bỏ trống
+           vẫn lưu được. Số lượng từng món cũng không bắt buộc. */
         if (transferState.selected.length === 0) errs.item = T("Chọn ít nhất một mặt hàng đã chuyển.", "Choose at least one transferred item.");
         transferState.errors = errs;
         transferState.sendError = "";
@@ -4218,7 +4522,7 @@
         /* Person card */
         var pc = el("div", "card");
         pc.id = "stPersonCard-" + listId;
-        pc.appendChild(el("span", "field-label", T("Người làm stocktake", "Stocktake done by")));
+        pc.appendChild(el("span", "field-label", T("Người làm stocktake (không bắt buộc)", "Stocktake done by (optional)")));
         var pw = el("div");
         pw.style.marginTop = "0.5rem";
         var pickerRow = buildPersonPicker(pw);
@@ -4481,13 +4785,8 @@
       function doSendShortages(listId) {
         var st = stockState[listId];
         var flags = flagsOf(listId);
-        if (!state.person) {
-          var err = $("#stPersonErr-" + listId);
-          if (err) { err.hidden = false; err.textContent = T("Chọn người làm stocktake trước khi gửi.", "Choose who did the stocktake before sending."); }
-          var card = document.getElementById("stPersonCard-" + listId);
-          if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
-          return;
-        }
+        /* Tên người làm không bắt buộc: chọn thì ghi kèm, không
+           chọn vẫn gửi được. */
         var perr = $("#stPersonErr-" + listId);
         if (perr) perr.hidden = true;
         if (flags.length === 0) {
@@ -4522,7 +4821,7 @@
             item: sentName,
             status: f.c.flag,
             quantity: qtyTextFor(f.r, f.c),
-            reporter: state.person,
+            reporter: state.person || "",
             note: "Stocktake Shop 1 — " + f.r.listLabel + (f.r.catalog && f.r.catalog !== f.r.name ? " · Tên trong bảng stocktake: " + f.r.name : "")
           }).then(function () { done++; next(); })
             .catch(function () { failed++; next(); });
@@ -4585,13 +4884,8 @@
         var st = stockState[listId];
         var list = listById(listId);
         if (st.sendingAndy) return;
-        if (!state.person) {
-          var err = $("#stPersonErr-" + listId);
-          if (err) { err.hidden = false; err.textContent = T("Chọn người làm stocktake trước khi gửi cho Andy.", "Choose who did the stocktake before sending to Andy."); }
-          var card = document.getElementById("stPersonCard-" + listId);
-          if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
-          return;
-        }
+        /* Tên người làm không bắt buộc: chọn thì ghi kèm, không
+           chọn vẫn gửi được. */
         var perr2 = $("#stPersonErr-" + listId);
         if (perr2) perr2.hidden = true;
         var built = buildStockText(listId);
@@ -4607,7 +4901,7 @@
         renderFlags(listId);
         apiPost({
           action: "sendStocktake",
-          reporter: state.person,
+          reporter: state.person || "",
           list: listName,
           total: totalText,
           body: built.text
@@ -4664,7 +4958,7 @@
         form.noValidate = true;
 
         var cPerson = el("div", "card");
-        cPerson.appendChild(el("span", "field-label", T("1 · Bạn là ai?", "1 · Who are you?")));
+        cPerson.appendChild(el("span", "field-label", T("1 · Bạn là ai? (không bắt buộc)", "1 · Who are you? (optional)")));
         var pw = el("div");
         pw.style.marginTop = "0.5rem";
         var pickerRow = buildPersonPicker(pw, function () { msgState.personError = ""; });
@@ -4844,18 +5138,22 @@
         msgState.personError = "";
         msgState.sendError = "";
         msgState.notice = "";
-        if (!state.person) msgState.personError = T("Chọn tên của bạn trước khi gửi.", "Choose your name before sending.");
+        /* Tên người gửi không bắt buộc: chọn tên thì tin nhắn ghi
+           kèm tên, không chọn vẫn gửi được (hiện "—" trên board). */
         if (!msgState.text.trim()) msgState.error = T("Nhập nội dung tin nhắn trước khi gửi.", "Type your message before sending.");
         if (msgState.personError || msgState.error) { renderMessagesTab(); return; }
         msgState.sending = true;
         renderMessagesTab();
-        var sentPerson = state.person;
+        var sentPerson = state.person || "";
         var sentText = msgState.text.trim();
         apiPost({ action: "sendMessage", sender: sentPerson, message: sentText }).then(function () {
           msgState.sending = false;
           msgState.text = "";
-          msgState.notice = T("Đã gửi tin nhắn của " + sentPerson + " cho trợ lí của Andy. Câu trả lời sẽ hiện ở mục Hỏi–đáp gần đây bên dưới — thường trong vài giây tới vài phút.",
-            "Sent " + sentPerson + "'s message to Andy's assistant. The reply will appear in Recent Q&A below — usually within a few seconds to a few minutes.");
+          msgState.notice = sentPerson
+            ? T("Đã gửi tin nhắn của " + sentPerson + " cho trợ lí của Andy. Câu trả lời sẽ hiện ở mục Hỏi–đáp gần đây bên dưới — thường trong vài giây tới vài phút.",
+                "Sent " + sentPerson + "'s message to Andy's assistant. The reply will appear in Recent Q&A below — usually within a few seconds to a few minutes.")
+            : T("Đã gửi tin nhắn cho trợ lí của Andy. Câu trả lời sẽ hiện ở mục Hỏi–đáp gần đây bên dưới — thường trong vài giây tới vài phút.",
+                "Message sent to Andy's assistant. The reply will appear in Recent Q&A below — usually within a few seconds to a few minutes.");
           renderMessagesTab();
           refreshData();
           showToast(T("Đã gửi tin nhắn cho trợ lí.", "Message sent to the assistant."));
@@ -4988,17 +5286,19 @@
 
       /* ================= Biểu đồ lưu chuyển hàng (Lab) =================
          Biểu đồ dựng từ dữ liệu thật trên máy chủ: mỗi món trong một
-         đơn web (serverData.orders, shop phụ → Shop 1) và mỗi món
-         trong một lượt chuyển giữa các shop phụ (transfersData(),
-         shop phụ → shop phụ) tính là một "lượt món trao đổi" kèm
-         nhóm hàng (catOfItem), shop đi / shop đến và ngày giờ. Ba
-         biểu đồ tương tác, có animation:
+         đơn web (serverData.orders — hàng đi Shop 1 → shop đặt) và
+         mỗi món trong một lượt chuyển giữa các shop phụ
+         (transfersData(), shop phụ → shop phụ) tính là một "lượt
+         món trao đổi" kèm nhóm hàng (catOfItem), shop đi / shop đến
+         và ngày giờ. Bốn biểu đồ tương tác, có animation:
          1) Cột theo thời gian — chuyển qua lại "Theo ngày" (7 ngày
             gần nhất) / "Theo tuần" (4 tuần gần nhất); chạm vào một
             cột để xem chi tiết các món trong kỳ đó ở khung dưới.
          2) Thanh ngang theo nhóm hàng — chạm vào một nhóm để lọc
             biểu đồ thời gian theo đúng nhóm đó (chạm lại để bỏ lọc).
-         3) Lưu lượng theo cặp shop (Shop A → Shop B).
+         3) So sánh lượng hàng các shop đã lấy — tổng lượt món (và
+            tổng số lượng đã ghi, nếu có) mà mỗi shop NHẬN được.
+         4) Lưu lượng theo cặp shop (Shop A → Shop B).
          Chưa có dữ liệu trao đổi nào thì hiện trạng thái trống trung
          thực, không vẽ số mẫu. Cột/thanh mọc lên bằng transition CSS
          (tắt khi người dùng bật giảm chuyển động). */
@@ -5027,15 +5327,20 @@
         x.setDate(x.getDate() - dow);
         return x;
       }
-      /* Mọi lượt món trao đổi: đơn web về Shop 1 + chuyển giữa các
-         shop phụ. date có thể null khi máy chủ không trả giờ đọc
-         được — lượt đó vẫn tính vào biểu đồ nhóm hàng và cặp shop,
-         chỉ không vào được biểu đồ thời gian. */
+      /* Mọi lượt món trao đổi: đơn web của các shop phụ + chuyển
+         giữa các shop phụ. Với đơn web, hàng đi TỪ Shop 1 XUỐNG
+         shop đặt (shop đặt là nơi NHẬN) — trước đây trang ghi
+         ngược chiều (from = shop đặt, to = Shop 1) nên biểu đồ
+         cặp shop hiện sai thành "Shop 4 → Shop 1" dù thực tế
+         không có hàng nào đi ngược lên Shop 1 từ đơn web. date có
+         thể null khi máy chủ không trả giờ đọc được — lượt đó vẫn
+         tính vào biểu đồ nhóm hàng và cặp shop, chỉ không vào
+         được biểu đồ thời gian. */
       function exchangeEvents() {
         var events = [];
         (serverData.orders || []).forEach(function (o) {
           var d = parseServerDate(o.time);
-          var from = o.shop ? String(o.shop) : "";
+          var toShop = o.shop ? String(o.shop) : "";
           var items = [];
           if (Array.isArray(o.items)) {
             o.items.forEach(function (it) {
@@ -5046,7 +5351,7 @@
             items.push({ item: String(o.item), quantity: o.quantity ? String(o.quantity) : "" });
           }
           items.forEach(function (it) {
-            events.push({ date: d, from: from, to: "Shop 1", item: it.item, cat: catOfItem(it.item) || T("Khác", "Other"), qty: it.quantity });
+            events.push({ date: d, from: "Shop 1", to: toShop, item: it.item, cat: catOfItem(it.item) || T("Khác", "Other"), qty: it.quantity });
           });
         });
         transfersData().forEach(function (t) {
@@ -5216,7 +5521,47 @@
         });
         wrap.appendChild(card2);
 
-        /* --- 3 · Theo cặp shop --- */
+        /* --- 3 · So sánh lượng hàng các shop đã lấy ---
+           Cộng dồn theo shop NHẬN: món Shop 1 gửi xuống theo đơn
+           web + món nhận từ lượt chuyển của shop phụ khác. Cột
+           tính theo lượt món (khớp cách đếm của các biểu đồ còn
+           lại); món nào có ghi số lượng dạng số thì cộng thêm
+           tổng số lượng, hiện kèm sau dấu "· SL". */
+        var cardShop = el("div", "card");
+        cardShop.style.marginTop = "0.75rem";
+        cardShop.appendChild(el("span", "field-label", T("So sánh lượng hàng các shop đã lấy", "Compare how much each shop has taken")));
+        cardShop.appendChild(el("p", "lab-note", T(
+          "Mỗi shop được tính theo hàng đã nhận: đơn web Shop 1 gửi xuống + hàng nhận từ lượt chuyển của shop phụ khác. Cột tính theo lượt món; số lượng ghi dạng số (nếu có) được cộng dồn và hiện kèm bên cạnh.",
+          "Each shop is counted by what it received: web-order stock sent down from Shop 1 + stock received from other sub-shops' transfers. Bars count item lines; numeric quantities, where recorded, are totalled and shown beside the count.")));
+        var shopStats = {};
+        allEvents.forEach(function (ev) {
+          var to = ev.to || "—";
+          if (!shopStats[to]) shopStats[to] = { lines: 0, qty: 0, hasQty: false };
+          shopStats[to].lines++;
+          var qn = parseNum(ev.qty);
+          if (qn !== null) { shopStats[to].qty += qn; shopStats[to].hasQty = true; }
+        });
+        var shopNames = Object.keys(shopStats).sort(function (a, b) { return shopStats[b].lines - shopStats[a].lines; });
+        var maxShop = 1;
+        shopNames.forEach(function (s) { if (shopStats[s].lines > maxShop) maxShop = shopStats[s].lines; });
+        var shopFills = [];
+        shopNames.forEach(function (s) {
+          var st = shopStats[s];
+          var row = el("div", "flow-row cmp");
+          row.appendChild(el("span", "flow-name", s));
+          var track = el("span", "hbar-track");
+          var fill = el("span", "hbar-fill");
+          fill.style.display = "block";
+          fill.setAttribute("data-w", Math.max(3, Math.round((st.lines / maxShop) * 100)) + "%");
+          track.appendChild(fill);
+          row.appendChild(track);
+          row.appendChild(el("span", "hbar-count tnum", String(st.lines) + (st.hasQty ? " · SL " + numStr(st.qty) : "")));
+          cardShop.appendChild(row);
+          shopFills.push(fill);
+        });
+        wrap.appendChild(cardShop);
+
+        /* --- 4 · Theo cặp shop --- */
         var card3 = el("div", "card");
         card3.style.marginTop = "0.75rem";
         card3.appendChild(el("span", "field-label", T("Theo cặp shop (nơi đi → nơi đến)", "By shop pair (from → to)")));
@@ -5248,7 +5593,7 @@
            Giảm chuyển động thì đặt thẳng kích thước cuối, không chạy. */
         var grow = function () {
           fills.forEach(function (f) { f.style.height = f.getAttribute("data-h"); });
-          catFills.concat(pairFills).forEach(function (f) { f.style.width = f.getAttribute("data-w"); });
+          catFills.concat(pairFills, shopFills).forEach(function (f) { f.style.width = f.getAttribute("data-w"); });
         };
         if (reducedMotion()) { grow(); }
         else { requestAnimationFrame(function () { requestAnimationFrame(grow); }); }
@@ -5354,7 +5699,7 @@
           dRow.appendChild(chip);
         });
         inv.appendChild(dRow);
-        inv.appendChild(el("span", "field-label", T("Người lưu", "Saved by")));
+        inv.appendChild(el("span", "field-label", T("Người lưu (không bắt buộc)", "Saved by (optional)")));
         var pWrap = el("div");
         buildPersonPicker(pWrap, function () {
           if (labState.invoiceMsg) {
@@ -5408,8 +5753,8 @@
         s3.setAttribute("aria-label", T("Biểu đồ lưu chuyển hàng", "Stock flow charts"));
         s3.appendChild(el("div", "section-head")).appendChild(el("h2", null, T("Biểu đồ lưu chuyển hàng", "Stock flow charts")));
         s3.appendChild(el("p", "lab-note", T(
-          "Số liệu từ đơn web của các shop phụ gửi về Shop 1 và các lượt chuyển thẳng giữa các shop phụ (tab Chuyển hàng). Đổi xem theo ngày / theo tuần, chạm vào cột để xem chi tiết, chạm vào nhóm hàng để lọc.",
-          "Figures come from sub-shop web orders to Shop 1 and direct transfers between sub-shops (Transfers tab). Switch between day and week views, tap a bar for details, tap a category to filter.")));
+          "Số liệu từ đơn web các shop phụ đặt từ Shop 1 (hàng đi từ Shop 1 xuống shop đặt) và các lượt chuyển thẳng giữa các shop phụ (tab Chuyển hàng). Đổi xem theo ngày / theo tuần, chạm vào cột để xem chi tiết, chạm vào nhóm hàng để lọc.",
+          "Figures come from sub-shop web orders placed with Shop 1 (stock flows from Shop 1 down to the ordering shop) and direct transfers between sub-shops (Transfers tab). Switch between day and week views, tap a bar for details, tap a category to filter.")));
         var controls = el("div", "chart-controls");
         var seg = el("div", "seg-toggle");
         seg.setAttribute("role", "group");
@@ -6337,7 +6682,7 @@
         labState.invoiceSent = null;
         var done = document.getElementById("invoiceDone");
         if (done) done.remove();
-        labState.invoiceMsg = T("Đã có ảnh invoice — chọn đợt hàng và người lưu, rồi bấm “Lưu invoice vào kho dữ liệu”.", "Invoice photo ready — pick the delivery and your name, then tap “Save invoice to the archive”.");
+        labState.invoiceMsg = T("Đã có ảnh invoice — chọn đợt hàng, rồi bấm “Lưu invoice vào kho dữ liệu” (tên người lưu không bắt buộc).", "Invoice photo ready — pick the delivery, then tap “Save invoice to the archive” (your name is optional).");
         var img = document.getElementById("invoicePreview");
         if (img) {
           if (labState.invoicePreviewUrl) URL.revokeObjectURL(labState.invoicePreviewUrl);
@@ -6419,8 +6764,8 @@
         var box = el("div", "notice-ok");
         box.id = "invoiceDone";
         box.textContent = T(
-          "Đã lưu invoice đợt " + s.delivery + " (người lưu: " + s.reporter + ") vào kho dữ liệu để đối chiếu sau.",
-          "Invoice saved for the " + invoiceDeliveryLabel(s.delivery) + " delivery (saved by " + s.reporter + ") into the data archive for later cross-checking.");
+          "Đã lưu invoice đợt " + s.delivery + (s.reporter ? " (người lưu: " + s.reporter + ")" : "") + " vào kho dữ liệu để đối chiếu sau.",
+          "Invoice saved for the " + invoiceDeliveryLabel(s.delivery) + " delivery" + (s.reporter ? " (saved by " + s.reporter + ")" : "") + " into the data archive for later cross-checking.");
         if (s.url) {
           box.appendChild(document.createTextNode(" "));
           var a = el("a", null, T("Xem ảnh", "View photo"));
@@ -6445,11 +6790,9 @@
           setMsg(T("Hãy chọn đợt hàng của invoice này.", "Pick which delivery this invoice belongs to."));
           return;
         }
-        if (!state.person) {
-          setMsg(T("Hãy chọn người lưu.", "Pick who is saving this."));
-          return;
-        }
-        var reporter = state.person;
+        /* Tên người lưu không bắt buộc: chọn thì ghi kèm, không
+           chọn vẫn lưu được. */
+        var reporter = state.person || "";
         var delivery = labState.invoiceDelivery;
         var btn = document.getElementById("invoiceSendBtn");
         if (btn) {
@@ -6701,6 +7044,17 @@
       if (shortageCompactBtnEl) shortageCompactBtnEl.addEventListener("click", function () {
         shortageCompact = !shortageCompact;
         renderShortages();
+      });
+      /* Nút "Xoá tất cả": mở hộp xác nhận xoá toàn bộ danh sách
+         đang thiếu (hộp do renderShortages vẽ trong #clearAllWrap). */
+      var clearAllBtnEl = document.getElementById("clearAllBtn");
+      if (clearAllBtnEl) clearAllBtnEl.addEventListener("click", function () {
+        clearAllConfirming = true;
+        clearAllError = "";
+        shortageNotice = "";
+        renderShortages();
+        var caWrapEl = document.getElementById("clearAllWrap");
+        if (caWrapEl) caWrapEl.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "nearest" });
       });
       applyStaticLanguage();
       var firstPanel = document.getElementById("panel-shortage");
