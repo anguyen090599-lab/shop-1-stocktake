@@ -307,16 +307,20 @@
 
       /* ---------- Item picker (form) ---------- */
       .item-list { margin-top: 0.75rem; max-height: 16rem; overflow-y: auto; border: 1px solid var(--border); border-radius: 0.75rem; }
-      .item-opt {
-        display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 0.5rem;
+      /* Chọn nhiều món: vòng tick trên từng dòng catalog. Món được
+         tick thì hàng mở rộng ngay tại chỗ: nút tình trạng + ô số
+         lượng nằm trong chính hàng đó, không còn thẻ chi tiết riêng
+         ở dưới làm trang kéo dài. */
+      .item-opt { font-size: 0.875rem; color: var(--text); }
+      .item-opt.selected { background: var(--accent-tint); }
+      .opt-head {
+        display: flex; width: 100%; align-items: center; gap: 0.5rem;
         padding: 0.625rem 0.75rem; text-align: left; font-size: 0.875rem;
         background: transparent; border: none; color: var(--text); min-height: 2.5rem;
       }
-      .item-opt.selected { background: var(--accent-tint); font-weight: 600; }
+      .item-opt.selected .opt-head { font-weight: 600; }
       .item-opt .opt-cat { flex-shrink: 0; font-size: 0.75rem; color: var(--dim); font-weight: 400; }
       .item-none { padding: 1rem 0.75rem; font-size: 0.875rem; color: var(--dim); margin: 0; }
-      /* Chọn nhiều món: vòng tick trên từng dòng catalog + thẻ chi
-         tiết các món đã chọn (tình trạng & số lượng riêng từng món). */
       .item-opt .opt-check {
         flex-shrink: 0; width: 1.375rem; height: 1.375rem; border-radius: 9999px;
         border: 2px solid var(--border); color: transparent;
@@ -326,17 +330,28 @@
       }
       .item-opt.selected .opt-check { background: var(--accent); border-color: var(--accent); color: #fff; }
       .item-opt .opt-name { flex: 1; min-width: 0; }
-      .sel-empty { margin: 0.625rem 0 0; font-size: 0.875rem; color: var(--dim); }
-      .sel-row { padding-top: 0.75rem; }
-      .sel-row + .sel-row { border-top: 1px solid var(--border); margin-top: 0.75rem; }
-      .sel-row-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; }
-      .sel-row-name { font-weight: 700; overflow-wrap: anywhere; padding-top: 0.25rem; }
-      .sel-remove {
-        flex-shrink: 0; border: none; border-radius: 9999px; background: var(--surface-alt); color: var(--text);
-        width: 2rem; height: 2rem; min-height: 2rem; font-size: 1.125rem; line-height: 1; font-weight: 700;
+      /* Phần chỉnh của món đã tick, nằm trong cùng một hàng catalog:
+         thụt vào thẳng hàng với tên món (qua vòng tick). */
+      .opt-detail { padding: 0 0.75rem 0.75rem 2.625rem; }
+      .opt-detail .status-grid { margin-top: 0.25rem; grid-template-columns: 1fr 1fr; }
+      .opt-qty-label { display: block; margin-top: 0.75rem; font-size: 0.8125rem; font-weight: 600; color: var(--dim); }
+      /* Nút Xem thêm / Rút gọn dưới danh sách món */
+      .list-toggle-btn {
+        margin-top: 0.5rem; width: 100%; border: 1px dashed var(--border); border-radius: 0.75rem;
+        background: var(--surface-alt); color: var(--text);
+        padding: 0.625rem 0.75rem; font-size: 0.875rem; font-weight: 700;
       }
-      .sel-status-grid { grid-template-columns: 1fr 1fr; }
-      .sel-qty-label { display: block; margin-top: 0.75rem; font-size: 0.8125rem; font-weight: 600; color: var(--dim); }
+      /* Thanh gửi dính ở cuối form báo thiếu: dòng đếm món đã chọn +
+         nút gửi luôn trong tầm tay, không phải kéo xuống cuối trang. */
+      .report-submit-bar {
+        position: sticky; bottom: 0.5rem; z-index: 30;
+        display: flex; flex-direction: column; gap: 0.5rem;
+        background: var(--surface); border: 1px solid var(--border); border-radius: 0.75rem;
+        padding: 0.625rem 0.75rem;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), 0.625rem);
+        box-shadow: 0 -6px 20px rgba(42, 39, 36, 0.10), 0 4px 12px rgba(42, 39, 36, 0.06);
+      }
+      .report-submit-bar #chosenLine { margin: 0; font-size: 0.875rem; }
       .status-grid { margin-top: 0.5rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
       .status-btn {
         border-radius: 0.75rem; border: 1px solid var(--border); background: transparent;
@@ -558,6 +573,7 @@
         .rise-in { animation: rise-in var(--dur-std) var(--ease-out) both; }
         /* Panel xác nhận / khối mở ra: mở mượt thay vì hiện đột ngột. */
         .confirm-box { animation: expand-in var(--dur-std) var(--ease-out) both; transform-origin: top center; }
+        .opt-detail { animation: expand-in var(--dur-std) var(--ease-out) both; transform-origin: top center; }
         .item-list, .lang-toggle, .tab-btn, .person-btn, .chip, .status-btn {
           transition: background-color var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std), opacity var(--dur-fast) var(--ease-std);
         }
@@ -1854,13 +1870,19 @@
       /* ================= Report form =================
          Chọn NHIỀU món cùng lúc: chạm để tick / bỏ tick trong danh
          sách catalog (giữ ô tìm kiếm + chip danh mục để lọc nhanh).
-         Mỗi món đã chọn có tình trạng + số lượng riêng ở thẻ 2;
-         người báo và ghi chú dùng chung cho cả lượt. Một lần bấm
-         gửi = mỗi món một bản ghi reportShortage riêng, gửi lần
-         lượt; món gửi lỗi được giữ lại trong danh sách chọn. */
+         Món được tick thì hàng của nó trong danh sách mở rộng ngay
+         tại chỗ để chỉnh tình trạng + số lượng riêng của món đó —
+         không còn thẻ "Chi tiết món đã chọn" riêng ở dưới. Danh
+         sách mặc định chỉ hiện 12 món đầu theo bộ lọc, bấm "Xem
+         thêm" để mở hết, "Rút gọn" để thu lại; món đã chọn ở bất
+         kỳ danh mục nào vẫn giữ nguyên. Người báo và ghi chú dùng
+         chung cho cả lượt. Một lần bấm gửi = mỗi món một bản ghi
+         reportShortage riêng, gửi lần lượt; món gửi lỗi được giữ
+         lại trong danh sách chọn. */
       var CATEGORIES = ["Tất cả"].concat(Object.keys(CATALOG));
+      var LIST_LIMIT = 12;
       var formState = {
-        search: "", cat: "Tất cả",
+        search: "", cat: "Tất cả", listExpanded: false,
         selected: [], /* [{name, status, qty}] — status mặc định "Hết hàng" */
         note: "", errors: {}, sendError: "", sent: null,
         sending: false, sendDone: 0, sendTotal: 0
@@ -1917,7 +1939,7 @@
           again.style.marginTop = "1rem";
           again.addEventListener("click", function () {
             formState.selected = []; formState.note = "";
-            formState.search = ""; formState.cat = "Tất cả"; formState.errors = {}; formState.sent = null;
+            formState.search = ""; formState.cat = "Tất cả"; formState.listExpanded = false; formState.errors = {}; formState.sent = null;
             formState.sendError = "";
             renderReportForm();
           });
@@ -1940,6 +1962,7 @@
         search.placeholder = T("Tìm món… (ví dụ: mayo, rice, gà)", "Search items… (e.g. mayo, rice, chicken)");
         search.addEventListener("input", function () {
           formState.search = search.value;
+          formState.listExpanded = false;
           renderItemList();
         });
         c1.appendChild(search);
@@ -1953,6 +1976,7 @@
           b.setAttribute("aria-pressed", formState.cat === c ? "true" : "false");
           b.addEventListener("click", function () {
             formState.cat = c;
+            formState.listExpanded = false;
             chips.querySelectorAll(".chip").forEach(function (x) {
               var on = x.getAttribute("data-cat") === c;
               x.classList.toggle("selected", on);
@@ -1969,27 +1993,18 @@
         listBox.setAttribute("aria-multiselectable", "true");
         listBox.setAttribute("aria-label", T("Danh sách mặt hàng", "Item list"));
         c1.appendChild(listBox);
-        var chosen = el("p");
-        chosen.id = "chosenLine";
-        chosen.style.cssText = "margin:0.5rem 0 0;font-size:0.875rem";
-        c1.appendChild(chosen);
+        var listToggle = el("div");
+        listToggle.id = "itemListToggle";
+        c1.appendChild(listToggle);
         var errItem = el("p", "err-text", formState.errors.item || "");
         errItem.id = "errItem";
         errItem.hidden = !formState.errors.item;
         c1.appendChild(errItem);
         form.appendChild(c1);
 
-        /* 2 · Chi tiết từng món đã chọn: tình trạng + số lượng riêng */
-        var c2 = el("div", "card");
-        c2.appendChild(el("span", "field-label", T("2 · Chi tiết món đã chọn", "2 · Selected items")));
-        var rowsBox = el("div");
-        rowsBox.id = "selRowsBox";
-        c2.appendChild(rowsBox);
-        form.appendChild(c2);
-
-        /* 3 · Ghi chú dùng chung cho cả lượt */
+        /* 2 · Ghi chú dùng chung cho cả lượt */
         var c3 = el("div", "card");
-        var ln = el("label", "field-label", T("3 · Ghi chú (không bắt buộc)", "3 · Note (optional)"));
+        var ln = el("label", "field-label", T("2 · Ghi chú (không bắt buộc)", "2 · Note (optional)"));
         ln.setAttribute("for", "noteInput");
         c3.appendChild(ln);
         var note = document.createElement("input");
@@ -2003,7 +2018,7 @@
 
         /* 4 · Person */
         var c4 = el("div", "card");
-        c4.appendChild(el("span", "field-label", T("4 · Người báo", "4 · Reporter")));
+        c4.appendChild(el("span", "field-label", T("3 · Người báo", "3 · Reporter")));
         var pw = el("div");
         pw.style.marginTop = "0.5rem";
         var pickerRow = buildPersonPicker(pw);
@@ -2018,16 +2033,23 @@
           form.appendChild(se);
         }
 
+        /* Thanh gửi dính ở cuối form: dòng đếm "Đã chọn X món" và
+           nút gửi nằm chung một thanh sticky, luôn với tới được dù
+           đã tick nhiều món. */
+        var submitBar = el("div", "report-submit-bar");
+        var chosen = el("p");
+        chosen.id = "chosenLine";
+        submitBar.appendChild(chosen);
         var submit = el("button", "primary-btn", submitLabelText());
         submit.type = "submit";
         submit.id = "reportSubmitBtn";
         submit.disabled = formState.sending;
-        form.appendChild(submit);
+        submitBar.appendChild(submit);
+        form.appendChild(submitBar);
 
         form.addEventListener("submit", submitReport);
         wrap.appendChild(form);
         renderItemList();
-        renderSelectedRows();
       }
 
       function submitLabelText() {
@@ -2044,6 +2066,11 @@
         if (b) { b.textContent = submitLabelText(); b.disabled = formState.sending; }
       }
 
+      /* Danh sách món theo bộ lọc hiện tại: mặc định chỉ hiện
+         LIST_LIMIT món đầu cho gọn, nút "Xem thêm" mở toàn bộ danh
+         sách đã lọc, "Rút gọn" thu lại. Món đã chọn nằm ngoài phần
+         đang hiện (hoặc ở danh mục khác) vẫn giữ nguyên trạng thái
+         chọn trong formState.selected. */
       function renderItemList() {
         var box = $("#itemListBox");
         if (!box) return;
@@ -2052,92 +2079,69 @@
         if (items.length === 0) {
           box.appendChild(el("p", "item-none", T("Không tìm thấy món nào khớp.", "No matching items found.")));
         } else {
-          items.forEach(function (it) {
-            var on = !!selectedEntry(it.name);
-            var b = el("button", "item-opt" + (on ? " selected" : ""));
-            b.type = "button";
-            b.setAttribute("role", "option");
-            b.setAttribute("data-item-name", it.name);
-            b.setAttribute("aria-selected", on ? "true" : "false");
-            var check = el("span", "opt-check", "✓");
-            check.setAttribute("aria-hidden", "true");
-            b.appendChild(check);
-            b.appendChild(el("span", "opt-name", it.name));
-            b.appendChild(el("span", "opt-cat", it.cat));
-            b.addEventListener("click", function () {
-              toggleSelect(it.name);
-              syncPickerSelection();
-              renderSelectedRows();
-              renderSelectedCount();
-              updateSubmitLabel();
-              var e = $("#errItem");
-              if (e && formState.selected.length > 0) e.hidden = true;
-            });
-            box.appendChild(b);
-          });
+          var visible = formState.listExpanded ? items : items.slice(0, LIST_LIMIT);
+          visible.forEach(function (it) { box.appendChild(buildItemRow(it)); });
         }
+        renderListToggle(items.length);
         renderSelectedCount();
       }
-      /* Đồng bộ dấu tick trong danh sách catalog theo formState.selected
-         mà không dựng lại cả danh sách (giữ vị trí cuộn + ô tìm kiếm). */
-      function syncPickerSelection() {
-        var box = $("#itemListBox");
-        if (!box) return;
-        box.querySelectorAll(".item-opt").forEach(function (x) {
-          var on = !!selectedEntry(x.getAttribute("data-item-name"));
-          x.classList.toggle("selected", on);
-          x.setAttribute("aria-selected", on ? "true" : "false");
+      function renderListToggle(total) {
+        var t = $("#itemListToggle");
+        if (!t) return;
+        t.innerHTML = "";
+        if (total <= LIST_LIMIT) return;
+        var b = el("button", "list-toggle-btn");
+        b.type = "button";
+        b.setAttribute("aria-expanded", formState.listExpanded ? "true" : "false");
+        b.textContent = formState.listExpanded
+          ? T("Rút gọn", "Show less")
+          : T("Xem thêm (" + (total - LIST_LIMIT) + " món nữa)", "Show more (" + (total - LIST_LIMIT) + " more items)");
+        b.addEventListener("click", function () {
+          formState.listExpanded = !formState.listExpanded;
+          renderItemList();
         });
+        t.appendChild(b);
       }
-      function renderSelectedCount() {
-        var c = $("#chosenLine");
-        if (!c) return;
-        c.innerHTML = "";
-        var n = formState.selected.length;
-        if (lang === "en") {
-          var stEn = el("strong", "tnum", String(n));
-          c.appendChild(stEn);
-          c.appendChild(document.createTextNode(n === 1 ? " item selected" : " items selected"));
-        } else {
-          c.appendChild(document.createTextNode("Đã chọn "));
-          var stVi = el("strong", "tnum", String(n));
-          c.appendChild(stVi);
-          c.appendChild(document.createTextNode(" món"));
-        }
-      }
-
-      /* Thẻ 2: mỗi món đã chọn một hàng — tên món, nút tình trạng
-         riêng (Hết hàng / Sắp hết), ô số lượng riêng, nút bỏ chọn. */
-      function renderSelectedRows() {
-        var box = $("#selRowsBox");
-        if (!box) return;
-        box.innerHTML = "";
-        if (formState.selected.length === 0) {
-          box.appendChild(el("p", "sel-empty",
-            T("Chưa chọn món nào — chạm vào các món trong danh sách ở trên để tick chọn, chọn được nhiều món cùng lúc.",
-              "No items selected yet — tap items in the list above to tick them; you can pick several at once.")));
-          return;
-        }
-        formState.selected.forEach(function (entry) { box.appendChild(buildSelRow(entry)); });
-      }
-      function buildSelRow(entry) {
-        var row = el("div", "sel-row");
-        var head = el("div", "sel-row-head");
-        head.appendChild(el("span", "sel-row-name", entry.name));
-        var rm = el("button", "sel-remove", "×");
-        rm.type = "button";
-        rm.setAttribute("aria-label", T("Bỏ chọn " + entry.name, "Remove " + entry.name));
-        rm.addEventListener("click", function () {
-          toggleSelect(entry.name);
-          syncPickerSelection();
-          renderSelectedRows();
+      /* Một hàng catalog: đầu hàng (vòng tick + tên + danh mục) bấm
+         để tick / bỏ tick. Khi được tick, phần chỉnh của chính món
+         đó hiện ngay bên dưới trong cùng hàng; bỏ tick thì thu lại.
+         Tick / bỏ tick cập nhật tại chỗ, không dựng lại danh sách,
+         nên vị trí cuộn và ô tìm kiếm không bị xáo trộn. */
+      function buildItemRow(it) {
+        var entry = selectedEntry(it.name);
+        var row = el("div", "item-opt" + (entry ? " selected" : ""));
+        var head = el("button", "opt-head");
+        head.type = "button";
+        head.setAttribute("role", "option");
+        head.setAttribute("data-item-name", it.name);
+        head.setAttribute("aria-selected", entry ? "true" : "false");
+        var check = el("span", "opt-check", "✓");
+        check.setAttribute("aria-hidden", "true");
+        head.appendChild(check);
+        head.appendChild(el("span", "opt-name", it.name));
+        head.appendChild(el("span", "opt-cat", it.cat));
+        head.addEventListener("click", function () {
+          toggleSelect(it.name);
+          var now = selectedEntry(it.name);
+          row.classList.toggle("selected", !!now);
+          head.setAttribute("aria-selected", now ? "true" : "false");
+          var det = row.querySelector(".opt-detail");
+          if (now && !det) row.appendChild(buildOptDetail(now));
+          if (!now && det) det.remove();
           renderSelectedCount();
           updateSubmitLabel();
+          var e = $("#errItem");
+          if (e && formState.selected.length > 0) e.hidden = true;
         });
-        head.appendChild(rm);
         row.appendChild(head);
-
-        var sg = el("div", "status-grid sel-status-grid");
+        if (entry) row.appendChild(buildOptDetail(entry));
+        return row;
+      }
+      /* Phần chỉnh trong hàng của món đã tick: nút tình trạng riêng
+         (Hết hàng / Sắp hết) + ô số lượng còn lại riêng của món đó. */
+      function buildOptDetail(entry) {
+        var det = el("div", "opt-detail");
+        var sg = el("div", "status-grid");
         sg.setAttribute("role", "radiogroup");
         sg.setAttribute("aria-label", T("Tình trạng của ", "Status of ") + entry.name);
         ["Hết hàng", "Sắp hết"].forEach(function (s) {
@@ -2156,10 +2160,10 @@
           });
           sg.appendChild(b);
         });
-        row.appendChild(sg);
+        det.appendChild(sg);
 
-        var ql = el("span", "sel-qty-label", T("Số lượng còn lại", "Quantity left"));
-        row.appendChild(ql);
+        var ql = el("span", "opt-qty-label", T("Số lượng còn lại", "Quantity left"));
+        det.appendChild(ql);
         var q = document.createElement("input");
         q.type = "text"; q.className = "text-input";
         q.style.marginTop = "0.375rem";
@@ -2172,16 +2176,32 @@
             var idx = formState.errors.qtyNames.indexOf(entry.name);
             if (idx !== -1) {
               formState.errors.qtyNames.splice(idx, 1);
-              var et = row.querySelector(".err-text");
+              var et = det.querySelector(".err-text");
               if (et) et.remove();
             }
           }
         });
-        row.appendChild(q);
+        det.appendChild(q);
         if (formState.errors.qtyNames && formState.errors.qtyNames.indexOf(entry.name) !== -1) {
-          row.appendChild(el("p", "err-text", T("Nhập số lượng còn lại cho món này.", "Enter the quantity left for this item.")));
+          det.appendChild(el("p", "err-text", T("Nhập số lượng còn lại cho món này.", "Enter the quantity left for this item.")));
         }
-        return row;
+        return det;
+      }
+      function renderSelectedCount() {
+        var c = $("#chosenLine");
+        if (!c) return;
+        c.innerHTML = "";
+        var n = formState.selected.length;
+        if (lang === "en") {
+          var stEn = el("strong", "tnum", String(n));
+          c.appendChild(stEn);
+          c.appendChild(document.createTextNode(n === 1 ? " item selected" : " items selected"));
+        } else {
+          c.appendChild(document.createTextNode("Đã chọn "));
+          var stVi = el("strong", "tnum", String(n));
+          c.appendChild(stVi);
+          c.appendChild(document.createTextNode(" món"));
+        }
       }
 
       function submitReport(e) {
@@ -2195,7 +2215,13 @@
         if (!state.person) errs.person = T("Chọn người báo.", "Choose who is reporting.");
         formState.errors = errs;
         formState.sendError = "";
-        if (Object.keys(errs).length > 0) { renderReportForm(); return; }
+        if (Object.keys(errs).length > 0) {
+          /* Mở hết danh sách để các món thiếu số lượng (đang báo lỗi
+             ngay trong hàng của chúng) hiện ra cho người báo thấy. */
+          if (errs.qtyNames) formState.listExpanded = true;
+          renderReportForm();
+          return;
+        }
 
         /* Chụp lại giá trị tại thời điểm bấm gửi, để sửa form trong
            lúc đang gửi không làm lệch các món chưa gửi. */
