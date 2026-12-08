@@ -25,6 +25,18 @@
         --amber-bg: #f7f0dc;
         --green: #3c7a51;
         --green-bg: #eaf2ec;
+        /* Màu riêng cho từng shop phụ trong mục Đơn web gần đây:
+           Shop 2 cam, Shop 3 hồng, Shop 4 xanh dương, Shop 5 xanh ngọc. */
+        --shop2: #b45309;
+        --shop2-bg: #fdf1de;
+        --shop3: #be2a7e;
+        --shop3-bg: #fbeaf4;
+        --shop4: #2563eb;
+        --shop4-bg: #e8effc;
+        --shop5: #0f766e;
+        --shop5-bg: #e0f1ee;
+        --shop-other: #6b6560;
+        --shop-other-bg: #ececea;
         --font-body: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
         --font-display: "Manrope", "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
         --dur-fast: 180ms;
@@ -50,6 +62,16 @@
           --amber-bg: #2f2817;
           --green: #6cb386;
           --green-bg: #1e2c22;
+          --shop2: #e8a04c;
+          --shop2-bg: #2e2413;
+          --shop3: #e87ab5;
+          --shop3-bg: #2e1a26;
+          --shop4: #7aa5f0;
+          --shop4-bg: #1b2740;
+          --shop5: #4cc2b4;
+          --shop5-bg: #142e2b;
+          --shop-other: #a8a49c;
+          --shop-other-bg: #2a2a28;
           --shadow-card-hover: 0 10px 28px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.3);
         }
       }
@@ -368,6 +390,59 @@
       .order-shop { font-weight: 700; margin: 0; overflow-wrap: anywhere; }
       .order-meta { margin: 0.125rem 0 0; font-size: 0.875rem; color: var(--dim); overflow-wrap: anywhere; }
       .order-items { margin: 0.375rem 0 0; font-size: 0.875rem; overflow-wrap: anywhere; }
+      /* ---------- Đơn web gần đây: chia theo từng shop, mỗi shop một màu ----------
+         Mỗi shop phụ là một khối riêng: dải tiêu đề nhuộm màu của shop đó,
+         các món trong đơn liệt kê dạng gạch đầu dòng (chấm tròn đúng màu shop),
+         kèm nhãn Hết hàng / Sắp hết. Cuối mỗi khối có nút Xem thêm / Rút gọn
+         riêng của shop đó: rút gọn chỉ hiện 2 đơn mới nhất, mỗi đơn 4 món đầu. */
+      .shop-orders-stack { display: flex; flex-direction: column; gap: 0.75rem; }
+      .shop-order-group {
+        --shop-accent: var(--shop-other); --shop-bg: var(--shop-other-bg);
+        border: 1px solid var(--border); border-radius: 0.75rem;
+        background: var(--surface); overflow: hidden;
+      }
+      .shop-order-group[data-shop="Shop 2"] { --shop-accent: var(--shop2); --shop-bg: var(--shop2-bg); }
+      .shop-order-group[data-shop="Shop 3"] { --shop-accent: var(--shop3); --shop-bg: var(--shop3-bg); }
+      .shop-order-group[data-shop="Shop 4"] { --shop-accent: var(--shop4); --shop-bg: var(--shop4-bg); }
+      .shop-order-group[data-shop="Shop 5"] { --shop-accent: var(--shop5); --shop-bg: var(--shop5-bg); }
+      .shop-order-head {
+        display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;
+        padding: 0.625rem 1rem; background: var(--shop-bg);
+        border-bottom: 1px solid var(--border);
+      }
+      .shop-order-dot { width: 0.75rem; height: 0.75rem; border-radius: 9999px; background: var(--shop-accent); flex-shrink: 0; }
+      .shop-order-title {
+        font-family: var(--font-display); font-size: 1rem; font-weight: 800;
+        letter-spacing: -0.01em; color: var(--shop-accent); margin: 0; overflow-wrap: anywhere;
+      }
+      .shop-order-count {
+        margin-left: auto; border-radius: 9999px; background: var(--surface);
+        border: 1px solid var(--shop-accent); color: var(--shop-accent);
+        padding: 0.1875rem 0.625rem; font-size: 0.75rem; font-weight: 700; white-space: nowrap;
+      }
+      .shop-order-body { padding: 0 1rem; }
+      .shop-order-entry { padding: 0.75rem 0; }
+      .shop-order-entry + .shop-order-entry { border-top: 1px dashed var(--border); }
+      .order-bullets { list-style: none; margin: 0.5rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.4375rem; }
+      .order-bullets li { display: flex; align-items: flex-start; gap: 0.5625rem; font-size: 0.875rem; line-height: 1.45; }
+      .order-bullets li::before {
+        content: ""; width: 0.5rem; height: 0.5rem; border-radius: 9999px;
+        background: var(--shop-accent); flex-shrink: 0; margin-top: 0.4375rem;
+      }
+      .order-bullets li.more-line::before { background: transparent; }
+      .order-bullet-main { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+      .order-bullet-name { font-weight: 600; }
+      .order-bullet-extra { color: var(--dim); font-weight: 500; }
+      .order-bullet-note { display: block; font-size: 0.8125rem; color: var(--dim); overflow-wrap: anywhere; }
+      .badge-sm { padding: 0.125rem 0.5rem; font-size: 0.6875rem; font-weight: 700; vertical-align: 0.125rem; margin-left: 0.375rem; }
+      .order-more-note { font-size: 0.8125rem; color: var(--dim); font-weight: 600; }
+      .shop-order-toggle {
+        width: 100%; border: none; border-top: 1px dashed var(--border);
+        background: var(--shop-bg); color: var(--shop-accent);
+        padding: 0.75rem 1rem; font-size: 0.875rem; font-weight: 800;
+        font-family: var(--font-display); text-align: center; min-height: 2.75rem;
+      }
+      .shop-order-toggle:active { filter: brightness(0.97); }
       .chip-row { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-top: 0.75rem; }
       .chip {
         border: none; border-radius: 9999px; padding: 0.375rem 0.75rem;
@@ -3708,9 +3783,45 @@
         });
       }
 
+      /* Trạng thái Xem thêm / Rút gọn của từng khối shop trong mục
+         Đơn web gần đây: khóa là tên shop ("Shop 2"…), true = đang
+         mở rộng xem hết. Chỉ giữ trong phiên xem trang này, không
+         lưu trữ — lần tải lại trang quay về dạng rút gọn. */
+      var orderShopExpanded = {};
+      /* Chuẩn hoá món của một đơn về [{name, status, quantity, note}]
+         để liệt kê dạng gạch đầu dòng, dù máy chủ trả món dạng chữ,
+         dạng object, hay cả mục món dạng một chuỗi nối dấu phẩy. */
+      function orderItemsOf(o) {
+        var out = [];
+        if (Array.isArray(o.items)) {
+          o.items.forEach(function (it) {
+            if (typeof it === "string") {
+              if (it) out.push({ name: it, status: "", quantity: "", note: "" });
+            } else if (it && typeof it === "object" && it.item) {
+              out.push({
+                name: String(it.item),
+                status: it.status ? String(it.status) : "",
+                quantity: it.quantity ? String(it.quantity) : "",
+                note: it.note ? String(it.note) : ""
+              });
+            }
+          });
+        } else if (typeof o.items === "string" && o.items) {
+          o.items.split(",").forEach(function (s) {
+            var t = s.trim();
+            if (t) out.push({ name: t, status: "", quantity: "", note: "" });
+          });
+        } else if (o.item) {
+          out.push({ name: String(o.item), status: "", quantity: o.quantity ? String(o.quantity) : "", note: "" });
+        }
+        return out;
+      }
+
       /* Đơn web gần đây: chỉ hiện khi máy chủ trả orders kèm
          action=list (backend đã cập nhật). Chưa có thì hiện ghi chú
-         trống trung thực, không bịa đơn mẫu. */
+         trống trung thực, không bịa đơn mẫu. Đơn được chia theo
+         từng shop phụ — mỗi shop một khối màu riêng, món liệt kê
+         dạng gạch đầu dòng, có nút Xem thêm / Rút gọn riêng. */
       function renderOrderRecent() {
         var section = document.getElementById("orderRecentSection");
         if (!section) return;
@@ -3736,69 +3847,157 @@
         }
         var badge = $("#orderBadge");
         if (badge && orderState.selected.length === 0) { badge.hidden = true; }
-        var ul = el("ul", "order-list");
-        orders.slice().reverse().slice(0, 20).forEach(function (o) {
-          var li = el("li");
-          var shopText = o.shop ? orderShopLabel(String(o.shop)) : "—";
-          li.appendChild(el("p", "order-shop", shopText));
-          var metaParts = [];
-          if (o.reporter) metaParts.push(String(o.reporter));
-          if (o.time) metaParts.push(fmtServerTime(String(o.time)));
-          if (metaParts.length) li.appendChild(el("p", "order-meta", metaParts.join(" · ")));
-          var itemsText = "";
-          if (Array.isArray(o.items)) {
-            itemsText = o.items.map(function (it) {
-              if (typeof it === "string") return it;
-              if (it && typeof it === "object") return (it.item || "") + (it.status ? " [" + statusLabel(String(it.status)) + "]" : "") + (it.quantity ? " × " + it.quantity : "") + (it.note ? " (" + it.note + ")" : "");
-              return "";
-            }).filter(function (x) { return x; }).join(", ");
-          } else if (typeof o.items === "string") { itemsText = o.items; }
-          else if (o.item) { itemsText = String(o.item) + (o.quantity ? " × " + o.quantity : ""); }
-          if (itemsText) li.appendChild(el("p", "order-items", itemsText));
-          if (o.note) li.appendChild(el("p", "order-meta", String(o.note)));
-
-          /* Sửa / Xoá đơn: sửa thì nạp đơn vào form đặt hàng ở trên
-             (gửi lại bằng action updateOrder), xoá thì xác nhận
-             ngay trong dòng rồi gửi action deleteOrder. */
-          var key = orderKeyOf(o);
-          var acts = el("div", "order-actions");
-          var editBtn = el("button", "order-act-btn", T("Sửa đơn", "Edit order"));
-          editBtn.type = "button";
-          editBtn.addEventListener("click", function () { startEditOrder(o); });
-          acts.appendChild(editBtn);
-          var delBtn = el("button", "order-act-btn danger", T("Xoá đơn", "Delete order"));
-          delBtn.type = "button";
-          delBtn.addEventListener("click", function () {
-            orderDeleteKey = key;
-            orderActionError = "";
-            renderOrderRecent();
-          });
-          acts.appendChild(delBtn);
-          li.appendChild(acts);
-          if (orderDeleteKey === key) {
-            var dBox = el("div", "confirm-box danger");
-            dBox.appendChild(el("p", "confirm-title", T("Xoá đơn này của " + shopText + "?", "Delete this order from " + shopText + "?")));
-            dBox.appendChild(el("p", "confirm-sub", T("Đơn sẽ bị xoá khỏi hệ thống — Shop 1 sẽ không còn thấy đơn này khi đối chiếu nhu cầu.", "The order will be removed from the system — Shop 1 will no longer see it when checking demand.")));
-            if (orderActionError) dBox.appendChild(el("p", "err-text", orderActionError));
-            var dActions = el("div", "confirm-actions");
-            var dCancel = el("button", "confirm-cancel", T("Huỷ", "Cancel"));
-            dCancel.type = "button";
-            dCancel.disabled = orderDeleteBusy;
-            dCancel.addEventListener("click", function () {
-              orderDeleteKey = null; orderActionError = ""; renderOrderRecent();
-            });
-            var dOk = el("button", "confirm-ok danger", orderDeleteBusy ? T("Đang xoá…", "Deleting…") : T("Xoá đơn", "Delete order"));
-            dOk.type = "button";
-            dOk.disabled = orderDeleteBusy;
-            dOk.addEventListener("click", function () { deleteOrder(o); });
-            dActions.appendChild(dCancel);
-            dActions.appendChild(dOk);
-            dBox.appendChild(dActions);
-            li.appendChild(dBox);
+        /* Gom đơn theo shop (mới nhất trước, tối đa 20 đơn như
+           trước), xếp khối theo thứ tự Shop 2 → 3 → 4 → 5. */
+        var recent = orders.slice().reverse().slice(0, 20);
+        var groups = [];
+        var groupByShop = {};
+        recent.forEach(function (o) {
+          var shopKey = o.shop ? String(o.shop) : "—";
+          if (!groupByShop[shopKey]) {
+            groupByShop[shopKey] = { shop: shopKey, orders: [] };
+            groups.push(groupByShop[shopKey]);
           }
-          ul.appendChild(li);
+          groupByShop[shopKey].orders.push(o);
         });
-        section.appendChild(ul);
+        var shopRank = { "Shop 2": 0, "Shop 3": 1, "Shop 4": 2, "Shop 5": 3 };
+        groups.sort(function (a, b) {
+          var ra = Object.prototype.hasOwnProperty.call(shopRank, a.shop) ? shopRank[a.shop] : 99;
+          var rb = Object.prototype.hasOwnProperty.call(shopRank, b.shop) ? shopRank[b.shop] : 99;
+          return ra - rb;
+        });
+        var stack = el("div", "shop-orders-stack");
+        groups.forEach(function (g) {
+          var shopText = orderShopLabel(g.shop);
+          var expanded = !!orderShopExpanded[g.shop];
+          var totalItems = 0;
+          g.orders.forEach(function (o) { totalItems += orderItemsOf(o).length; });
+          /* Nội dung có vượt mức rút gọn không: hơn 2 đơn, hoặc một
+             trong 2 đơn đầu có hơn 4 món. Không vượt thì khỏi hiện
+             nút chuyển — khối đã đang hiện đầy đủ rồi. */
+          var overPreview = g.orders.length > 2 || g.orders.slice(0, 2).some(function (o) {
+            return orderItemsOf(o).length > 4;
+          });
+          var group = el("div", "shop-order-group");
+          group.setAttribute("data-shop", g.shop);
+          var gHead = el("div", "shop-order-head");
+          var dot = el("span", "shop-order-dot");
+          dot.setAttribute("aria-hidden", "true");
+          gHead.appendChild(dot);
+          gHead.appendChild(el("p", "shop-order-title", shopText));
+          gHead.appendChild(el("span", "shop-order-count tnum",
+            String(g.orders.length) + T(" đơn · ", " orders · ") + String(totalItems) + T(" món", " items")));
+          group.appendChild(gHead);
+          var body = el("div", "shop-order-body");
+          var visibleOrders = expanded ? g.orders : g.orders.slice(0, 2);
+          var hiddenItems = 0;
+          visibleOrders.forEach(function (o) {
+            var entry = el("div", "shop-order-entry");
+            var metaParts = [];
+            if (o.reporter) metaParts.push(String(o.reporter));
+            if (o.time) metaParts.push(fmtServerTime(String(o.time)));
+            if (metaParts.length) entry.appendChild(el("p", "order-meta", metaParts.join(" · ")));
+            /* Món của đơn: mỗi món một gạch đầu dòng — chấm tròn
+               màu của shop, tên món, nhãn tình trạng, số lượng và
+               ghi chú riêng của món. */
+            var items = orderItemsOf(o);
+            var visibleItems = expanded ? items : items.slice(0, 4);
+            if (items.length > 0) {
+              var bullets = el("ul", "order-bullets");
+              visibleItems.forEach(function (it) {
+                var li = el("li");
+                var main = el("span", "order-bullet-main");
+                main.appendChild(el("span", "order-bullet-name", it.name));
+                if (it.status) {
+                  main.appendChild(el("span",
+                    "badge badge-sm " + (it.status === "Sắp hết" ? "badge-low" : "badge-out"),
+                    statusLabel(it.status)));
+                }
+                if (it.quantity) main.appendChild(el("span", "order-bullet-extra", " × " + it.quantity));
+                if (it.note) main.appendChild(el("span", "order-bullet-note", it.note));
+                li.appendChild(main);
+                bullets.appendChild(li);
+              });
+              var cut = items.length - visibleItems.length;
+              if (cut > 0) {
+                hiddenItems += cut;
+                var moreLi = el("li", "more-line");
+                moreLi.appendChild(el("span", "order-more-note",
+                  T("… và " + cut + " món nữa trong đơn này", "… and " + cut + " more items in this order")));
+                bullets.appendChild(moreLi);
+              }
+              entry.appendChild(bullets);
+            }
+            if (o.note) entry.appendChild(el("p", "order-meta", String(o.note)));
+
+            /* Sửa / Xoá đơn: sửa thì nạp đơn vào form đặt hàng ở trên
+               (gửi lại bằng action updateOrder), xoá thì xác nhận
+               ngay trong dòng rồi gửi action deleteOrder. */
+            var key = orderKeyOf(o);
+            var acts = el("div", "order-actions");
+            var editBtn = el("button", "order-act-btn", T("Sửa đơn", "Edit order"));
+            editBtn.type = "button";
+            editBtn.addEventListener("click", function () { startEditOrder(o); });
+            acts.appendChild(editBtn);
+            var delBtn = el("button", "order-act-btn danger", T("Xoá đơn", "Delete order"));
+            delBtn.type = "button";
+            delBtn.addEventListener("click", function () {
+              orderDeleteKey = key;
+              orderActionError = "";
+              renderOrderRecent();
+            });
+            acts.appendChild(delBtn);
+            entry.appendChild(acts);
+            if (orderDeleteKey === key) {
+              var dBox = el("div", "confirm-box danger");
+              dBox.appendChild(el("p", "confirm-title", T("Xoá đơn này của " + shopText + "?", "Delete this order from " + shopText + "?")));
+              dBox.appendChild(el("p", "confirm-sub", T("Đơn sẽ bị xoá khỏi hệ thống — Shop 1 sẽ không còn thấy đơn này khi đối chiếu nhu cầu.", "The order will be removed from the system — Shop 1 will no longer see it when checking demand.")));
+              if (orderActionError) dBox.appendChild(el("p", "err-text", orderActionError));
+              var dActions = el("div", "confirm-actions");
+              var dCancel = el("button", "confirm-cancel", T("Huỷ", "Cancel"));
+              dCancel.type = "button";
+              dCancel.disabled = orderDeleteBusy;
+              dCancel.addEventListener("click", function () {
+                orderDeleteKey = null; orderActionError = ""; renderOrderRecent();
+              });
+              var dOk = el("button", "confirm-ok danger", orderDeleteBusy ? T("Đang xoá…", "Deleting…") : T("Xoá đơn", "Delete order"));
+              dOk.type = "button";
+              dOk.disabled = orderDeleteBusy;
+              dOk.addEventListener("click", function () { deleteOrder(o); });
+              dActions.appendChild(dCancel);
+              dActions.appendChild(dOk);
+              dBox.appendChild(dActions);
+              entry.appendChild(dBox);
+            }
+            body.appendChild(entry);
+          });
+          var hiddenOrders = g.orders.length - visibleOrders.length;
+          if (hiddenOrders > 0) {
+            g.orders.slice(visibleOrders.length).forEach(function (o) {
+              hiddenItems += orderItemsOf(o).length;
+            });
+          }
+          group.appendChild(body);
+          /* Nút Xem thêm / Rút gọn riêng của shop này, ở cuối khối.
+             Bấm xong giữ nguyên vị trí cuộn đang xem, không nhảy trang. */
+          if (overPreview) {
+            var toggle = el("button", "shop-order-toggle", expanded
+              ? T("Rút gọn — " + shopText + " ▴", "Show less — " + shopText + " ▴")
+              : T("Xem thêm — " + shopText + " (còn " + hiddenItems + " món" + (hiddenOrders > 0 ? " trong " + hiddenOrders + " đơn nữa" : "") + ") ▾",
+                  "Show more — " + shopText + " (" + hiddenItems + " more items" + (hiddenOrders > 0 ? " in " + hiddenOrders + " more orders" : "") + ") ▾"));
+            toggle.type = "button";
+            toggle.setAttribute("aria-expanded", expanded ? "true" : "false");
+            toggle.addEventListener("click", function () {
+              var y = window.scrollY;
+              orderShopExpanded[g.shop] = !expanded;
+              renderOrderRecent();
+              window.scrollTo(0, y);
+            });
+            group.appendChild(toggle);
+          }
+          stack.appendChild(group);
+        });
+        section.appendChild(stack);
       }
 
       /* Nạp một đơn đã gửi vào form đặt hàng để sửa: shop, người
