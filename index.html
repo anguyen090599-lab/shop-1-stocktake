@@ -728,15 +728,14 @@
       .row-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; }
       .row-name { min-width: 0; font-size: 0.875rem; font-weight: 500; margin: 0; overflow-wrap: anywhere; }
       .row-name .row-sub { color: var(--dim); font-weight: 400; }
-      .row-inputs { margin-top: 0.5rem; display: grid; grid-template-columns: 1fr 1fr auto; align-items: end; gap: 0.5rem; }
-      .row-inputs label { display: block; }
+      .row-inputs { margin-top: 0.5rem; display: grid; grid-template-columns: 1fr; align-items: end; gap: 0.5rem; }
+      .row-inputs label { display: block; max-width: 15rem; }
       .row-inputs .in-label { font-size: 0.75rem; color: var(--dim); }
       .row-inputs input {
         margin-top: 0.25rem; width: 100%; border-radius: 0.5rem; border: 1px solid var(--border);
         background: var(--bg); color: var(--text); padding: 0.5rem 0.625rem; font-size: 1rem;
       }
-      .row-cost { padding-bottom: 0.5rem; font-size: 0.875rem; font-weight: 600; color: var(--dim); white-space: nowrap; }
-      .row-cost.has { color: var(--accent); }
+      .draft-note { margin-top: 0.5rem; font-size: 0.75rem; color: var(--dim); }
       .groups-stack { margin-top: 0.5rem; display: flex; flex-direction: column; gap: 1rem; }
       .shown-line { margin-top: 0.5rem; font-size: 0.75rem; color: var(--dim); }
       .grand-total { display: flex; align-items: baseline; justify-content: space-between; }
@@ -1074,11 +1073,11 @@
           </button>
           <button type="button" role="tab" class="tab-btn" data-tab="sydney" aria-selected="false">
             <span class="t-label">Sydney</span>
-            <span class="t-sub" data-i18n-stocktake-sub>Stocktake &amp; order</span>
+            <span class="t-sub" data-i18n-stocktake-sub>Chỉ đếm tồn hiện có</span>
           </button>
           <button type="button" role="tab" class="tab-btn" data-tab="packaging" aria-selected="false">
             <span class="t-label">Packaging</span>
-            <span class="t-sub" data-i18n-stocktake-sub>Stocktake &amp; order</span>
+            <span class="t-sub" data-i18n-stocktake-sub>Chỉ đếm tồn hiện có</span>
           </button>
           <button type="button" role="tab" class="tab-btn" data-tab="order" aria-selected="false">
             <span class="t-label" id="tabOrderLabel">Đặt hàng</span>
@@ -1208,8 +1207,19 @@
          invoices: [{delivery, reporter, time, url}] — toàn bộ
                     invoice đã lưu trong kho dữ liệu trên máy chủ;
                     máy chủ cũ không trả trường này thì để mảng rỗng
-                    và report chỉ đối chiếu invoice của phiên này. */
-      var serverData = { loaded: false, error: false, shortages: [], messages: [], demand: null, demandUpdated: "", orders: [], transfers: [], invoices: [] };
+                    và report chỉ đối chiếu invoice của phiên này.
+         stocktakeDrafts: { sydney/packaging: {values, time,
+                    reporter} } — số stocktake đang nhập dở đã lưu
+                    trên máy chủ (action saveStocktakeDraft) để tải
+                    lại trang không mất; máy chủ chưa hỗ trợ thì để
+                    null và trang giữ số trong phiên như trước.
+         stocktakes: [{list, time, reporter, values}] — các bản
+                    stocktake đã gửi được lưu lại (action
+                    saveStocktakeSnapshot) làm mốc đối chiếu "lần
+                    đếm trước" cho report; máy chủ chưa trả thì để
+                    mảng rỗng và report dùng mốc dự phòng từ danh
+                    sách báo thiếu. */
+      var serverData = { loaded: false, error: false, shortages: [], messages: [], demand: null, demandUpdated: "", orders: [], transfers: [], invoices: [], stocktakeDrafts: null, stocktakes: [] };
 
       /* Mọi request đều có hạn giờ: nếu máy chủ Google treo hoặc mạng
          chập chờn, request tự hủy sau hạn giờ thay vì treo vô hạn,
@@ -1295,6 +1305,11 @@
           serverData.orders = Array.isArray(data.orders) ? data.orders : [];
           serverData.transfers = Array.isArray(data.transfers) ? data.transfers : [];
           serverData.invoices = Array.isArray(data.invoices) ? data.invoices : [];
+          serverData.stocktakeDrafts = (data.stocktakeDrafts && typeof data.stocktakeDrafts === "object" && !Array.isArray(data.stocktakeDrafts)) ? data.stocktakeDrafts : null;
+          serverData.stocktakes = Array.isArray(data.stocktakes) ? data.stocktakes : [];
+          /* Nạp nháp là tính năng phụ: lỗi ở đây không được phép
+             làm hỏng vòng tải dữ liệu chính bên dưới. */
+          try { hydrateDrafts(); } catch (e) { /* bỏ qua nháp lần này */ }
           var sig = liveDataSig();
           var changed = sig !== lastRenderSig;
           lastRenderSig = sig;
@@ -1498,7 +1513,7 @@
         set("topMsgText", T("Nhắn tin cho trợ lí", "Message the assistant"));
         var qbar = document.getElementById("quickBar");
         if (qbar) qbar.setAttribute("aria-label", T("Truy cập nhanh", "Quick access"));
-        set("exportReportHint", T("Chọn 1 trong 3 report cho sếp: hàng đang thiếu, order Sydney, order Packaging — đều đối chiếu với đơn của shop phụ (web + email), invoice và tốc độ sử dụng hàng.", "Pick 1 of 3 reports for the boss: low stock, Sydney order, Packaging order — each cross-checked against sub-shop orders (web + email), invoices and usage speed."));
+        set("exportReportHint", T("Chọn 1 trong 3 report cho sếp: hàng đang thiếu, order Sydney, order Packaging. Report Sydney & Packaging chỉ báo tồn hiện có (sếp quyết số đặt), đối chiếu với lần đếm trước, đơn của shop phụ (web + email), invoice và tốc độ sử dụng hàng.", "Pick 1 of 3 reports for the boss: low stock, Sydney order, Packaging order. The Sydney & Packaging reports cover on-hand stock only (the boss decides quantities), cross-checked against the previous count, sub-shop orders (web + email), invoices and usage speed."));
         set("reportDialogTitle", T("Xem trước report", "Report preview"));
         set("reportTypesLabel", T("Chọn loại report cho sếp", "Choose a report type for the boss"));
         set("rtypeShortage", T("Hàng đang thiếu", "Low stock"));
@@ -1511,7 +1526,7 @@
         var rcx = document.getElementById("reportCloseX");
         if (rcx) rcx.setAttribute("aria-label", T("Đóng", "Close"));
         document.querySelectorAll("[data-i18n-stocktake-sub]").forEach(function (n) {
-          n.textContent = T("Stocktake & order", "Stocktake & order");
+          n.textContent = T("Chỉ đếm tồn hiện có", "On-hand count only");
         });
         var nav = document.getElementById("tabsNav");
         if (nav) nav.setAttribute("aria-label", T("Các danh mục của Shop 1", "Shop 1 sections"));
@@ -2191,7 +2206,12 @@
           delivery: inv.delivery ? String(inv.delivery) : "",
           reporter: inv.reporter ? String(inv.reporter) : "",
           url: inv.url ? String(inv.url) : (inv.link ? String(inv.link) : ""),
-          timeText: timeText
+          timeText: timeText,
+          /* date: mốc thời gian dạng Date để report đối chiếu
+             "đợt giao nào nằm giữa hai lần đếm"; invoice của phiên
+             này (labState) không có date đầy đủ nên gắn session. */
+          date: inv.time ? parseServerDate(inv.time) : null,
+          session: false
         };
       }
       /* Toàn bộ invoice đã lưu: danh sách máy chủ trả về (kho dữ
@@ -2210,7 +2230,9 @@
         }
         (serverData.invoices || []).forEach(function (inv) { push(normalizeServerInvoice(inv)); });
         if (typeof labState !== "undefined" && labState && Array.isArray(labState.invoiceArchive)) {
-          labState.invoiceArchive.forEach(push);
+          labState.invoiceArchive.forEach(function (a) {
+            push({ delivery: a.delivery, reporter: a.reporter, url: a.url, timeText: a.timeText, date: null, session: true });
+          });
         }
         return out;
       }
@@ -2277,18 +2299,18 @@
           lines.push(T("Đơn web của shop phụ: " + webCount + "/" + data.total + " món đang thiếu cũng đang có đơn web chờ Shop 1 giao.",
                        "Sub-shop web orders: " + webCount + " of " + data.total + " low items also have web orders waiting for Shop 1 to supply."));
         } else if (data.rows.length > 0) {
-          lines.push(T("Nhu cầu shop phụ: " + data.wantedCount + "/" + data.rows.length + " món trong đơn cũng đang được các shop phụ chờ (đơn web + đơn email).",
-                       "Sub-shop demand: " + data.wantedCount + " of " + data.rows.length + " ordered items are also being waited on by sub-shops (web + email orders)."));
+          lines.push(T("Nhu cầu shop phụ: " + data.wantedCount + "/" + data.rows.length + " món đã đếm cũng đang được các shop phụ chờ (đơn web + đơn email).",
+                       "Sub-shop demand: " + data.wantedCount + " of " + data.rows.length + " counted items are also being waited on by sub-shops (web + email orders)."));
           var shortCount = 0;
           data.rows.forEach(function (x) { if (x.xref.shortage) shortCount++; });
           lines.push(shortCount > 0
-            ? T("Trong đơn có " + shortCount + " món cũng đang nằm trong danh sách báo thiếu hiện tại của Shop 1.",
-                shortCount + " item(s) in this order also appear on Shop 1's current shortage board.")
-            : T("Không món nào trong đơn trùng với danh sách báo thiếu hiện tại của Shop 1.",
-                "No item in this order overlaps with Shop 1's current shortage board."));
+            ? T("Trong bảng có " + shortCount + " món cũng đang nằm trong danh sách báo thiếu hiện tại của Shop 1.",
+                shortCount + " item(s) in this count also appear on Shop 1's current shortage board.")
+            : T("Không món nào trong bảng trùng với danh sách báo thiếu hiện tại của Shop 1.",
+                "No item in this count overlaps with Shop 1's current shortage board."));
         } else {
-          lines.push(T("Chưa có món nào nhập số đặt trong đơn này nên chưa đối chiếu được nhu cầu shop phụ.",
-                       "No item has an order quantity in this report yet, so sub-shop demand can't be cross-checked."));
+          lines.push(T("Chưa đếm món nào trong bảng này nên chưa đối chiếu được nhu cầu shop phụ.",
+                       "Nothing has been counted in this table yet, so sub-shop demand can't be cross-checked."));
         }
         var inv = allInvoices();
         if (inv.length) {
@@ -2462,53 +2484,248 @@
         xrefSummaryLines("shortage", d, xi).forEach(function (ln) { lines.push("- " + ln); });
         return lines.join("\n");
       }
-      /* ===== Report order Sydney / Packaging cho sếp =====
-         Lấy đúng số đang nhập trong bảng stocktake của tab đó (chung
-         nguồn với ảnh report của tab): món có số đặt > 0 vào bảng
-         chính kèm đơn giá + thành tiền + tổng tiền; món tồn = 0 mà
-         chưa nhập số đặt tách vào mục riêng để sếp thấy chỗ còn
-         thiếu số. Mỗi món đối chiếu qua tên catalog của nó: trùng
-         danh sách báo thiếu không, shop phụ đang chờ qua đơn web /
-         đơn email không, tốc độ sử dụng và số ngày tồn + số đặt đủ
-         dùng. Chưa nhập số nào thì report ghi rõ trạng thái trống. */
+      /* ===== Report Sydney / Packaging cho sếp =====
+         Chỉ báo TỒN HIỆN CÓ: bảng stocktake của hai tab này không
+         còn ô số lượng đặt (sếp tự quyết số đặt khi order), nên
+         report lấy mọi món ĐÃ ĐẾM (có số Còn lại), món hết hàng
+         xếp trước rồi tới tồn ít dần, kèm đơn giá tham khảo. Mỗi
+         món đối chiếu qua tên catalog của nó: trùng danh sách báo
+         thiếu không, shop phụ đang chờ qua đơn web / đơn email
+         không, tốc độ sử dụng và số ngày tồn đủ dùng. Thêm mục
+         đối chiếu với LẦN ĐẾM TRƯỚC (bản stocktake đã gửi được
+         máy chủ lưu lại trong serverData.stocktakes; chưa có thì
+         dùng mốc dự phòng từ các lượt gửi danh sách thiếu của
+         chính bảng này) và các đợt giao có invoice nằm giữa hai
+         lần đếm để xem tốc độ dùng hàng + kiểm tra lỗ hổng: tồn
+         tăng mà không có đợt giao nào, hoặc hao hụt cao hơn hẳn
+         lượng xuất đã ghi nhận (đơn web + chuyển hàng). Chưa đếm
+         món nào thì report ghi rõ trạng thái trống. */
       function stocktakeReportData(listId) {
         var list = listById(listId);
         var xi = buildXrefIndex();
-        var rows = stocktakeImageRows(listId).map(function (x) {
-          return { r: x.r, c: x.c, xref: xrefForCatalog(x.r.catalog || x.r.name, xi) };
-        });
-        var zeroNoOrder = [];
+        var rows = [];
         rowsOf(listId).forEach(function (r) {
           var c = calcOf(listId, r.key);
-          if (c.stock === 0 && !(c.order != null && c.order > 0)) {
-            zeroNoOrder.push({ r: r, c: c, xref: xrefForCatalog(r.catalog || r.name, xi) });
-          }
+          if (c.counted) rows.push({ r: r, c: c, xref: xrefForCatalog(r.catalog || r.name, xi) });
         });
-        var totalCents = 0, outCount = 0, wantedCount = 0;
+        rows.sort(function (a, b) {
+          var az = a.c.stock === 0 ? 0 : 1, bz = b.c.stock === 0 ? 0 : 1;
+          if (az !== bz) return az - bz;
+          if (a.c.stock !== b.c.stock) return a.c.stock - b.c.stock;
+          return a.r.name < b.r.name ? -1 : 1;
+        });
+        var outCount = 0, wantedCount = 0;
         rows.forEach(function (x) {
-          totalCents += x.c.costCents;
           if (x.c.stock === 0) outCount++;
           if (x.xref.web || x.xref.demand) wantedCount++;
         });
+        var prev = prevStocktakeFor(listId);
+        var compare = prev ? compareWithPrev(listId, rows, prev, xi) : null;
+        var marks = prevShortageMarks(listId);
+        var stillOut = [];
+        rows.forEach(function (x) {
+          if (x.c.stock !== 0) return;
+          var m = marks[xrefKey(x.r.catalog || x.r.name)];
+          if (m) stillOut.push({ name: x.r.name, sinceText: m.timeText, days: Math.max(1, Math.round((Date.now() - m.date.getTime()) / 86400000)) });
+        });
         return {
-          list: list, rows: rows, zeroNoOrder: zeroNoOrder,
-          totalCents: totalCents, outCount: outCount, wantedCount: wantedCount,
-          counted: totalsOf(listId).counted, xi: xi, generatedAt: reportNowText()
+          list: list, rows: rows, outCount: outCount, wantedCount: wantedCount,
+          counted: totalsOf(listId).counted, xi: xi, generatedAt: reportNowText(),
+          prev: prev, compare: compare, stillOut: stillOut
         };
+      }
+      /* Bản stocktake gần nhất của đúng bảng này mà máy chủ đã
+         lưu (serverData.stocktakes): chấp nhận values lưu theo
+         key của dòng, hoặc theo tên món / tên catalog, mỗi giá
+         trị là số thô hoặc {stock}. Trả {time, timeText, reporter,
+         byKey: {rowKey: số tồn}} hoặc null khi chưa có bản nào. */
+      function prevStocktakeFor(listId) {
+        function snapVal(v) {
+          if (v == null) return null;
+          if (typeof v === "object") return parseNum(v.stock);
+          return parseNum(v);
+        }
+        var best = null;
+        (serverData.stocktakes || []).forEach(function (s) {
+          if (!s || typeof s !== "object") return;
+          var rawList = String(s.list == null ? "" : s.list).toLowerCase();
+          var id = rawList.indexOf("sydney") !== -1 ? "sydney"
+            : (rawList.indexOf("packag") !== -1 ? "packaging" : "");
+          if (id !== listId) return;
+          var vals = (s.values && typeof s.values === "object") ? s.values : null;
+          if (!vals) return;
+          var byKey = {};
+          rowsOf(listId).forEach(function (r) {
+            var v = snapVal(vals[r.key]);
+            if (v == null) {
+              Object.keys(vals).forEach(function (k) {
+                if (v != null) return;
+                if (xrefKey(k) === xrefKey(r.name) || (r.catalog && xrefKey(k) === xrefKey(r.catalog))) v = snapVal(vals[k]);
+              });
+            }
+            if (v != null) byKey[r.key] = v;
+          });
+          if (Object.keys(byKey).length === 0) return;
+          var cand = {
+            time: s.time ? parseServerDate(s.time) : null,
+            timeText: s.time ? (fmtServerTime(s.time) || String(s.time)) : "",
+            reporter: s.reporter ? String(s.reporter) : "",
+            byKey: byKey
+          };
+          if (!best) best = cand;
+          else if (cand.time && (!best.time || cand.time > best.time)) best = cand;
+          else if (!cand.time && !best.time) best = cand;
+        });
+        return best;
+      }
+      /* So sánh tồn hiện tại với lần đếm trước: chênh lệch từng
+         món, tốc độ hao hụt suy ra (khi giữa hai lần đếm không có
+         đợt giao nào), lượng hao hụt kỳ vọng từ tốc độ xuất đã
+         ghi nhận (đơn web + chuyển hàng qua xi.usage), và các
+         cảnh báo lỗ hổng. Đợt giao có invoice ở giữa làm hao hụt
+         thực tế cao hơn chênh lệch tồn nên khi có đợt giao thì
+         không kết luận lỗ hổng, chỉ ghi nhận. */
+      function compareWithPrev(listId, rows, prev, xi) {
+        var now = new Date();
+        var days = prev.time ? (now.getTime() - prev.time.getTime()) / 86400000 : null;
+        if (days != null && days < 0) days = 0;
+        var startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        var deliveries = [];
+        if (prev.time) {
+          allInvoices().forEach(function (a) {
+            if (a.date) { if (a.date > prev.time && a.date <= now) deliveries.push(a); }
+            else if (a.session && prev.time < startToday) deliveries.push(a);
+          });
+        }
+        var changes = [], warnings = [];
+        rows.forEach(function (x) {
+          var pv = prev.byKey[x.r.key];
+          if (pv == null || x.c.stock == null) return;
+          var delta = x.c.stock - pv;
+          var drop = pv - x.c.stock;
+          var u = xi.usage[xrefKey(x.r.catalog || x.r.name)];
+          var perDay = (u && u.perDay != null) ? u.perDay : null;
+          var expected = (perDay != null && days != null && days >= 0.5) ? perDay * days : null;
+          var implied = (days != null && days >= 0.5 && deliveries.length === 0 && drop > 0) ? drop / days : null;
+          var warn = null;
+          if (delta > 0 && deliveries.length === 0) {
+            warn = T("tồn tăng +" + numStr(delta) + " so với lần đếm trước mà không có invoice đợt giao nào ở giữa — kiểm tra lại số đếm hoặc nguồn nhập khác.",
+                     "stock rose +" + numStr(delta) + " since the previous count with no delivery invoice in between — re-check the count or other supply sources.");
+          } else if (expected != null && deliveries.length === 0 && drop > expected + Math.max(1, expected * 0.5)) {
+            warn = T("hao hụt " + numStr(drop) + " trong " + Math.round(days) + " ngày, cao hơn lượng xuất đã ghi nhận (~" + numStr(Math.round(expected * 10) / 10) + ") — chênh ~" + numStr(Math.round((drop - expected) * 10) / 10) + " chưa rõ nguồn.",
+                     "usage of " + numStr(drop) + " over " + Math.round(days) + " days is higher than recorded outflows (~" + numStr(Math.round(expected * 10) / 10) + ") — about " + numStr(Math.round((drop - expected) * 10) / 10) + " unaccounted for.");
+          }
+          if (delta !== 0 || warn || (x.c.stock === 0 && pv === 0)) {
+            changes.push({ x: x, prev: pv, delta: delta, implied: implied, expected: expected, warn: warn });
+          }
+          if (warn) warnings.push({ name: x.r.name, warn: warn });
+        });
+        return { days: days, deliveries: deliveries, changes: changes, warnings: warnings };
+      }
+      /* Mốc dự phòng khi chưa có bản stocktake lưu trên máy chủ:
+         các lượt gửi danh sách thiếu TỪ CHÍNH BẢNG NÀY (ghi chú
+         "Stocktake Shop 1 — <nhãn bảng>") từ 6 giờ trước trở về
+         trước — món nào hồi đó đã "Hết hàng" mà nay vẫn đếm 0
+         thì report ghi rõ đã hết từ bao lâu. */
+      function prevShortageMarks(listId) {
+        var list = listById(listId);
+        var out = {};
+        var cutoff = new Date(Date.now() - 6 * 3600000);
+        (serverData.shortages || []).forEach(function (s) {
+          if (s.status !== "Hết hàng") return;
+          var note = String(s.note == null ? "" : s.note);
+          if (note.indexOf("Stocktake Shop 1") === -1 || note.indexOf(list.label) === -1) return;
+          var d = parseServerDate(s.time);
+          if (!d || d > cutoff) return;
+          var k = xrefKey(s.item);
+          if (!out[k] || d > out[k].date) out[k] = { date: d, timeText: fmtServerTime(s.time) || String(s.time || "") };
+        });
+        return out;
+      }
+      /* Dòng "lần đếm trước" của một món trong bảng chính. */
+      function prevItemLine(x, prev) {
+        if (!prev) return null;
+        var pv = prev.byKey[x.r.key];
+        if (pv == null || x.c.stock == null) return null;
+        var delta = x.c.stock - pv;
+        var t = T("Lần đếm trước", "Previous count") + (prev.timeText ? " (" + prev.timeText + ")" : "")
+          + ": " + numStr(pv) + (x.r.unit ? " " + x.r.unit : "")
+          + " · " + T("nay ", "now ") + numStr(x.c.stock)
+          + (delta !== 0 ? " (" + (delta > 0 ? "+" : "−") + numStr(Math.abs(delta)) + ")" : " (" + T("không đổi", "unchanged") + ")");
+        return { text: t, warn: delta > 0 };
+      }
+      /* Các dòng của mục "Đối chiếu lần đếm trước & tốc độ dùng"
+         — dùng chung cho bản HTML (li) và bản chữ (gạch đầu
+         dòng) của report Sydney / Packaging. */
+      function compareSectionLines(listId, d) {
+        var lines = [];
+        if (!d.prev) {
+          lines.push(T("Chưa có bản ghi lần đếm trước trong dữ liệu để đối chiếu từng món — tốc độ dùng trong report này tính từ đơn web và lượt chuyển của các shop phụ (mục đối chiếu bên dưới).",
+                       "No previous count is on record to compare item by item yet — usage speed in this report comes from sub-shop web orders and transfers (cross-check section below)."));
+        } else {
+          var head = T("Lần đếm trước: ", "Previous count: ") + (d.prev.timeText || "—")
+            + (d.prev.reporter ? " · " + T("người đếm ", "counted by ") + d.prev.reporter : "");
+          if (d.compare && d.compare.days != null) {
+            head += d.compare.days >= 1
+              ? " · " + T("cách nay ", "") + Math.round(d.compare.days) + T(" ngày", " day(s) ago")
+              : " · " + T("cách nay chưa đầy 1 ngày", "less than a day ago");
+          }
+          lines.push(head);
+          if (d.compare) {
+            if (d.compare.deliveries.length) {
+              var dl = d.compare.deliveries.map(function (a) {
+                return invoiceDeliveryLabel(a.delivery || "Khác") + (a.timeText ? " (" + a.timeText + ")" : "");
+              });
+              lines.push(T("Giữa hai lần đếm có " + d.compare.deliveries.length + " đợt giao có invoice: " + dl.join("; ") + ". Lượng nhập từng món không đọc được từ ảnh invoice nên hao hụt thực tế có thể cao hơn chênh lệch tồn kho.",
+                           d.compare.deliveries.length + " invoiced deliver(ies) landed between the two counts: " + dl.join("; ") + ". Per-item delivered quantities can't be read from invoice photos, so real usage may exceed the stock difference."));
+            }
+            if (d.compare.changes.length === 0) {
+              lines.push(T("Các món đã đếm không thay đổi so với lần đếm trước.", "Counted items are unchanged since the previous count."));
+            }
+            d.compare.changes.forEach(function (ch) {
+              var t = ch.x.r.name + ": " + numStr(ch.prev) + " → " + numStr(ch.x.c.stock) + (ch.x.r.unit ? " " + ch.x.r.unit : "")
+                + (ch.delta !== 0 ? " (" + (ch.delta > 0 ? "+" : "−") + numStr(Math.abs(ch.delta)) + ")" : "");
+              if (ch.implied != null) t += " · " + T("hao hụt ~", "usage ~") + numStr(Math.round(ch.implied * 10) / 10) + T("/ngày", "/day");
+              if (ch.x.c.stock === 0 && ch.prev === 0) t += " · " + T("vẫn đang hết hàng", "still out of stock");
+              lines.push(t);
+            });
+            if (d.compare.warnings.length) {
+              d.compare.warnings.forEach(function (w) { lines.push(T("Cần kiểm tra — ", "Please check — ") + w.name + ": " + w.warn); });
+            } else if (d.compare.changes.length) {
+              var anyExpected = false;
+              d.compare.changes.forEach(function (ch) { if (ch.expected != null) anyExpected = true; });
+              lines.push(anyExpected
+                ? T("Không thấy hao hụt bất thường so với lượng xuất đã ghi nhận (đơn web + chuyển hàng).", "No unusual shrinkage versus recorded outflows (web orders + transfers).")
+                : T("Chưa đủ dữ liệu đơn web / chuyển hàng để kết luận lỗ hổng — mới đối chiếu được chênh lệch tồn ở trên.", "Not enough web-order / transfer data to judge gaps yet — only the stock differences above could be compared."));
+            }
+          }
+        }
+        d.stillOut.forEach(function (s) {
+          lines.push(s.name + ": " + T("vẫn hết hàng — đã báo hết từ lần stocktake " + s.sinceText + " (" + s.days + " ngày trước, qua danh sách báo thiếu).",
+                                       "still out of stock — reported out at the " + s.sinceText + " stocktake (" + s.days + " day(s) ago, via the shortage board)."));
+        });
+        return lines;
+      }
+      function compareSectionHTML(listId, d) {
+        var h = '<h4 class="r-section-title">' + escapeHtml(T("Đối chiếu lần đếm trước & tốc độ dùng", "Previous count, usage speed & gap check")) + "</h4>";
+        h += '<ul class="r-check-list">';
+        compareSectionLines(listId, d).forEach(function (ln) { h += "<li>" + escapeHtml(ln) + "</li>"; });
+        h += "</ul>";
+        return h;
       }
       function stocktakeReportTitle(listId) {
         var tabName = listId === "sydney" ? "Sydney" : "Packaging";
         return T("Báo cáo order " + tabName + " — PHO HOME Shop 1", tabName + " order report — PHO HOME Shop 1");
       }
       function stocktakeXrefOpts(x) {
-        return { shortageWarn: true, demand: true, stock: x.c.stock, order: x.c.order };
+        return { shortageWarn: true, demand: true, stock: x.c.stock };
       }
       function buildStocktakeReportHTML(listId) {
         var d = stocktakeReportData(listId);
         var tabName = listId === "sydney" ? "Sydney" : "Packaging";
         var L = {
-          item: T("Mặt hàng", "Item"), stock: T("Còn", "On hand"), order: T("Đặt", "Order"),
-          price: T("Đơn giá", "Unit price"), amount: T("Thành tiền", "Amount")
+          item: T("Mặt hàng", "Item"), stock: T("Còn", "On hand"),
+          price: T("Đơn giá", "Unit price")
         };
         var h = '<div class="boss-report">';
         h += '<div class="r-head"><p class="r-brand">PHO HOME · SHOP 1</p>'
@@ -2518,56 +2735,42 @@
           + escapeHtml(" · " + T("Đã đếm ", "Counted ") + d.counted + "/" + d.list.total + T(" món", " items"))
           + "</p></div>";
         h += '<div class="r-summary">'
-          + '<div class="r-stat"><span class="r-stat-num">' + d.rows.length + '</span><span class="r-stat-label">' + escapeHtml(T("Món trong đơn đặt", "Items in this order")) + "</span></div>"
-          + '<div class="r-stat"><span class="r-stat-num">' + escapeHtml(money(d.totalCents)) + '</span><span class="r-stat-label">' + escapeHtml(T("Tổng tiền đặt", "Order total")) + "</span></div>"
+          + '<div class="r-stat"><span class="r-stat-num">' + d.counted + "/" + d.list.total + '</span><span class="r-stat-label">' + escapeHtml(T("Món đã đếm", "Items counted")) + "</span></div>"
           + '<div class="r-stat' + (d.outCount > 0 ? " r-stat-out" : "") + '"><span class="r-stat-num">' + d.outCount + '</span><span class="r-stat-label">' + escapeHtml(T("Món đã hết hàng", "Items out of stock")) + "</span></div>"
+          + '<div class="r-stat"><span class="r-stat-num">' + d.wantedCount + '</span><span class="r-stat-label">' + escapeHtml(T("Món shop phụ đang chờ", "Items sub-shops are waiting on")) + "</span></div>"
           + "</div>";
         h += '<p class="r-summary-line">' + escapeHtml(
-          T("Đơn " + tabName + " gồm " + d.rows.length + " món, tổng " + money(d.totalCents) + " — số liệu lấy từ bảng stocktake " + tabName + " đang nhập trên trang.",
-            "The " + tabName + " order has " + d.rows.length + " items totalling " + money(d.totalCents) + " — figures come from the " + tabName + " stocktake table currently entered on this page.")) + "</p>";
-        if (d.rows.length === 0 && d.zeroNoOrder.length === 0) {
+          T("Bảng " + tabName + " chỉ báo tồn hiện có: đã đếm " + d.counted + "/" + d.list.total + " món, " + d.outCount + " món hết hàng — số lượng đặt do sếp quyết định khi order.",
+            "The " + tabName + " report covers on-hand stock only: " + d.counted + " of " + d.list.total + " items counted, " + d.outCount + " out of stock — order quantities are the boss's call when ordering.")) + "</p>";
+        if (d.rows.length === 0) {
           h += '<p class="r-empty">' + escapeHtml(T(
-            "Chưa nhập số nào trong bảng " + tabName + ". Mở tab " + tabName + ", đếm tồn và nhập số đặt rồi xuất lại report.",
-            "Nothing has been entered in the " + tabName + " table yet. Open the " + tabName + " tab, count stock and enter order quantities, then export again.")) + "</p>";
+            "Chưa đếm món nào trong bảng " + tabName + ". Mở tab " + tabName + ", nhập số Còn lại rồi xuất lại report.",
+            "Nothing has been counted in the " + tabName + " table yet. Open the " + tabName + " tab, enter On hand figures, then export again.")) + "</p>";
         }
         if (d.rows.length > 0) {
-          h += '<h4 class="r-section-title">' + escapeHtml(T("Danh sách món đặt", "Order list")) + "</h4>";
+          h += '<h4 class="r-section-title">' + escapeHtml(T("Tồn hiện có", "On hand now")) + "</h4>";
           h += '<table class="r-table"><thead><tr>'
-            + "<th>" + escapeHtml(L.item) + "</th><th>" + escapeHtml(L.stock) + "</th><th>" + escapeHtml(L.order) + "</th>"
-            + "<th>" + escapeHtml(L.price) + "</th><th>" + escapeHtml(L.amount) + "</th>"
+            + "<th>" + escapeHtml(L.item) + "</th><th>" + escapeHtml(L.stock) + "</th>"
+            + "<th>" + escapeHtml(L.price) + "</th>"
             + "</tr></thead><tbody>";
           d.rows.forEach(function (x) {
+            var pl = prevItemLine(x, d.prev);
             h += '<tr' + (x.c.stock === 0 ? ' class="is-out"' : "") + ">"
               + '<td class="r-item" data-label="' + escapeHtml(L.item) + '">' + escapeHtml(x.r.name)
-              + itemXrefHTML(x.r.catalog || x.r.name, d.xi, stocktakeXrefOpts(x)) + "</td>"
-              + '<td class="r-num" data-label="' + escapeHtml(L.stock) + '">' + escapeHtml(x.c.stock != null ? numStr(x.c.stock) + (x.r.unit ? " " + x.r.unit : "") : "—") + "</td>"
-              + '<td class="r-num" data-label="' + escapeHtml(L.order) + '">' + escapeHtml(numStr(x.c.order)) + "</td>"
+              + itemXrefHTML(x.r.catalog || x.r.name, d.xi, stocktakeXrefOpts(x))
+              + (pl ? '<span class="r-xref' + (pl.warn ? " warn" : "") + '">' + escapeHtml(pl.text) + "</span>" : "")
+              + "</td>"
+              + '<td class="r-num" data-label="' + escapeHtml(L.stock) + '">' + escapeHtml(numStr(x.c.stock) + (x.r.unit ? " " + x.r.unit : "")) + "</td>"
               + '<td class="r-num" data-label="' + escapeHtml(L.price) + '">' + escapeHtml(x.r.price != null ? money(Math.round(x.r.price * 100)) : "—") + "</td>"
-              + '<td class="r-amount" data-label="' + escapeHtml(L.amount) + '">' + escapeHtml(x.c.costCents > 0 ? money(x.c.costCents) : "—") + "</td>"
               + "</tr>";
           });
-          h += '<tr class="r-total-row"><td colspan="4">' + escapeHtml(T("Tổng tiền đặt", "Order total")) + '</td>'
-            + '<td class="r-amount">' + escapeHtml(money(d.totalCents)) + "</td></tr>";
           h += "</tbody></table>";
         }
-        if (d.zeroNoOrder.length > 0) {
-          h += '<h4 class="r-section-title">' + escapeHtml(T("Hết hàng — chưa nhập số đặt", "Out of stock — no order quantity yet")) + "</h4>";
-          if (d.rows.length === 0) {
-            h += '<p class="r-summary-line">' + escapeHtml(T(
-              "Chưa có món nào được nhập số đặt — nhập số ở tab " + tabName + " rồi xuất lại report để có số lượng và tổng tiền.",
-              "No item has an order quantity yet — enter quantities in the " + tabName + " tab and export again for quantities and totals.")) + "</p>";
-          }
-          h += '<ul class="r-list">';
-          d.zeroNoOrder.forEach(function (x) {
-            h += "<li>" + escapeHtml(x.r.name)
-              + itemXrefHTML(x.r.catalog || x.r.name, d.xi, { shortageWarn: true, demand: true }) + "</li>";
-          });
-          h += "</ul>";
-        }
+        h += compareSectionHTML(listId, d);
         h += xrefSectionHTML(listId, d, d.xi);
         h += '<p class="r-foot">' + escapeHtml(T(
-          "Report lấy số đang nhập trong bảng stocktake " + tabName + " trên trang này, đối chiếu với danh sách báo thiếu, đơn web và đơn email của các shop phụ, invoice trong kho dữ liệu và tốc độ sử dụng tính từ dữ liệu trao đổi.",
-          "Built from the " + tabName + " stocktake table currently entered on this page, cross-checked against the shortage board, sub-shop web and email orders, invoices in the archive and usage speed from exchange data.")) + "</p>";
+          "Report lấy số tồn đang nhập trong bảng stocktake " + tabName + " trên trang này (không gồm số lượng đặt), đối chiếu với lần đếm trước, danh sách báo thiếu, đơn web và đơn email của các shop phụ, invoice trong kho dữ liệu và tốc độ sử dụng tính từ dữ liệu trao đổi.",
+          "Built from the on-hand figures currently entered in the " + tabName + " stocktake table on this page (no order quantities), cross-checked against the previous count, the shortage board, sub-shop web and email orders, invoices in the archive and usage speed from exchange data.")) + "</p>";
         h += "</div>";
         return h;
       }
@@ -2580,32 +2783,26 @@
           + " · " + T("Người làm stocktake: ", "Stocktake by: ") + (state.person || "—")
           + " · " + T("Đã đếm ", "Counted ") + d.counted + "/" + d.list.total + T(" món", " items"));
         lines.push(T(
-          "Tổng: " + d.rows.length + " món đặt · " + money(d.totalCents) + " · " + d.outCount + " món đã hết hàng",
-          "Total: " + d.rows.length + " items ordered · " + money(d.totalCents) + " · " + d.outCount + " out of stock"));
+          "Chỉ báo tồn hiện có: " + d.counted + " món đã đếm · " + d.outCount + " món hết hàng · " + d.wantedCount + " món shop phụ đang chờ — số lượng đặt do sếp quyết định.",
+          "On-hand only: " + d.counted + " items counted · " + d.outCount + " out of stock · " + d.wantedCount + " awaited by sub-shops — order quantities are the boss's call."));
         lines.push("");
-        if (d.rows.length === 0 && d.zeroNoOrder.length === 0) {
-          lines.push(T("Chưa nhập số nào trong bảng " + tabName + " — mở tab " + tabName + " nhập số rồi xuất lại report.",
-                       "Nothing entered in the " + tabName + " table yet — open the " + tabName + " tab, enter figures and export again."));
+        if (d.rows.length === 0) {
+          lines.push(T("Chưa đếm món nào trong bảng " + tabName + " — mở tab " + tabName + ", nhập số Còn lại rồi xuất lại report.",
+                       "Nothing counted in the " + tabName + " table yet — open the " + tabName + " tab, enter On hand figures and export again."));
         }
         d.rows.forEach(function (x) {
-          lines.push("- " + x.r.name + " — " + T("Còn: ", "On hand: ") + (x.c.stock != null ? numStr(x.c.stock) + (x.r.unit ? " " + x.r.unit : "") : "—")
-            + " · " + T("Đặt: ", "Order: ") + numStr(x.c.order)
-            + (x.r.price != null ? " × " + money(Math.round(x.r.price * 100)) : "")
-            + " = " + (x.c.costCents > 0 ? money(x.c.costCents) : "—"));
+          lines.push("- " + x.r.name + " — " + T("Còn: ", "On hand: ") + numStr(x.c.stock) + (x.r.unit ? " " + x.r.unit : "")
+            + (x.r.price != null ? " · " + T("Đơn giá: ", "Unit price: ") + money(Math.round(x.r.price * 100)) : "")
+            + (x.c.stock === 0 ? " · " + T("HẾT HÀNG", "OUT OF STOCK") : ""));
           itemXrefEntries(x.r.catalog || x.r.name, d.xi, stocktakeXrefOpts(x)).forEach(function (e) {
             lines.push("    " + e.text);
           });
+          var pl = prevItemLine(x, d.prev);
+          if (pl) lines.push("    " + pl.text);
         });
-        if (d.zeroNoOrder.length > 0) {
-          lines.push("");
-          lines.push(T("HẾT HÀNG — CHƯA NHẬP SỐ ĐẶT:", "OUT OF STOCK — NO ORDER QUANTITY YET:"));
-          d.zeroNoOrder.forEach(function (x) {
-            lines.push("- " + x.r.name);
-            itemXrefEntries(x.r.catalog || x.r.name, d.xi, { shortageWarn: true, demand: true }).forEach(function (e) {
-              lines.push("    " + e.text);
-            });
-          });
-        }
+        lines.push("");
+        lines.push(T("ĐỐI CHIẾU LẦN ĐẾM TRƯỚC & TỐC ĐỘ DÙNG:", "PREVIOUS COUNT, USAGE SPEED & GAP CHECK:"));
+        compareSectionLines(listId, d).forEach(function (ln) { lines.push("- " + ln); });
         lines.push("");
         lines.push(T("ĐỐI CHIẾU DỮ LIỆU:", "CROSS-CHECKS:"));
         xrefSummaryLines(listId, d, d.xi).forEach(function (ln) { lines.push("- " + ln); });
@@ -3131,20 +3328,24 @@
       }
 
       /* --- Ảnh report stocktake (tab Sydney & Packaging) ---
-         Lấy đúng số đang nhập trên bảng: chỉ món có số đặt > 0, món
-         còn tồn = 0 xếp trước; thành tiền từng món và tổng tiền đặt
-         ở cuối; nhấn màu theo tồn kho (0 = đỏ, ít hơn số đặt = vàng
-         cam). Chưa có món nào được đặt thì báo toast, không tạo ảnh. */
+         Lấy đúng số đang nhập trên bảng: mọi món ĐÃ ĐẾM, món hết
+         hàng xếp trước rồi tới tồn ít dần; số tồn in to bên phải
+         từng hàng, đỏ khi hết hàng; dòng tổng kết ở cuối là số
+         món đã đếm + số món hết (không còn tổng tiền đặt vì bảng
+         không nhập số đặt nữa). Chưa đếm món nào thì báo toast,
+         không tạo ảnh. */
       function stocktakeImageRows(listId) {
         var rows = [];
         rowsOf(listId).forEach(function (r) {
           var c = calcOf(listId, r.key);
-          if (c.order != null && c.order > 0) rows.push({ r: r, c: c });
+          if (c.counted) rows.push({ r: r, c: c });
         });
         rows.sort(function (a, b) {
           var az = a.c.stock === 0 ? 0 : 1;
           var bz = b.c.stock === 0 ? 0 : 1;
-          return az - bz;
+          if (az !== bz) return az - bz;
+          if (a.c.stock !== b.c.stock) return a.c.stock - b.c.stock;
+          return a.r.name < b.r.name ? -1 : 1;
         });
         return rows;
       }
@@ -3152,7 +3353,7 @@
         var list = listById(listId);
         var data = stocktakeImageRows(listId);
         if (!data.length) {
-          showToast(T("Chưa có món nào được đặt — chưa có gì để xuất ảnh report.", "Nothing has been ordered yet — there is nothing to export as an image report."));
+          showToast(T("Chưa đếm món nào — chưa có gì để xuất ảnh report.", "Nothing has been counted yet — there is nothing to export as an image report."));
           return;
         }
         var tabName = listId === "sydney" ? "Sydney" : "Packaging";
@@ -3171,35 +3372,34 @@
         var headerH = 36 + imgWrapLines(mc, title, contentW).length * 50 + 2;
         mc.font = imgFont(500, 26);
         headerH += imgWrapLines(mc, meta, contentW).length * 34 + 16 + 4 + 24;
-        var totalCents = 0;
+        var outCount = 0;
         var rows = data.map(function (d2) {
-          totalCents += d2.c.costCents;
-          var amountText = d2.c.costCents > 0 ? money(d2.c.costCents) : "—";
+          if (d2.c.stock === 0) outCount++;
+          var amountText = numStr(d2.c.stock) + (d2.r.unit ? " " + d2.r.unit : "");
           mc.font = F.amount;
           var amountW = Math.ceil(mc.measureText(amountText).width);
           mc.font = F.name;
           var nameLines = imgWrapLines(mc, d2.r.name, contentW - amountW - 24 - 28);
-          var sub = T("Còn: ", "On hand: ") + (d2.c.stock != null ? numStr(d2.c.stock) : "—")
-            + (d2.r.unit ? " " + d2.r.unit : "")
-            + " · " + T("Đặt: ", "Order: ") + numStr(d2.c.order)
-            + (d2.r.price != null ? " × " + money(Math.round(d2.r.price * 100)) : "");
+          var sub = d2.r.price != null ? T("Đơn giá: ", "Unit price: ") + money(Math.round(d2.r.price * 100)) : "";
           mc.font = F.sub;
           var subLines = imgWrapLines(mc, sub, contentW - 48);
           var h = 20 + nameLines.length * 38 + 8 + subLines.length * 34 + 18;
-          var accent = d2.c.stock === 0 ? "out"
-            : (d2.c.stock != null && d2.c.stock < d2.c.order ? "low" : "");
+          var accent = d2.c.stock === 0 ? "out" : "";
           return { d: d2, amountText: amountText, amountW: amountW, nameLines: nameLines, subLines: subLines, h: h, accent: accent };
         });
         var rowsH = 0;
         rows.forEach(function (r) { rowsH += r.h + 12; });
         var TOTAL_H = 94;
-        /* Khối đối chiếu chéo dưới dòng tổng tiền: nhu cầu shop phụ
-           (web + email), invoice trong kho dữ liệu, tốc độ sử dụng
-           — cùng nội dung với mục đối chiếu của report trong hộp
-           xem trước. */
+        /* Khối đối chiếu dưới dòng tổng kết: đối chiếu lần đếm
+           trước & tốc độ dùng, rồi nhu cầu shop phụ (web + email),
+           invoice trong kho dữ liệu — cùng nội dung với các mục
+           đối chiếu của report trong hộp xem trước. */
         var repData = stocktakeReportData(listId);
         mc.font = imgFont(500, 24);
         var xLines = [];
+        compareSectionLines(listId, repData).forEach(function (ln) {
+          imgWrapLines(mc, ln, contentW).forEach(function (w) { xLines.push(w); });
+        });
         xrefSummaryLines(listId, repData, repData.xi).forEach(function (ln) {
           imgWrapLines(mc, ln, contentW).forEach(function (w) { xLines.push(w); });
         });
@@ -3222,16 +3422,15 @@
         y = imgDrawHeader(ctx, contentX, contentW, y, title, meta);
         rows.forEach(function (r) {
           var isOut = r.accent === "out";
-          var isLow = r.accent === "low";
           imgRR(ctx, contentX, y, contentW, r.h, 16);
           ctx.fillStyle = isOut ? IMG_RED_TINT : "#ffffff";
           ctx.fill();
           ctx.strokeStyle = IMG_BORDER; ctx.lineWidth = 1; ctx.stroke();
-          if (isOut || isLow) {
+          if (isOut) {
             ctx.save();
             imgRR(ctx, contentX, y, contentW, r.h, 16);
             ctx.clip();
-            ctx.fillStyle = isOut ? IMG_RED : IMG_AMBER;
+            ctx.fillStyle = IMG_RED;
             ctx.fillRect(contentX, y, 9, r.h);
             ctx.restore();
           }
@@ -3246,8 +3445,8 @@
           ctx.fillStyle = IMG_DIM;
           ctx.font = F.sub;
           r.subLines.forEach(function (ln) { ctx.fillText(ln, tx, ty); ty += 34; });
-          /* Thành tiền căn phải, ngang dòng tên đầu tiên */
-          ctx.fillStyle = r.d.c.costCents > 0 ? IMG_RED : IMG_DIM;
+          /* Số tồn căn phải, ngang dòng tên đầu tiên */
+          ctx.fillStyle = r.d.c.stock === 0 ? IMG_RED : IMG_TEXT;
           ctx.font = F.amount;
           ctx.textAlign = "right";
           ctx.fillText(r.amountText, contentX + contentW - 20, y + 20);
@@ -3262,11 +3461,11 @@
         ctx.font = F.totalLabel;
         ctx.textBaseline = "top";
         ctx.textAlign = "left";
-        ctx.fillText(T("Tổng tiền đặt (", "Order total (") + rows.length + T(" món)", " items)"), contentX, y + 4);
-        ctx.fillStyle = IMG_RED;
+        ctx.fillText(T("Đã đếm ", "Counted ") + rows.length + "/" + list.total + T(" món", " items"), contentX, y + 4);
+        ctx.fillStyle = outCount > 0 ? IMG_RED : IMG_DIM;
         ctx.font = F.totalValue;
         ctx.textAlign = "right";
-        ctx.fillText(money(totalCents), contentX + contentW, y);
+        ctx.fillText(outCount > 0 ? T("Hết hàng: ", "Out of stock: ") + outCount : T("Không món nào hết", "Nothing out of stock"), contentX + contentW, y);
         ctx.textAlign = "left";
         y += TOTAL_H + 14;
         if (xLines.length) {
@@ -5492,14 +5691,17 @@
         });
       });
 
+      /* Bảng Sydney / Packaging chỉ còn MỘT số: tồn hiện có (Còn
+         lại). Không còn ô "Đặt thêm" — số lượng đặt do sếp quyết
+         khi order — nên cũng không còn tiền đặt; món đếm còn 0
+         gắn cờ "Hết hàng" để gửi về danh sách thiếu, món sắp hết
+         được nhận diện trong report qua tốc độ dùng (tồn đủ mấy
+         ngày) thay vì qua số đặt như trước. */
       function calcRow(r, v) {
         var stock = parseNum(v.stock);
-        var order = parseNum(v.order);
-        var costCents = order != null && r.price != null ? Math.round(order * r.price * 100) : 0;
         var flag = null;
         if (stock === 0) flag = "Hết hàng";
-        else if (order != null && order > 0) flag = "Sắp hết";
-        return { stock: stock, order: order, costCents: costCents, flag: flag, counted: stock != null || order != null };
+        return { stock: stock, flag: flag, counted: stock != null };
       }
       function qtyTextFor(r, c) {
         if (c.flag === "Hết hàng") return "0";
@@ -5508,9 +5710,110 @@
       }
 
       var stockState = {
-        sydney: { values: {}, search: "", progress: null, sending: false, sendingAndy: false },
-        packaging: { values: {}, search: "", progress: null, sending: false, sendingAndy: false }
+        sydney: { values: {}, search: "", progress: null, sending: false, sendingAndy: false, draftDirty: false, draftSavedAt: null },
+        packaging: { values: {}, search: "", progress: null, sending: false, sendingAndy: false, draftDirty: false, draftSavedAt: null }
       };
+
+      /* ===== Nháp stocktake lưu trên máy chủ =====
+         Số đang nhập dở của hai bảng được tự lưu lên máy chủ
+         (action saveStocktakeDraft, debounce 1.5 giây sau lần gõ
+         cuối) và nạp lại từ trường stocktakeDrafts của action=list
+         khi mở trang — tải lại trang không mất số đang làm dở.
+         Máy chủ chưa hỗ trợ action này thì lần lưu đầu tiên lỗi,
+         trang tắt hẳn cơ chế lưu nháp trong phiên đó (không báo
+         lỗi ồn ào, không hiện dòng "đã lưu" giả) và số chỉ còn
+         trong phiên như trước. Khi gửi bảng cho Andy thành công,
+         trang cũng gửi kèm saveStocktakeSnapshot để máy chủ giữ
+         bản đếm làm mốc "lần đếm trước" cho report sau. */
+      var draftTimers = {};
+      var draftSaveUnsupported = false;
+      var draftHydrated = { sydney: false, packaging: false };
+      function scheduleDraftSave(listId) {
+        if (draftSaveUnsupported) return;
+        var st = stockState[listId];
+        st.draftDirty = true;
+        updateDraftNote(listId);
+        if (draftTimers[listId]) clearTimeout(draftTimers[listId]);
+        draftTimers[listId] = setTimeout(function () { saveDraftNow(listId); }, 1500);
+      }
+      function saveDraftNow(listId) {
+        if (draftSaveUnsupported) return;
+        var st = stockState[listId];
+        apiPost({
+          action: "saveStocktakeDraft",
+          list: listId === "sydney" ? "Sydney" : "Packaging",
+          reporter: state.person || "",
+          values: st.values
+        }).then(function () {
+          st.draftDirty = false;
+          st.draftSavedAt = new Date();
+          updateDraftNote(listId);
+        }).catch(function () {
+          draftSaveUnsupported = true;
+          updateDraftNote("sydney");
+          updateDraftNote("packaging");
+        });
+      }
+      function updateDraftNote(listId) {
+        var note = document.getElementById("draftNote-" + listId);
+        if (!note) return;
+        var st = stockState[listId];
+        if (draftSaveUnsupported || (!st.draftDirty && !st.draftSavedAt)) {
+          note.hidden = true;
+          note.textContent = "";
+          return;
+        }
+        note.hidden = false;
+        if (st.draftDirty) {
+          note.textContent = T("Đang lưu nháp…", "Saving draft…");
+        } else {
+          var hhmm = st.draftSavedAt.toLocaleTimeString(lang === "en" ? "en-AU" : "vi-VN", { timeZone: "Australia/Sydney", hour: "2-digit", minute: "2-digit" });
+          note.textContent = T("Đã lưu nháp tự động lúc " + hhmm + " — tải lại trang vẫn còn số đang nhập.", "Draft auto-saved at " + hhmm + " — reload the page and your numbers are still here.");
+        }
+      }
+      /* Nạp nháp từ máy chủ: chỉ khi trang này chưa có số nào của
+         bảng đó (không đè số đang gõ) và mỗi bảng chỉ nạp một lần
+         mỗi phiên. Người dùng đang thao tác trong panel thì không
+         vẽ lại panel giữa chừng. */
+      function hydrateDrafts() {
+        var drafts = serverData.stocktakeDrafts;
+        if (!drafts) return;
+        ["sydney", "packaging"].forEach(function (listId) {
+          if (draftHydrated[listId]) return;
+          var entry = drafts[listId] || drafts[listId === "sydney" ? "Sydney" : "Packaging"]
+            || drafts[listById(listId).label] || null;
+          var vals = entry && typeof entry === "object" ? (entry.values || entry) : null;
+          if (!vals || typeof vals !== "object") { draftHydrated[listId] = true; return; }
+          var st = stockState[listId];
+          if (Object.keys(st.values).length > 0) { draftHydrated[listId] = true; return; }
+          var adopted = {};
+          rowsOf(listId).forEach(function (r) {
+            var v = vals[r.key];
+            if (v == null) return;
+            var s = (v && typeof v === "object") ? v.stock : v;
+            if (s != null && String(s) !== "") adopted[r.key] = { stock: String(s) };
+          });
+          draftHydrated[listId] = true;
+          if (Object.keys(adopted).length === 0) return;
+          st.values = adopted;
+          st.draftSavedAt = entry.time ? (parseServerDate(entry.time) || new Date()) : new Date();
+          var panel = document.getElementById("panel-" + listId);
+          var focusInside = panel && panel.contains(document.activeElement);
+          if (typeof renderedTabs !== "undefined" && renderedTabs[listId] && panel && !focusInside) {
+            renderStocktake(listId);
+          }
+          updateStoryFill();
+        });
+      }
+      function postStocktakeSnapshot(listId) {
+        var st = stockState[listId];
+        apiPost({
+          action: "saveStocktakeSnapshot",
+          list: listId === "sydney" ? "Sydney" : "Packaging",
+          reporter: state.person || "",
+          values: st.values
+        }).catch(function () { /* Máy chủ chưa hỗ trợ thì bỏ qua — report dùng mốc dự phòng. */ });
+      }
 
       function listById(id) {
         for (var i = 0; i < STOCKTAKE_LISTS.length; i++) if (STOCKTAKE_LISTS[i].id === id) return STOCKTAKE_LISTS[i];
@@ -5519,19 +5822,19 @@
       function rowsOf(listId) { return FLAT.filter(function (r) { return r.listId === listId; }); }
       function calcOf(listId, key) {
         var st = stockState[listId];
-        var v = st.values[key] || { stock: "", order: "" };
+        var v = st.values[key] || { stock: "" };
         var row = null;
         FLAT.forEach(function (r) { if (r.key === key) row = r; });
         return calcRow(row, v);
       }
       function totalsOf(listId) {
-        var cents = 0, counted = 0;
+        var counted = 0, out = 0;
         rowsOf(listId).forEach(function (r) {
           var c = calcOf(listId, r.key);
-          cents += c.costCents;
           if (c.counted) counted++;
+          if (c.flag) out++;
         });
-        return { cents: cents, counted: counted };
+        return { counted: counted, out: out };
       }
       function flagsOf(listId) {
         var out = [];
@@ -5549,7 +5852,7 @@
         panel.innerHTML = "";
 
         var section = el("section", "block");
-        section.setAttribute("aria-label", T("Stocktake và order — ", "Stocktake & order — ") + list.label);
+        section.setAttribute("aria-label", T("Stocktake — ", "Stocktake — ") + list.label);
         var head = el("div", "section-head");
         head.appendChild(el("h2", null, list.label));
         head.appendChild(el("span", "aside-note", T("Theo ", "From ") + list.tabNote));
@@ -5569,7 +5872,8 @@
         pc.appendChild(perr);
         section.appendChild(pc);
 
-        /* Totals bar */
+        /* Totals bar: số món đã đếm + số món hết hàng (bảng không
+           còn số đặt nên không còn tổng tiền đặt như trước). */
         var totals = totalsOf(listId);
         var bar = el("div", "totals-bar");
         var bl = el("span", "t-label");
@@ -5577,11 +5881,14 @@
         bl.textContent = T("Đã đếm ", "Counted ") + totals.counted + "/" + list.total + T(" món", " items");
         bar.appendChild(bl);
         var bv = el("span", "tnum t-value");
-        var bvNum = el("span");
-        bv.appendChild(bvNum);
+        bv.id = "outLine-" + listId;
+        bv.textContent = totals.out > 0 ? T("Hết hàng: ", "Out of stock: ") + totals.out : T("Chưa món nào hết", "Nothing out of stock");
         bar.appendChild(bv);
         section.appendChild(bar);
-        animateNumber(bvNum, totals.cents, money);
+        var draftNote = el("p", "draft-note", "");
+        draftNote.id = "draftNote-" + listId;
+        draftNote.hidden = true;
+        section.appendChild(draftNote);
 
         /* Search */
         var search = document.createElement("input");
@@ -5607,15 +5914,6 @@
         /* Summary card */
         var summary = el("div", "card");
         summary.style.marginTop = "1rem";
-        var gt = el("div", "grand-total");
-        gt.appendChild(el("span", "g-label", T("Tổng tiền đặt — ", "Order total — ") + list.label));
-        var gv = el("span", "tnum g-value");
-        var gvNum = el("span");
-        gv.appendChild(gvNum);
-        gt.appendChild(gv);
-        summary.appendChild(gt);
-        animateNumber(gvNum, totals.cents, money);
-        summary._totalSpans = [bvNum, gvNum];
 
         var flagsWrap = el("div");
         flagsWrap.id = "flags-" + listId;
@@ -5663,6 +5961,7 @@
         bReset.addEventListener("click", function () {
           st.values = {}; st.progress = null;
           renderStocktake(listId);
+          scheduleDraftSave(listId);
         });
         row3.appendChild(bCsv); row3.appendChild(bCopy); row3.appendChild(bReset);
         actions.appendChild(row3);
@@ -5672,6 +5971,7 @@
         panel.appendChild(section);
         renderStockRows(listId);
         renderFlags(listId);
+        updateDraftNote(listId);
       }
 
       function renderStockRows(listId) {
@@ -5699,7 +5999,7 @@
           var ul = el("ul");
           rows.filter(function (r) { return r.cat === catName; }).forEach(function (r) {
             var c = calcOf(listId, r.key);
-            var v = st.values[r.key] || { stock: "", order: "" };
+            var v = st.values[r.key] || { stock: "" };
             var li = el("li");
             var top = el("div", "row-top");
             top.appendChild(itemIconEl(r.catalog || r.name, r.cat));
@@ -5718,28 +6018,24 @@
               top.appendChild(bd);
             }
             li.appendChild(top);
+            /* Chỉ một ô số: tồn hiện có. Số lượng đặt do sếp
+               quyết khi order nên bảng không thu thập nữa. */
             var inputs = el("div", "row-inputs");
-            [["stock", T("Còn lại", "On hand")], ["order", T("Đặt thêm", "Order")]].forEach(function (pair) {
-              var lab = document.createElement("label");
-              lab.appendChild(el("span", "in-label", pair[1]));
-              var inp = document.createElement("input");
-              inp.type = "text";
-              inp.inputMode = "decimal";
-              inp.className = "tnum";
-              inp.value = v[pair[0]];
-              inp.setAttribute("aria-label", pair[1] + " — " + r.name);
-              inp.addEventListener("input", function () {
-                if (!st.values[r.key]) st.values[r.key] = { stock: "", order: "" };
-                st.values[r.key][pair[0]] = inp.value;
-                onRowEdited(listId, r, li);
-              });
-              lab.appendChild(inp);
-              inputs.appendChild(lab);
+            var lab = document.createElement("label");
+            lab.appendChild(el("span", "in-label", T("Còn lại", "On hand")));
+            var inp = document.createElement("input");
+            inp.type = "text";
+            inp.inputMode = "decimal";
+            inp.className = "tnum";
+            inp.value = v.stock;
+            inp.setAttribute("aria-label", T("Còn lại", "On hand") + " — " + r.name);
+            inp.addEventListener("input", function () {
+              if (!st.values[r.key]) st.values[r.key] = { stock: "" };
+              st.values[r.key].stock = inp.value;
+              onRowEdited(listId, r, li);
             });
-            var cost = el("p", "row-cost tnum" + (c.costCents > 0 ? " has" : ""), money(c.costCents));
-            cost.id = "rowCost-" + listId + "-" + r.key;
-            cost.setAttribute("aria-label", T("Tiền đặt — ", "Order cost — ") + r.name);
-            inputs.appendChild(cost);
+            lab.appendChild(inp);
+            inputs.appendChild(lab);
             li.appendChild(inputs);
             ul.appendChild(li);
           });
@@ -5751,11 +6047,6 @@
       /* Update totals/flags in place when a row changes (keeps input focus). */
       function onRowEdited(listId, r, li) {
         var c = calcOf(listId, r.key);
-        var cost = document.getElementById("rowCost-" + listId + "-" + r.key);
-        if (cost) {
-          cost.textContent = money(c.costCents);
-          cost.classList.toggle("has", c.costCents > 0);
-        }
         var top = li.querySelector(".row-top");
         var old = document.getElementById("flagBadge-" + listId + "-" + r.key);
         if (old) old.remove();
@@ -5768,11 +6059,11 @@
         var counted = $("#countedLine-" + listId);
         var list = listById(listId);
         if (counted) counted.textContent = T("Đã đếm ", "Counted ") + totals.counted + "/" + list.total + T(" món", " items");
-        document.querySelectorAll("#panel-" + listId + " .totals-bar .t-value span, #panel-" + listId + " .g-value span").forEach(function (sp) {
-          animateNumber(sp, totals.cents, money);
-        });
+        var outLine = $("#outLine-" + listId);
+        if (outLine) outLine.textContent = totals.out > 0 ? T("Hết hàng: ", "Out of stock: ") + totals.out : T("Chưa món nào hết", "Nothing out of stock");
         renderFlags(listId);
         updateStoryFill();
+        scheduleDraftSave(listId);
       }
 
       function renderFlags(listId) {
@@ -5784,8 +6075,8 @@
         wrap.appendChild(el("h3", "flags-title", T("Món sẽ gửi về danh sách thiếu (", "Items to send to the shortage list (") + flags.length + ")"));
         if (flags.length === 0) {
           wrap.appendChild(el("p", "flags-empty",
-            T("Chưa có món nào hết hoặc sắp hết. Món còn 0 tự gắn “Hết hàng”; món còn ít mà có đặt thêm gắn “Sắp hết”.",
-              "No items are out or low yet. An item at 0 is flagged “Out of stock”; a low item with an order quantity is flagged “Low stock”.")));
+            T("Chưa có món nào hết hàng. Món đếm còn 0 tự gắn “Hết hàng” để gửi về danh sách thiếu; món sắp hết xem trong report cho sếp (tồn đủ dùng mấy ngày) hoặc báo ở tab Hàng đang thiếu.",
+              "No items are out of stock yet. An item counted at 0 is flagged “Out of stock” to send to the shortage list; low items show up in the boss report (days of stock left) or can be reported in the Low stock tab.")));
         } else {
           var ul = el("ul", "flags-list");
           flags.forEach(function (f) {
@@ -5796,7 +6087,6 @@
             var meta = "";
             if (f.r.catalog && f.r.catalog !== f.r.name) meta += T("Trong bảng stocktake: ", "In the stocktake list: ") + f.r.name + " · ";
             meta += f.r.listLabel + T(" · Còn lại: ", " · Left: ") + qtyDisplayFor(f.r, f.c);
-            if (f.c.order) meta += T(" · Đặt thêm: ", " · Order: ") + numStr(f.c.order) + (f.r.unit ? " " + f.r.unit : "");
             main.appendChild(el("p", "flag-meta", meta));
             li.appendChild(main);
             li.appendChild(statusBadge(f.c.flag));
@@ -5840,7 +6130,7 @@
         var perr = $("#stPersonErr-" + listId);
         if (perr) perr.hidden = true;
         if (flags.length === 0) {
-          st.progress = { msg: T("Chưa có món nào hết hoặc sắp hết để gửi — nhập số Còn lại / Đặt thêm trước.", "No out-of-stock or low items to send yet — enter On hand / Order numbers first."), kind: "err" };
+          st.progress = { msg: T("Chưa có món nào hết hàng để gửi — nhập số Còn lại trước (món còn 0 mới gửi được).", "No out-of-stock items to send yet — enter On hand numbers first (only items at 0 are sent)."), kind: "err" };
           renderFlags(listId);
           return;
         }
@@ -5888,16 +6178,14 @@
         var today = new Date().toLocaleDateString(lang === "en" ? "en-AU" : "vi-VN", { timeZone: "Australia/Sydney", day: "2-digit", month: "2-digit", year: "numeric" });
         var lines = [];
         lines.push(["Stocktake Shop 1 — " + list.label + " — " + today + T(" — Người làm: ", " — Done by: ") + (state.person || "—")].map(esc).join(","));
-        lines.push([T("Nhóm", "Group"), T("Mặt hàng", "Item"), T("Đơn vị", "Unit"), T("Đơn giá", "Unit price"), T("Còn lại", "On hand"), T("Đặt thêm", "Order"), T("Tiền đặt", "Order cost")].map(esc).join(","));
-        var sub = 0;
+        lines.push([T("Nhóm", "Group"), T("Mặt hàng", "Item"), T("Đơn vị", "Unit"), T("Đơn giá", "Unit price"), T("Còn lại", "On hand"), T("Tình trạng", "Status")].map(esc).join(","));
+        var totals = totalsOf(listId);
         rowsOf(listId).forEach(function (r) {
           var c = calcOf(listId, r.key);
-          sub += c.costCents;
           lines.push([r.cat, r.name, r.unit, r.price != null ? r.price.toFixed(2) : "",
-            c.stock != null ? numStr(c.stock) : "", c.order != null ? numStr(c.order) : "",
-            c.costCents ? (c.costCents / 100).toFixed(2) : ""].map(esc).join(","));
+            c.stock != null ? numStr(c.stock) : "", c.flag ? statusLabel(c.flag) : ""].map(esc).join(","));
         });
-        lines.push([T("TỔNG TIỀN ĐẶT — ", "ORDER TOTAL — ") + list.label, "", "", "", "", "", (sub / 100).toFixed(2)].map(esc).join(","));
+        lines.push([T("ĐÃ ĐẾM ", "COUNTED ") + totals.counted + "/" + list.total + T(" MÓN — HẾT HÀNG: ", " ITEMS — OUT OF STOCK: ") + totals.out, "", "", "", "", ""].map(esc).join(","));
         var blob = new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
         var a = document.createElement("a");
         a.href = URL.createObjectURL(blob);
@@ -5915,19 +6203,21 @@
         var today = new Date().toLocaleDateString(lang === "en" ? "en-AU" : "vi-VN", { timeZone: "Australia/Sydney", day: "2-digit", month: "2-digit", year: "numeric" });
         var out = ["STOCKTAKE SHOP 1 — " + list.label.toUpperCase() + " — " + today,
                    T("Người làm: ", "Done by: ") + (state.person || "—"), ""];
-        var any = false, sub = 0;
+        var any = false, outCount = 0;
         rowsOf(listId).forEach(function (r) {
           var c = calcOf(listId, r.key);
           if (!c.counted) return;
           any = true;
-          sub += c.costCents;
-          out.push("- " + r.name + T(": còn ", ": on hand ") + (c.stock != null ? numStr(c.stock) : "—") + (r.unit ? " " + r.unit : "") +
-            T(" · đặt ", " · order ") + (c.order != null ? numStr(c.order) : "0") +
-            (c.costCents ? " · " + money(c.costCents) : "") +
+          if (c.flag) outCount++;
+          out.push("- " + r.name + T(": còn ", ": on hand ") + numStr(c.stock) + (r.unit ? " " + r.unit : "") +
             (c.flag ? " · " + statusLabel(c.flag).toUpperCase() : ""));
         });
-        if (any) out.push("", T("TỔNG TIỀN ĐẶT HÀNG: ", "ORDER TOTAL: ") + money(sub));
-        return { text: out.join("\n"), any: any, subCents: sub };
+        if (any) {
+          var totals = totalsOf(listId);
+          out.push("", T("ĐÃ ĐẾM ", "COUNTED ") + totals.counted + "/" + list.total + T(" MÓN · HẾT HÀNG: ", " ITEMS · OUT OF STOCK: ") + outCount
+            + T(" · Số lượng đặt do sếp quyết định.", " · Order quantities are the boss's call."));
+        }
+        return { text: out.join("\n"), any: any, counted: totalsOf(listId).counted };
       }
 
       function doSendToAndy(listId) {
@@ -5940,12 +6230,12 @@
         if (perr2) perr2.hidden = true;
         var built = buildStockText(listId);
         if (!built.any) {
-          st.progress = { msg: T("Chưa nhập số nào để gửi — nhập số Còn lại / Đặt thêm trước khi gửi cho Andy.", "No numbers entered yet — enter On hand / Order numbers before sending to Andy."), kind: "err" };
+          st.progress = { msg: T("Chưa nhập số nào để gửi — nhập số Còn lại trước khi gửi cho Andy.", "No numbers entered yet — enter On hand numbers before sending to Andy."), kind: "err" };
           renderFlags(listId);
           return;
         }
         var listName = listId === "sydney" ? "Sydney" : "Packaging";
-        var totalText = money(built.subCents);
+        var totalText = T("Đã đếm ", "Counted ") + built.counted + "/" + list.total + T(" món", " items");
         st.sendingAndy = true;
         st.progress = { msg: T("Đang gửi bảng " + listName + " cho Andy…", "Sending the " + listName + " list to Andy…"), kind: "info" };
         renderFlags(listId);
@@ -5957,10 +6247,12 @@
           body: built.text
         }).then(function () {
           st.sendingAndy = false;
-          st.progress = { msg: T("Đã gửi bảng " + listName + " cho Andy — tổng tiền đặt " + totalText + ".", "Sent the " + listName + " list to Andy — order total " + totalText + "."), kind: "ok" };
+          st.progress = { msg: T("Đã gửi bảng " + listName + " cho Andy — " + totalText + ".", "Sent the " + listName + " list to Andy — " + totalText + "."), kind: "ok" };
           renderFlags(listId);
           burstAt();
           showToast(T("Đã gửi bảng " + listName + " cho Andy.", "Sent the " + listName + " list to Andy."));
+          /* Lưu bản đếm này làm mốc "lần đếm trước" cho report sau. */
+          postStocktakeSnapshot(listId);
         }).catch(function () {
           st.sendingAndy = false;
           st.progress = { msg: T("Gửi cho Andy không thành công — kiểm tra mạng rồi thử lại. Bảng đã nhập vẫn còn nguyên.", "Sending to Andy failed — check your connection and try again. Your entered numbers are still here."), kind: "err" };
