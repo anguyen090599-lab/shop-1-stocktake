@@ -74,6 +74,12 @@
       }
       button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
       button { font-family: inherit; cursor: pointer; }
+      /* Bấm là phản hồi ngay: bỏ độ trễ chạm 300ms và vệt xám khi chạm
+         trên điện thoại — một phần lý do nút bấm thấy "chưa mượt". */
+      button, input, textarea, select, summary, [role="button"] {
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+      }
       input, textarea { font-family: inherit; }
       .tnum { font-variant-numeric: tabular-nums; }
       main { margin: 0 auto; width: 100%; max-width: 48rem; padding: 0 1rem 4rem; }
@@ -398,6 +404,56 @@
         font-size: 1.25rem; font-weight: 800; box-shadow: 0 10px 15px rgba(0,0,0,0.2);
       }
 
+      /* Chế độ rút gọn của danh sách đang thiếu: mỗi dòng chỉ còn tên
+         món + nhãn tình trạng, ẩn dòng chi tiết, ghi chú và nút
+         "Đã nhập đủ" để lướt nhanh cả danh sách dài. */
+      .shortage-list.compact li { padding: 0.5rem 0; }
+      .shortage-list.compact .shortage-meta,
+      .shortage-list.compact .restock-btn,
+      .shortage-list.compact .confirm-box { display: none; }
+      .shortage-list.compact .shortage-name { font-size: 0.9375rem; }
+      .compact-toggle-btn {
+        flex-shrink: 0; border: 1px solid var(--border); border-radius: 9999px;
+        background: var(--surface); color: var(--text);
+        padding: 0.375rem 0.875rem; font-size: 0.8125rem; font-weight: 700;
+        min-height: 2rem; font-family: var(--font-display);
+      }
+      .compact-toggle-btn[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-tint); color: var(--accent-strong); }
+      .section-head-actions { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; }
+
+      /* ---------- Đặt hàng bằng ảnh (tab Đặt hàng) ---------- */
+      .scan-block { margin-top: 0.75rem; border-top: 1px dashed var(--border); padding-top: 0.75rem; }
+      .scan-btn {
+        width: 100%; display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+        border: 1.5px solid var(--accent); border-radius: 0.75rem; background: var(--accent-tint);
+        color: var(--accent-strong); padding: 0.75rem 1rem; font-size: 0.9375rem; font-weight: 800;
+        font-family: var(--font-display);
+      }
+      .scan-btn svg { flex-shrink: 0; }
+      .scan-btn:disabled { opacity: 0.6; }
+      .scan-status { margin: 0.5rem 0 0; font-size: 0.875rem; color: var(--dim); }
+      .scan-status.busy { color: var(--accent-strong); font-weight: 600; }
+      .scan-ask { margin-top: 0.75rem; border: 1px solid var(--amber); background: var(--amber-bg); border-radius: 0.75rem; padding: 0.75rem; }
+      .scan-ask-title { margin: 0; font-size: 0.875rem; font-weight: 700; color: var(--text); }
+      .scan-ask-item { margin-top: 0.75rem; border-top: 1px solid var(--border); padding-top: 0.625rem; }
+      .scan-ask-item:first-of-type { border-top: none; padding-top: 0; }
+      .scan-ask-raw { margin: 0; font-size: 0.9375rem; font-weight: 600; overflow-wrap: anywhere; }
+      .scan-ask-raw .scan-ask-qty { color: var(--accent-strong); font-weight: 800; }
+      .scan-ask-cands { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-top: 0.5rem; }
+      .scan-cand-btn {
+        border: 1px solid var(--accent); border-radius: 9999px; background: var(--surface);
+        color: var(--accent-strong); padding: 0.4375rem 0.75rem; font-size: 0.8125rem; font-weight: 700;
+        min-height: 2rem;
+      }
+      .scan-skip-btn {
+        border: 1px solid var(--border); border-radius: 9999px; background: transparent;
+        color: var(--dim); padding: 0.4375rem 0.75rem; font-size: 0.8125rem; font-weight: 600;
+        min-height: 2rem;
+      }
+      /* Ô ghi chú riêng của từng món trong form đặt hàng */
+      .opt-note-label { display: block; margin-top: 0.625rem; font-size: 0.8125rem; font-weight: 600; color: var(--dim); }
+      .opt-note-input { margin-top: 0.375rem; }
+
       /* ---------- Item picker (form) ---------- */
       .item-list { margin-top: 0.75rem; max-height: 16rem; overflow-y: auto; border: 1px solid var(--border); border-radius: 0.75rem; }
       /* Chọn nhiều món: vòng tick trên từng dòng catalog. Món được
@@ -658,7 +714,7 @@
       /* ---------- Motion ----------
          Hệ thời gian chuẩn: nhanh 150–200ms · chuẩn 250–350ms · lớn 400–600ms.
          Mọi hiệu ứng mới đều tắt khi người dùng bật giảm chuyển động. */
-      @keyframes panel-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+      @keyframes panel-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
       @keyframes row-exit { to { opacity: 0; transform: translateX(56px); } }
       @keyframes tick-pop { 0% { opacity: 0; transform: scale(0.3); } 55% { opacity: 1; transform: scale(1.18); } 100% { opacity: 1; transform: scale(1); } }
       @keyframes check-draw { from { stroke-dashoffset: 26; } to { stroke-dashoffset: 0; } }
@@ -784,7 +840,10 @@
         <section class="block" id="currentShortageSection" aria-label="Đang thiếu hiện tại">
           <div class="section-head">
             <h2 id="currentShortagesTitle">Đang thiếu hiện tại</h2>
-            <span class="count-pill tnum" id="shortageCountPill" hidden></span>
+            <div class="section-head-actions">
+              <span class="count-pill tnum" id="shortageCountPill" hidden></span>
+              <button type="button" class="compact-toggle-btn" id="shortageCompactBtn" aria-pressed="false">Rút gọn</button>
+            </div>
           </div>
           <div id="shortageNotice"></div>
           <div id="shortageListWrap"></div>
@@ -925,6 +984,17 @@
           refreshData();
         }, delay);
       }
+      /* Chữ ký dữ liệu sống: vòng làm mới 15 giây chỉ vẽ lại các danh
+         sách khi dữ liệu thật thay đổi. Trước đây mỗi vòng đều dựng
+         lại toàn bộ DOM (danh sách thiếu, board tin nhắn, đơn gần
+         đây) dù không có gì mới — trang giật, hiệu ứng chạy lại và
+         vị trí cuộn bị xô lệch ngay cả khi người dùng đang thao tác. */
+      var lastRenderSig = "";
+      function liveDataSig() {
+        return (serverData.loaded ? "1" : "0") + "|" + (serverData.error ? "1" : "0") + "|" +
+          JSON.stringify(serverData.shortages) + "|" + JSON.stringify(serverData.messages) + "|" +
+          JSON.stringify(serverData.orders);
+      }
       function refreshData() {
         if (refreshInFlight) return;
         refreshInFlight = true;
@@ -939,17 +1009,26 @@
           serverData.demand = (data.demand && typeof data.demand === "object" && !Array.isArray(data.demand)) ? data.demand : null;
           serverData.demandUpdated = typeof data.demandUpdated === "string" ? data.demandUpdated : "";
           serverData.orders = Array.isArray(data.orders) ? data.orders : [];
-          if (confirmItem === null && !leavingItem) renderShortages();
-          renderMessageBoard();
-          if (typeof renderOrderRecent === "function") renderOrderRecent();
+          var sig = liveDataSig();
+          var changed = sig !== lastRenderSig;
+          lastRenderSig = sig;
+          if (changed || shortageNotice || shortageSendError) {
+            if (confirmItem === null && !leavingItem) renderShortages();
+            renderMessageBoard();
+            if (typeof renderOrderRecent === "function") renderOrderRecent();
+          }
           updateStoryFill();
           updateLabLive();
         }).catch(function () {
           refreshInFlight = false;
           refreshFailures++;
           serverData.error = true;
-          if (confirmItem === null && !leavingItem) renderShortages();
-          renderMessageBoard();
+          var sig = liveDataSig();
+          if (sig !== lastRenderSig) {
+            lastRenderSig = sig;
+            if (confirmItem === null && !leavingItem) renderShortages();
+            renderMessageBoard();
+          }
           scheduleRefreshRetry();
         });
       }
@@ -1069,10 +1148,13 @@
         setTimeout(function () { layer.remove(); }, 1400);
       }
 
-      /* Animated number: counts toward the new value, pops on change. */
+      /* Animated number: counts toward the new value, pops on change.
+         Giá trị không đổi (vòng làm mới 15 giây gọi lại) thì chỉ ghi
+         chữ, không phát lại hiệu ứng nảy số gây cảm giác giật. */
       function animateNumber(span, to, format) {
         var from = typeof span._val === "number" ? span._val : to;
         span._val = to;
+        if (from === to) { span.textContent = format(to); return; }
         span.classList.remove("num-pop");
         void span.offsetWidth;
         span.classList.add("num-pop");
@@ -1121,6 +1203,8 @@
         set("currentShortagesTitle", T("Đang thiếu hiện tại", "Currently low / out"));
         set("reportTitle", T("Báo hàng thiếu", "Report low stock"));
         set("exportReportBtnText", T("Xuất report cho sếp", "Export report for the boss"));
+        var scb = document.getElementById("shortageCompactBtn");
+        if (scb) scb.textContent = shortageCompact ? T("Mở rộng", "Expand") : T("Rút gọn", "Compact");
         set("quickReportText", T("Gửi report cho sếp", "Send report to the boss"));
         set("topMsgText", T("Nhắn tin cho trợ lí", "Message the assistant"));
         var qbar = document.getElementById("quickBar");
@@ -1226,6 +1310,7 @@
       /* ================= Shortage list ================= */
       var confirmItem = null;
       var leavingItem = null;
+      var shortageCompact = false;
       var shortagePersonError = "";
       var shortageSendError = "";
       var shortageNotice = "";
@@ -1233,6 +1318,11 @@
       function renderShortages() {
         var wrap = $("#shortageListWrap");
         wrap.innerHTML = "";
+        var compactBtn = document.getElementById("shortageCompactBtn");
+        if (compactBtn) {
+          compactBtn.setAttribute("aria-pressed", shortageCompact ? "true" : "false");
+          compactBtn.textContent = shortageCompact ? T("Mở rộng", "Expand") : T("Rút gọn", "Compact");
+        }
         var pill = $("#shortageCountPill");
         var badge = $("#shortageBadge");
         if (serverData.shortages.length > 0) {
@@ -1275,7 +1365,7 @@
               "Nothing is low right now. When a new report comes in, the item will appear here.")));
           return;
         }
-        var ul = el("ul", "shortage-list");
+        var ul = el("ul", "shortage-list" + (shortageCompact ? " compact" : ""));
         serverData.shortages.forEach(function (s) {
           var li = el("li");
           if (leavingItem === s.item) li.className = "row-exit";
@@ -2571,8 +2661,14 @@
 
       /* ================= Đặt hàng (Shop 2, 3, 4, 5) =================
          Cho nhân viên các shop không đặt qua email được: chọn shop,
-         điền tên, tick món trong đúng catalog 201 món và nhập số
-         lượng cần — cùng cách làm với form báo hàng thiếu. Gửi một
+         điền tên, tick món trong đúng catalog 201 món — cùng cách
+         làm với form báo hàng thiếu. Số lượng của từng món là tùy
+         chọn (bỏ trống vẫn gửi được) và mỗi món có ô ghi chú riêng
+         đi kèm món khi gửi. Có thêm đặt hàng bằng ảnh: chụp danh
+         sách viết tay, trang quét chữ ngay trên máy rồi tự tick
+         món khớp; dòng nào không chắc thì hỏi lại thành viên ngay
+         trên trang (khối vàng chọn đúng món / bỏ qua) chứ không
+         đoán bừa. Gửi một
          POST placeOrder duy nhất về cùng máy chủ Apps Script
          (backend ghi vào tab Đơn hàng của cùng Sheet và tính đơn
          web là yêu cầu mới nhất của shop đó khi đối chiếu nhu cầu:
@@ -2590,9 +2686,13 @@
       var orderState = {
         shop: "", personName: "",
         search: "", cat: "Tất cả", listExpanded: false,
-        selected: [], /* [{name, qty}] */
+        selected: [], /* [{name, qty, note}] — qty và note đều không bắt buộc */
         note: "", errors: {}, sendError: "", sent: null,
-        sentFallback: null, sending: false
+        sentFallback: null, sending: false,
+        /* Đặt hàng bằng ảnh: scanAsk là các dòng OCR chưa khớp chắc
+           đang chờ thành viên xác nhận lại; scanStatus là dòng trạng
+           thái hiển thị dưới nút chụp ảnh. */
+        scanBusy: false, scanStatus: "", scanAsk: []
       };
 
       function orderSelectedEntry(name) {
@@ -2605,7 +2705,7 @@
         if (orderSelectedEntry(name)) {
           orderState.selected = orderState.selected.filter(function (x) { return x.name !== name; });
         } else {
-          orderState.selected.push({ name: name, qty: "" });
+          orderState.selected.push({ name: name, qty: "", note: "" });
         }
         if (orderState.selected.length > 0) orderState.errors.item = "";
       }
@@ -2636,7 +2736,10 @@
         lines.push(T("Ngày giờ: ", "Date/time: ") + reportNowText());
         lines.push("");
         sent.items.forEach(function (it) {
-          lines.push("- " + it.item + " × " + it.qty);
+          var line = "- " + it.item;
+          if (it.quantity) line += " × " + it.quantity;
+          if (it.note) line += " — " + it.note;
+          lines.push(line);
         });
         if (sent.note) lines.push("", T("Ghi chú: ", "Note: ") + sent.note);
         return lines.join("\n");
@@ -2652,8 +2755,8 @@
         head.appendChild(el("h2", null, T("Đặt hàng từ Shop 1", "Order stock from Shop 1")));
         section.appendChild(head);
         section.appendChild(el("p", "lab-note", T(
-          "Dành cho nhân viên Shop 2, 3, 4, 5 không đặt qua email được. Chọn shop của bạn, điền tên, tick các món cần và nhập số lượng — đơn gửi thẳng về hệ thống của Shop 1, không cần đăng nhập. Đơn trên web được tính là yêu cầu mới nhất của shop bạn khi đối chiếu với Shop 1.",
-          "For staff at Shops 2, 3, 4, 5 who can't order by email. Pick your shop, enter your name, tick the items you need and enter quantities — the order goes straight into Shop 1's system, no sign-in needed. A web order counts as your shop's newest request when checked against Shop 1.")));
+          "Dành cho nhân viên Shop 2, 3, 4, 5 không đặt qua email được. Chọn shop của bạn, điền tên, tick các món cần — số lượng ghi cũng được, bỏ trống cũng gửi được, và mỗi món có ô ghi chú riêng. Cũng có thể chụp ảnh danh sách viết tay để trang tự điền món. Đơn gửi thẳng về hệ thống của Shop 1, không cần đăng nhập, và được tính là yêu cầu mới nhất của shop bạn khi đối chiếu với Shop 1.",
+          "For staff at Shops 2, 3, 4, 5 who can't order by email. Pick your shop, enter your name and tick the items you need — quantities are optional, and each item has its own note field. You can also photograph a handwritten list and the page fills the items in for you. The order goes straight into Shop 1's system, no sign-in needed, and counts as your shop's newest request when checked against Shop 1.")));
         panel.appendChild(section);
 
         var formSection = el("section", "block");
@@ -2695,7 +2798,9 @@
           orderState.sent.items.forEach(function (it) {
             var row = el("div", "row");
             row.appendChild(el("dt", null, it.item));
-            row.appendChild(el("dd", null, "× " + it.qty));
+            var ddText = it.quantity ? "× " + it.quantity : T("chưa ghi số lượng", "no quantity given");
+            if (it.note) ddText += " · " + it.note;
+            row.appendChild(el("dd", null, ddText));
             dl.appendChild(row);
           });
           var prow = el("div", "row");
@@ -2731,6 +2836,7 @@
             orderState.selected = []; orderState.note = "";
             orderState.search = ""; orderState.cat = "Tất cả"; orderState.listExpanded = false;
             orderState.errors = {}; orderState.sent = null; orderState.sendError = "";
+            orderState.scanAsk = []; orderState.scanStatus = ""; orderState.scanBusy = false;
             renderOrderForm();
           });
           card.appendChild(again);
@@ -2853,6 +2959,38 @@
         errItem.id = "orderErrItem";
         errItem.hidden = !orderState.errors.item;
         cItems.appendChild(errItem);
+        /* Đặt hàng bằng ảnh: chụp danh sách viết tay / chụp màn hình
+           đơn, trang quét chữ (OCR ngay trên máy) rồi tự tick các
+           món khớp catalog kèm số lượng đọc được. Dòng nào quét
+           không chắc thì hiện khối hỏi lại ngay dưới nút để thành
+           viên tự chọn đúng món — không tự đoán bừa. */
+        var scanBlock = el("div", "scan-block");
+        var scanBtn = el("button", "scan-btn");
+        scanBtn.type = "button";
+        scanBtn.id = "orderScanBtn";
+        scanBtn.disabled = orderState.scanBusy;
+        scanBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>' +
+          escapeHtml(orderState.scanBusy ? T("Đang quét ảnh…", "Scanning photo…") : T("Đặt bằng ảnh chụp danh sách", "Order from a photo of your list")) + "</span>";
+        scanBtn.addEventListener("click", function () {
+          var fi = document.getElementById("orderScanFile");
+          if (fi) fi.click();
+        });
+        scanBlock.appendChild(scanBtn);
+        var scanFile = document.createElement("input");
+        scanFile.type = "file";
+        scanFile.id = "orderScanFile";
+        scanFile.accept = "image/*";
+        scanFile.setAttribute("capture", "environment");
+        scanFile.hidden = true;
+        scanFile.addEventListener("change", onOrderScanPicked);
+        scanBlock.appendChild(scanFile);
+        var scanStatus = el("p", "scan-status" + (orderState.scanBusy ? " busy" : ""), orderState.scanStatus);
+        scanStatus.id = "orderScanStatus";
+        scanStatus.setAttribute("aria-live", "polite");
+        scanStatus.hidden = !orderState.scanStatus;
+        scanBlock.appendChild(scanStatus);
+        scanBlock.appendChild(buildScanAskBlock());
+        cItems.appendChild(scanBlock);
         form.appendChild(cItems);
 
         /* 4 · Ghi chú */
@@ -3003,18 +3141,246 @@
       }
       function buildOrderOptDetail(entry) {
         var det = el("div", "opt-detail");
-        var ql = el("span", "opt-qty-label", T("Số lượng cần đặt", "Quantity needed"));
+        var ql = el("span", "opt-qty-label", T("Số lượng cần đặt (không bắt buộc)", "Quantity needed (optional)"));
         ql.style.marginTop = "0.25rem";
         det.appendChild(ql);
         var q = document.createElement("input");
         q.type = "text"; q.className = "text-input";
         q.style.marginTop = "0.375rem";
         q.value = entry.qty;
-        q.placeholder = T("Ví dụ: 2 thùng, 5kg, 10 chai…", "E.g. 2 boxes, 5kg, 10 bottles…");
+        q.placeholder = T("Ví dụ: 2 thùng, 5kg, 10 chai… — bỏ trống cũng gửi được", "E.g. 2 boxes, 5kg, 10 bottles… — you can leave this blank");
         q.setAttribute("aria-label", T("Số lượng cần đặt của ", "Quantity needed for ") + entry.name);
         q.addEventListener("input", function () { entry.qty = q.value; });
         det.appendChild(q);
+        /* Ghi chú riêng của món này (vd "lấy loại ít cay", "cần
+           trước thứ 6") — đi kèm món khi gửi đơn, tách khỏi ghi chú
+           chung của cả đơn ở mục 4. */
+        var nl = el("span", "opt-note-label", T("Ghi chú cho món này (không bắt buộc)", "Note for this item (optional)"));
+        det.appendChild(nl);
+        var ni = document.createElement("input");
+        ni.type = "text"; ni.className = "text-input opt-note-input";
+        ni.value = entry.note || "";
+        ni.placeholder = T("Ví dụ: cần gấp, lấy loại lớn…", "E.g. urgent, large size…");
+        ni.setAttribute("aria-label", T("Ghi chú cho ", "Note for ") + entry.name);
+        ni.addEventListener("input", function () { entry.note = ni.value; });
+        det.appendChild(ni);
         return det;
+      }
+
+      /* ================= Đặt hàng bằng ảnh =================
+         Thành viên chụp danh sách viết tay (hoặc ảnh chụp màn hình
+         đơn): ảnh được nén ngay trên máy rồi quét chữ bằng
+         Tesseract.js (tải từ CDN ở lần dùng đầu tiên, chạy hoàn
+         toàn phía trình duyệt — ảnh không gửi đi đâu). Mỗi dòng
+         quét được tách số lượng + tên món, khớp với catalog bằng
+         cùng bộ khớp của tính năng giọng nói (matchCatalogItem):
+         khớp chắc thì tự tick món kèm số lượng đọc được; dòng nào
+         không khớp chắc thì KHÔNG đoán bừa — đưa vào danh sách
+         "hỏi lại" bên dưới để thành viên tự chọn đúng món trong
+         vài gợi ý gần nhất hoặc bỏ qua dòng đó. */
+      var SCAN_UNITS = ["thung", "box", "boxes", "kg", "g", "gr", "chai", "lon", "can", "cans", "pkt", "pack", "packs", "bag", "bags", "bich", "hop", "cai", "pcs", "pc", "l", "ml", "dozen", "ta", "lit", "litre", "liter", "thùng", "bịch", "hộp", "cái", "tá"];
+      function setScanStatus(text, busy) {
+        orderState.scanStatus = text;
+        if (typeof busy === "boolean") orderState.scanBusy = busy;
+        var n = document.getElementById("orderScanStatus");
+        if (n) {
+          n.textContent = text;
+          n.hidden = !text;
+          n.classList.toggle("busy", !!orderState.scanBusy);
+        }
+        var b = document.getElementById("orderScanBtn");
+        if (b) b.disabled = !!orderState.scanBusy;
+      }
+      var tesseractPromise = null;
+      function loadTesseract() {
+        if (window.Tesseract) return Promise.resolve(window.Tesseract);
+        if (tesseractPromise) return tesseractPromise;
+        tesseractPromise = new Promise(function (resolve, reject) {
+          var s = document.createElement("script");
+          s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.0.5/dist/tesseract.min.js";
+          s.onload = function () {
+            if (window.Tesseract) resolve(window.Tesseract);
+            else { tesseractPromise = null; reject(new Error("tesseract missing")); }
+          };
+          s.onerror = function () { tesseractPromise = null; reject(new Error("tesseract load failed")); };
+          document.head.appendChild(s);
+        });
+        return tesseractPromise;
+      }
+      function runOcrOnImage(dataUrl) {
+        return loadTesseract().then(function (Tess) {
+          return Tess.recognize(dataUrl, "eng", {
+            logger: function (m) {
+              if (m && m.status === "recognizing text") {
+                setScanStatus(T("Đang quét chữ trong ảnh… ", "Scanning the photo… ") + Math.round((m.progress || 0) * 100) + "%", true);
+              }
+            }
+          });
+        }).then(function (result) {
+          return (result && result.data && result.data.text) || "";
+        });
+      }
+      /* Tách một dòng chữ quét được thành { name, qty, raw }: nhận
+         các kiểu ghi phổ biến "2 thùng Mayo", "Mayo x2", "Mayo x 2",
+         "Mayo 2". Không thấy số thì qty để trống (số lượng vốn
+         không bắt buộc trong đơn). */
+      function parseScanLine(raw) {
+        var line = String(raw || "").trim().replace(/^[-•*·>]+\s*/, "");
+        if (!line) return null;
+        var qty = "", name = line, m;
+        m = line.match(/^(.*?)\s*[x×]\s*(\d+(?:[.,]\d+)?)\s*([a-zA-ZÀ-ỹ]+)?\s*$/);
+        if (m && m[1].trim().length >= 2) {
+          name = m[1].trim();
+          qty = m[2] + (m[3] ? " " + m[3] : "");
+        } else if ((m = line.match(/^(\d+(?:[.,]\d+)?)\s+(\S+)\s+(.+)$/)) && SCAN_UNITS.indexOf(norm(m[2])) !== -1) {
+          qty = m[1] + " " + m[2];
+          name = m[3].trim();
+        } else if ((m = line.match(/^(\d+(?:[.,]\d+)?)\s+(.+)$/))) {
+          qty = m[1];
+          name = m[2].trim().replace(/^[x×]\s+/, "");
+        } else if ((m = line.match(/^(.*\D)\s+(\d+(?:[.,]\d+)?)\s*(kg|g|ml|l|thung|box|chai|lon|pkt|bag|hop|bich|cai|pcs)$/i))) {
+          name = m[1].trim();
+          qty = m[2] + (m[3] ? " " + m[3] : "");
+        } else if ((m = line.match(/^(.*\D)\s+(\d+(?:[.,]\d+)?)$/))) {
+          name = m[1].trim();
+          qty = m[2];
+        }
+        if (!/[a-zA-ZÀ-ỹ]{2,}/.test(name)) return null;
+        return { name: name, qty: qty, raw: line };
+      }
+      /* Gợi ý các món gần nhất cho một dòng chưa khớp chắc: chấm
+         theo số từ trùng với tên món trong catalog (cùng cách chấm
+         của matchCatalogItem), lấy tối đa `limit` món điểm cao nhất
+         để thành viên chọn lại. */
+      function catalogCandidates(text, limit) {
+        var tokens = expandVietnamese(voiceTokens(text)).filter(function (t) { return t.length >= 2; });
+        if (!tokens.length) return [];
+        var scored = [];
+        Object.keys(CATALOG).forEach(function (c) {
+          CATALOG[c].forEach(function (n) {
+            var nTokens = norm(n).split(/[^a-z0-9]+/).filter(function (w) { return w.length > 0; });
+            var hit = 0;
+            tokens.forEach(function (t) {
+              for (var i = 0; i < nTokens.length; i++) {
+                var nt = nTokens[i];
+                if (nt === t || (t.length >= 3 && nt.length >= 3 && (nt.indexOf(t) !== -1 || t.indexOf(nt) !== -1))) { hit++; return; }
+              }
+            });
+            if (hit > 0) scored.push({ name: n, score: hit / tokens.length, hit: hit });
+          });
+        });
+        scored.sort(function (a, b) {
+          return (b.score - a.score) || (b.hit - a.hit) || (a.name.length - b.name.length);
+        });
+        var out = [];
+        scored.slice(0, limit || 3).forEach(function (s) { out.push(s.name); });
+        return out;
+      }
+      function applyScanText(text) {
+        var added = 0, asked = 0, seenAsk = {};
+        String(text || "").split(/\r?\n/).forEach(function (rawLine) {
+          var parsed = parseScanLine(rawLine);
+          if (!parsed) return;
+          var match = matchCatalogItem(parsed.name);
+          if (match) {
+            var entry = orderSelectedEntry(match);
+            if (!entry) {
+              orderState.selected.push({ name: match, qty: parsed.qty || "", note: "" });
+              added++;
+            } else if (parsed.qty && !entry.qty) { entry.qty = parsed.qty; }
+          } else {
+            var key = norm(parsed.raw);
+            if (seenAsk[key]) return;
+            seenAsk[key] = true;
+            orderState.scanAsk.push({
+              raw: parsed.raw, qty: parsed.qty,
+              candidates: catalogCandidates(parsed.name, 3)
+            });
+            asked++;
+          }
+        });
+        if (orderState.selected.length > 0) orderState.errors.item = "";
+        return { added: added, asked: asked };
+      }
+      function onOrderScanPicked(ev) {
+        var input = ev.target;
+        var f = input.files && input.files[0];
+        input.value = "";
+        if (!f || orderState.scanBusy) return;
+        orderState.scanBusy = true;
+        orderState.scanAsk = [];
+        orderState.scanStatus = T("Đang đọc ảnh…", "Reading the photo…");
+        renderOrderForm();
+        compressInvoiceImage(f).then(function (dataUrl) {
+          return runOcrOnImage(dataUrl);
+        }).then(function (text) {
+          orderState.scanBusy = false;
+          var res = applyScanText(text);
+          if (res.added === 0 && res.asked === 0) {
+            orderState.scanStatus = T("Chưa đọc được món nào từ ảnh này. Thử chụp rõ hơn, đủ sáng, chụp thẳng vào danh sách — hoặc tick món thủ công ở danh sách bên trên.", "Couldn't read any items from this photo. Try a clearer, well-lit, straight-on shot of the list — or tick items manually in the list above.");
+          } else {
+            var msg = T("Đã tự điền " + res.added + " món từ ảnh — kiểm tra lại số lượng trong danh sách đã tick bên trên.", "Filled in " + res.added + (res.added === 1 ? " item" : " items") + " from the photo — check the quantities in the ticked list above.");
+            if (res.asked > 0) msg += T(" Còn " + res.asked + " dòng trang chưa chắc chắn: chọn đúng món ở khung vàng ngay bên dưới giúp nhé.", " " + res.asked + (res.asked === 1 ? " line is" : " lines are") + " uncertain: pick the right item in the yellow box just below.");
+            orderState.scanStatus = msg;
+            if (res.added > 0) showToast(T("Đã điền " + res.added + " món từ ảnh chụp.", "Filled " + res.added + " items from the photo."));
+          }
+          renderOrderForm();
+        }).catch(function () {
+          orderState.scanBusy = false;
+          orderState.scanStatus = T("Quét ảnh chưa được — có thể do mạng (lần đầu trang cần tải bộ quét chữ) hoặc ảnh quá mờ. Kiểm tra mạng rồi bấm nút chụp lại, hoặc tick món thủ công ở danh sách bên trên.", "The photo scan didn't work — it may be the connection (the text scanner downloads on first use) or a blurry photo. Check the connection and try again, or tick items manually in the list above.");
+          renderOrderForm();
+        });
+      }
+      /* Khối "hỏi lại thành viên": mỗi dòng quét chưa chắc hiện
+         nguyên văn dòng chữ đọc được + các món gợi ý gần nhất để
+         chạm chọn, hoặc bỏ qua. Chọn xong dòng đó biến mất; món
+         được chọn tick vào đơn với số lượng đã đọc được. */
+      function buildScanAskBlock() {
+        var box = el("div");
+        box.id = "orderScanAsk";
+        if (!orderState.scanAsk.length) return box;
+        var wrap = el("div", "scan-ask");
+        wrap.appendChild(el("p", "scan-ask-title", T(
+          "Trang chưa chắc các dòng dưới đây trong ảnh — chọn đúng món giúp nhé, dòng nào không cần thì bấm “Bỏ qua”:",
+          "The page isn't sure about these lines from the photo — tap the right item for each, or “Skip” the ones you don't need:")));
+        orderState.scanAsk.forEach(function (ask, idx) {
+          var item = el("div", "scan-ask-item");
+          var raw = el("p", "scan-ask-raw");
+          raw.appendChild(document.createTextNode("“" + ask.raw + "”"));
+          if (ask.qty) raw.appendChild(el("span", "scan-ask-qty", " · " + T("số lượng đọc được: ", "quantity read: ") + ask.qty));
+          item.appendChild(raw);
+          var cands = el("div", "scan-ask-cands");
+          ask.candidates.forEach(function (cand) {
+            var b = el("button", "scan-cand-btn", cand);
+            b.type = "button";
+            b.addEventListener("click", function () { resolveScanAsk(idx, cand); });
+            cands.appendChild(b);
+          });
+          if (!ask.candidates.length) {
+            cands.appendChild(el("span", "scan-status", T("Không có món nào gần giống — tick thủ công ở danh sách bên trên.", "No close matches — tick it manually in the list above.")));
+          }
+          var skip = el("button", "scan-skip-btn", T("Bỏ qua dòng này", "Skip this line"));
+          skip.type = "button";
+          skip.addEventListener("click", function () { resolveScanAsk(idx, null); });
+          cands.appendChild(skip);
+          item.appendChild(cands);
+          wrap.appendChild(item);
+        });
+        box.appendChild(wrap);
+        return box;
+      }
+      function resolveScanAsk(idx, chosenName) {
+        var ask = orderState.scanAsk[idx];
+        if (!ask) return;
+        if (chosenName) {
+          var entry = orderSelectedEntry(chosenName);
+          if (!entry) orderState.selected.push({ name: chosenName, qty: ask.qty || "", note: "" });
+          else if (ask.qty && !entry.qty) entry.qty = ask.qty;
+          if (orderState.selected.length > 0) orderState.errors.item = "";
+          showToast(T("Đã thêm món: ", "Added item: ") + chosenName);
+        }
+        orderState.scanAsk.splice(idx, 1);
+        renderOrderForm();
       }
 
       function submitOrder(e) {
@@ -3024,14 +3390,8 @@
         if (!orderState.shop) errs.shop = T("Chọn shop của bạn trước.", "Choose your shop first.");
         if (!orderState.personName.trim()) errs.person = T("Điền tên của bạn trước khi gửi đơn.", "Enter your name before sending the order.");
         if (orderState.selected.length === 0) errs.item = T("Chọn ít nhất một mặt hàng trong danh sách.", "Choose at least one item from the list.");
-        var missingQty = [];
-        orderState.selected.forEach(function (en) {
-          if (!en.qty.trim()) missingQty.push(en.name);
-        });
-        if (orderState.selected.length > 0 && missingQty.length > 0) {
-          errs.item = T("Nhập số lượng cho: " + missingQty.map(function (n) { return "“" + n + "”"; }).join(", ") + ".",
-            "Enter a quantity for: " + missingQty.map(function (n) { return "“" + n + "”"; }).join(", ") + ".");
-        }
+        /* Số lượng là tùy chọn: món chưa ghi số lượng vẫn gửi được,
+           Shop 1 sẽ đối chiếu lại với shop khi chuẩn bị hàng. */
         orderState.errors = errs;
         orderState.sendError = "";
         orderState.sentFallback = null;
@@ -3041,7 +3401,7 @@
           action: "placeOrder",
           shop: orderState.shop,
           reporter: orderState.personName.trim(),
-          items: orderState.selected.map(function (en) { return { item: en.name, quantity: en.qty.trim() }; }),
+          items: orderState.selected.map(function (en) { return { item: en.name, quantity: en.qty.trim(), note: (en.note || "").trim() }; }),
           note: orderState.note.trim()
         };
         orderState.sending = true;
@@ -3116,7 +3476,7 @@
           if (Array.isArray(o.items)) {
             itemsText = o.items.map(function (it) {
               if (typeof it === "string") return it;
-              if (it && typeof it === "object") return (it.item || "") + (it.quantity ? " × " + it.quantity : "");
+              if (it && typeof it === "object") return (it.item || "") + (it.quantity ? " × " + it.quantity : "") + (it.note ? " (" + it.note + ")" : "");
               return "";
             }).filter(function (x) { return x; }).join(", ");
           } else if (typeof o.items === "string") { itemsText = o.items; }
@@ -4241,7 +4601,7 @@
         var renderer;
         try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); }
         catch (e) { mount.textContent = T("Thiết bị không hỗ trợ 3D.", "This device can't show 3D."); return; }
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
         mount.appendChild(renderer.domElement);
         var scene = new THREE.Scene();
         var camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
@@ -4315,6 +4675,7 @@
         function frame(now) {
           if (!whPulse.running) return;
           whPulse.raf = requestAnimationFrame(frame);
+          if (document.hidden) return;
           if (!dragging && Math.abs(vel) > 0.0004) { group.rotation.y += vel; vel *= 0.95; }
           var pulse = 0.55 + 0.45 * Math.sin(now / 280);
           Object.keys(meshes).forEach(function (k) {
@@ -5303,12 +5664,23 @@
           btn._magnetBound = true;
           btn.classList.add("magnetic");
           btn.addEventListener("pointermove", function (e) {
-            var r = btn.getBoundingClientRect();
-            var x = e.clientX - (r.left + r.width / 2);
-            var y = e.clientY - (r.top + r.height / 2);
-            btn.style.transform = "translate(" + (x * 0.18) + "px," + (y * 0.28) + "px)";
+            /* Gộp các sự kiện di chuột vào từng khung hình: đọc
+               getBoundingClientRect + ghi transform trên mọi sự
+               kiện pointermove thô làm trình duyệt phải tính lại
+               bố cục liên tục — nguyên nhân nút bị "rít" khi rê. */
+            btn._magnetX = e.clientX;
+            btn._magnetY = e.clientY;
+            if (btn._magnetRaf) return;
+            btn._magnetRaf = requestAnimationFrame(function () {
+              btn._magnetRaf = 0;
+              var r = btn.getBoundingClientRect();
+              var x = btn._magnetX - (r.left + r.width / 2);
+              var y = btn._magnetY - (r.top + r.height / 2);
+              btn.style.transform = "translate(" + (x * 0.18) + "px," + (y * 0.28) + "px)";
+            });
           });
           btn.addEventListener("pointerleave", function () {
+            if (btn._magnetRaf) { cancelAnimationFrame(btn._magnetRaf); btn._magnetRaf = 0; }
             btn.animate([{ transform: btn.style.transform }, { transform: "translate(0,0)" }],
               { duration: 380, easing: "cubic-bezier(.34,1.56,.64,1)" }).onfinish = function () { btn.style.transform = ""; };
           });
@@ -5449,6 +5821,13 @@
           bowlTapX = null; bowlTapY = null;
         });
       }
+      /* Nút Rút gọn / Mở rộng của danh sách đang thiếu: thu mỗi dòng
+         còn tên món + nhãn tình trạng để lướt nhanh danh sách dài. */
+      var shortageCompactBtnEl = document.getElementById("shortageCompactBtn");
+      if (shortageCompactBtnEl) shortageCompactBtnEl.addEventListener("click", function () {
+        shortageCompact = !shortageCompact;
+        renderShortages();
+      });
       applyStaticLanguage();
       var firstPanel = document.getElementById("panel-shortage");
       if (firstPanel && !reducedMotion()) {
@@ -5605,7 +5984,7 @@
           if (wrap) wrap.style.display = "none";
           return;
         }
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = THREE.PCFShadowMap;
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -5737,7 +6116,7 @@
           requestAnimationFrame(loop);
           var dt = Math.min(0.05, (now - last) / 1000);
           last = now;
-          if (!visible) return;
+          if (!visible || document.hidden) return;
           spin += dt * 0.45;
           curSpin += (targetSpin - curSpin) * Math.min(1, dt * 6);
           curTiltX += (targetTiltX - curTiltX) * Math.min(1, dt * 6);
