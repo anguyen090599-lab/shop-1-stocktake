@@ -1926,7 +1926,7 @@
           formState.sent.items.forEach(function (it) {
             var row = el("div", "row");
             row.appendChild(el("dt", null, it.item));
-            row.appendChild(el("dd", null, statusLabel(it.status) + " · " + it.qty));
+            row.appendChild(el("dd", null, statusLabel(it.status) + " · " + (it.qty || "—")));
             dl.appendChild(row);
           });
           var prow = el("div", "row");
@@ -2162,7 +2162,7 @@
         });
         det.appendChild(sg);
 
-        var ql = el("span", "opt-qty-label", T("Số lượng còn lại", "Quantity left"));
+        var ql = el("span", "opt-qty-label", T("Số lượng còn lại (không bắt buộc)", "Quantity left (optional)"));
         det.appendChild(ql);
         var q = document.createElement("input");
         q.type = "text"; q.className = "text-input";
@@ -2172,19 +2172,8 @@
         q.setAttribute("aria-label", T("Số lượng còn lại của ", "Quantity left for ") + entry.name);
         q.addEventListener("input", function () {
           entry.qty = q.value;
-          if (q.value.trim() && formState.errors.qtyNames) {
-            var idx = formState.errors.qtyNames.indexOf(entry.name);
-            if (idx !== -1) {
-              formState.errors.qtyNames.splice(idx, 1);
-              var et = det.querySelector(".err-text");
-              if (et) et.remove();
-            }
-          }
         });
         det.appendChild(q);
-        if (formState.errors.qtyNames && formState.errors.qtyNames.indexOf(entry.name) !== -1) {
-          det.appendChild(el("p", "err-text", T("Nhập số lượng còn lại cho món này.", "Enter the quantity left for this item.")));
-        }
         return det;
       }
       function renderSelectedCount() {
@@ -2209,16 +2198,10 @@
         if (formState.sending) return;
         var errs = {};
         if (formState.selected.length === 0) errs.item = T("Chọn ít nhất một mặt hàng trong danh sách.", "Choose at least one item from the list.");
-        var qtyNames = [];
-        formState.selected.forEach(function (en) { if (!en.qty.trim()) qtyNames.push(en.name); });
-        if (qtyNames.length > 0) errs.qtyNames = qtyNames;
         if (!state.person) errs.person = T("Chọn người báo.", "Choose who is reporting.");
         formState.errors = errs;
         formState.sendError = "";
         if (Object.keys(errs).length > 0) {
-          /* Mở hết danh sách để các món thiếu số lượng (đang báo lỗi
-             ngay trong hàng của chúng) hiện ra cho người báo thấy. */
-          if (errs.qtyNames) formState.listExpanded = true;
           renderReportForm();
           return;
         }
