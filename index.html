@@ -1085,7 +1085,9 @@
         .tab-enter .card:nth-of-type(3), .tab-enter .group-card:nth-of-type(3) { animation-delay: 80ms; }
         .tab-enter .card:nth-of-type(4), .tab-enter .group-card:nth-of-type(4) { animation-delay: 120ms; }
         .tab-enter .card:nth-of-type(n+5), .tab-enter .group-card:nth-of-type(n+5) { animation-delay: 150ms; }
-        .row-exit { animation: row-exit var(--dur-large) var(--ease-std) 0.08s both; }
+        /* Rời danh sách phải nhanh gọn: 260ms, không chờ 80ms như
+           trước — hiệu ứng càng lâu càng thấy nút xoá "chậm". */
+        .row-exit { animation: row-exit 260ms var(--ease-std) both; }
         .tick-pop { animation: tick-pop 450ms var(--ease-spring) both; }
         .tick-badge svg path { stroke-dashoffset: 26; animation: check-draw var(--dur-std) var(--ease-out) 80ms forwards; }
         .num-pop { animation: num-pop 450ms var(--ease-spring) both; display: inline-block; }
@@ -1339,6 +1341,17 @@
                     sách báo thiếu. */
       var serverData = { loaded: false, error: false, shortages: [], messages: [], demand: null, demandUpdated: "", orders: [], transfers: [], invoices: [], stocktakeDrafts: null, stocktakes: [] };
 
+      /* Chốt chặn cho xoá lạc quan (optimistic delete): món thiếu /
+         đơn web vừa bấm xoá biến mất khỏi giao diện ngay, POST gửi
+         ở nền. Trong lúc POST chưa xong (hoặc một bản GET bắt đầu
+         trước khi xoá nhưng trả về sau), vòng làm mới 15 giây có
+         thể nạp lại món/đơn vừa xoá — hai bảng này giữ định danh
+         của chúng (kèm mốc hết hạn) để refreshData lọc ra, tránh
+         hiện tượng vừa xoá xong lại hiện lại. Gửi lỗi thì bỏ chốt
+         và khôi phục lại như cũ. */
+      var restockGuard = {};
+      var orderDeleteGuard = {};
+
       /* Mọi request đều có hạn giờ: nếu máy chủ Google treo hoặc mạng
          chập chờn, request tự hủy sau hạn giờ thay vì treo vô hạn,
          để vòng thử lại bên dưới có cơ hội chạy. */
@@ -1416,11 +1429,24 @@
           if (refreshRetryTimer) { clearTimeout(refreshRetryTimer); refreshRetryTimer = null; }
           serverData.loaded = true;
           serverData.error = false;
-          serverData.shortages = Array.isArray(data.shortages) ? data.shortages : [];
+          var guardNow = Date.now();
+          serverData.shortages = (Array.isArray(data.shortages) ? data.shortages : []).filter(function (x) {
+            var g = restockGuard[x.item];
+            if (g && g > guardNow) return false;
+            if (g) delete restockGuard[x.item];
+            return true;
+          });
           serverData.messages = Array.isArray(data.messages) ? data.messages : [];
           serverData.demand = (data.demand && typeof data.demand === "object" && !Array.isArray(data.demand)) ? data.demand : null;
           serverData.demandUpdated = typeof data.demandUpdated === "string" ? data.demandUpdated : "";
-          serverData.orders = Array.isArray(data.orders) ? data.orders : [];
+          serverData.orders = (Array.isArray(data.orders) ? data.orders : []).filter(function (o) {
+            if (typeof orderKeyOf !== "function") return true;
+            var k = orderKeyOf(o);
+            var g = orderDeleteGuard[k];
+            if (g && g > guardNow) return false;
+            if (g) delete orderDeleteGuard[k];
+            return true;
+          });
           serverData.transfers = Array.isArray(data.transfers) ? data.transfers : [];
           serverData.invoices = Array.isArray(data.invoices) ? data.invoices : [];
           serverData.stocktakeDrafts = (data.stocktakeDrafts && typeof data.stocktakeDrafts === "object" && !Array.isArray(data.stocktakeDrafts)) ? data.stocktakeDrafts : null;
@@ -1510,6 +1536,18 @@
       }
       function norm(s) {
         return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
+      }
+      /* Gộp thao tác vẽ lại danh sách khi gõ tìm kiếm: gõ liên tục
+         thì chỉ vẽ lại một lần sau khi ngừng ~120ms, thay vì dựng
+         lại cả danh sách (hàng trăm dòng) sau MỖI ký tự — nguyên
+         nhân ô tìm kiếm gõ thấy khựng trên điện thoại yếu. */
+      function debounce(fn, ms) {
+        var timer = null;
+        return function () {
+          var self = this, args = arguments;
+          if (timer) clearTimeout(timer);
+          timer = setTimeout(function () { timer = null; fn.apply(self, args); }, ms);
+        };
       }
 
       var toastTimer = null;
@@ -2095,35 +2133,57 @@
       }
 
       function confirmRestocked(s, okBtn, cancelBtn) {
-        /* Tên người báo không bắt buộc: đã chọn người ở form báo
-           thiếu thì ghi kèm, chưa chọn thì gửi trống. */
+        /* Xoá lạc quan: bấm Xác nhận là món chạy hiệu ứng rời danh
+           sách và biến mất ngay, POST gửi ở nền. Trước đây nút phải
+           chờ máy chủ trả lời xong (thường 1–3 giây, nút đứng ở
+           "Đang gửi…") món mới bắt đầu biến mất, rồi chờ thêm hiệu
+           ứng 560ms + một vòng tải lại — tổng cộng thấy rất chậm.
+           Tên người báo không bắt buộc: đã chọn người ở form báo
+           thiếu thì ghi kèm, chưa chọn thì gửi trống. Gửi lỗi thì
+           món quay lại danh sách kèm thông báo lỗi như cũ. */
+        if (leavingItem === s.item) return; /* chống bấm đúp lúc món đang rời danh sách */
         shortagePersonError = "";
         shortageSendError = "";
-        okBtn.disabled = true;
-        cancelBtn.disabled = true;
-        okBtn.textContent = T("Đang gửi…", "Sending…");
-        apiPost({
+        shortageNotice = "";
+        confirmItem = null;
+        leavingItem = s.item;
+        restockGuard[s.item] = Date.now() + 35000;
+        renderShortages();
+        burstAt();
+        var sent = apiPost({
           action: "reportShortage",
           item: s.item,
           status: "Đã nhập lại",
           quantity: "Đã nhập đủ",
           reporter: state.person || "",
           note: ""
-        }).then(function () {
-          confirmItem = null;
-          leavingItem = s.item;
+        }).then(function () { return true; }, function () { return false; });
+        setTimeout(function () {
+          leavingItem = null;
+          serverData.shortages = serverData.shortages.filter(function (x) { return x.item !== s.item; });
+          shortageNotice = T("Đã xóa " + s.item + " khỏi danh sách thiếu.", "Removed " + s.item + " from the shortage list.");
+          lastRenderSig = liveDataSig();
           renderShortages();
-          burstAt();
-          setTimeout(function () {
-            leavingItem = null;
-            shortageNotice = T("Đã xóa " + s.item + " khỏi danh sách thiếu.", "Removed " + s.item + " from the shortage list.");
-            refreshData();
-          }, reducedMotion() ? 60 : 560);
-        }).catch(function () {
-          shortageSendError = T("Gửi không thành công cho “" + s.item + "” — kiểm tra mạng rồi thử lại. Món vẫn còn trong danh sách.",
-            "Couldn't send for “" + s.item + "” — check your connection and try again. The item is still on the list.");
-          renderShortages();
-        });
+          sent.then(function (ok) {
+            if (ok) {
+              /* Máy chủ đã ghi nhận: giữ chốt thêm 12 giây để một
+                 bản GET bắt đầu trước lúc xoá nhưng về sau không
+                 nạp lại món này, rồi đồng bộ lại ở nền. */
+              restockGuard[s.item] = Date.now() + 12000;
+              refreshData();
+            } else {
+              delete restockGuard[s.item];
+              if (!serverData.shortages.some(function (x) { return x.item === s.item; })) {
+                serverData.shortages.push(s);
+              }
+              shortageNotice = "";
+              shortageSendError = T("Gửi không thành công cho “" + s.item + "” — kiểm tra mạng rồi thử lại. Món vẫn còn trong danh sách.",
+                "Couldn't send for “" + s.item + "” — check your connection and try again. The item is still on the list.");
+              lastRenderSig = liveDataSig();
+              renderShortages();
+            }
+          });
+        }, reducedMotion() ? 60 : 300);
       }
 
       /* Xoá toàn bộ danh sách đang thiếu trong một lần bấm: gửi
@@ -2143,37 +2203,60 @@
         if (cancelBtn) cancelBtn.disabled = true;
         var done = 0;
         var failed = [];
-        function next() {
-          var idx = done + failed.length;
-          if (idx >= items.length) {
-            clearAllBusy = false;
-            if (failed.length === 0) {
-              clearAllConfirming = false;
-              shortageNotice = T("Đã xoá tất cả " + items.length + " món khỏi danh sách thiếu.",
-                "Removed all " + items.length + " items from the shortage list.");
-              burstAt();
-              showToast(T("Đã xoá tất cả món đang thiếu.", "Cleared the whole shortage list."));
-            } else {
-              clearAllError = T(
-                "Đã xoá " + done + "/" + items.length + " món. " + failed.length + " món lỗi: " + failed.map(function (x) { return "“" + x + "”"; }).join(", ") + " — các món lỗi vẫn còn trong danh sách, kiểm tra mạng rồi bấm Xoá tất cả lại.",
-                "Cleared " + done + "/" + items.length + " items. " + failed.length + " failed: " + failed.map(function (x) { return "“" + x + "”"; }).join(", ") + " — the failed items are still on the list; check your connection and clear again.");
-            }
-            refreshData();
-            renderShortages();
-            return;
-          }
-          if (okBtn) okBtn.textContent = T("Đang xoá… (" + (idx + 1) + "/" + items.length + ")", "Clearing… (" + (idx + 1) + "/" + items.length + ")");
-          apiPost({
+        var nextIdx = 0;
+        /* Gửi song song tối đa 4 món cùng lúc thay vì lần lượt từng
+           món một: cách cũ N món = N vòng chờ máy chủ nối tiếp (12
+           món có thể hơn 10 giây mới xoá xong). Mỗi món xong thì
+           gắn restockGuard để vòng làm mới không nạp lại giữa
+           chừng; món lỗi bỏ chốt để còn nguyên trong danh sách. */
+        function progress() {
+          if (okBtn) okBtn.textContent = T("Đang xoá… (" + (done + failed.length) + "/" + items.length + ")", "Clearing… (" + (done + failed.length) + "/" + items.length + ")");
+        }
+        function worker() {
+          if (nextIdx >= items.length) return Promise.resolve();
+          var item = items[nextIdx++];
+          restockGuard[item] = Date.now() + 35000;
+          progress();
+          return apiPost({
             action: "reportShortage",
-            item: items[idx],
+            item: item,
             status: "Đã nhập lại",
             quantity: "Đã nhập đủ",
             reporter: state.person || "",
             note: ""
-          }).then(function () { done++; next(); })
-            .catch(function () { failed.push(items[idx]); next(); });
+          }).then(function () {
+            done++;
+            restockGuard[item] = Date.now() + 12000;
+            progress();
+          }).catch(function () {
+            failed.push(item);
+            delete restockGuard[item];
+            progress();
+          }).then(worker);
         }
-        next();
+        var workers = [];
+        for (var w = 0; w < Math.min(4, items.length); w++) workers.push(worker());
+        Promise.all(workers).then(function () {
+          clearAllBusy = false;
+          /* Bỏ ngay các món đã xoá thành công khỏi dữ liệu hiện
+             tại — danh sách ngắn lại tức thì, không chờ vòng tải
+             lại từ máy chủ. Món lỗi giữ nguyên trong danh sách. */
+          serverData.shortages = serverData.shortages.filter(function (x) { return failed.indexOf(x.item) !== -1; });
+          if (failed.length === 0) {
+            clearAllConfirming = false;
+            shortageNotice = T("Đã xoá tất cả " + items.length + " món khỏi danh sách thiếu.",
+              "Removed all " + items.length + " items from the shortage list.");
+            burstAt();
+            showToast(T("Đã xoá tất cả món đang thiếu.", "Cleared the whole shortage list."));
+          } else {
+            clearAllError = T(
+              "Đã xoá " + done + "/" + items.length + " món. " + failed.length + " món lỗi: " + failed.map(function (x) { return "“" + x + "”"; }).join(", ") + " — các món lỗi vẫn còn trong danh sách, kiểm tra mạng rồi bấm Xoá tất cả lại.",
+              "Cleared " + done + "/" + items.length + " items. " + failed.length + " failed: " + failed.map(function (x) { return "“" + x + "”"; }).join(", ") + " — the failed items are still on the list; check your connection and clear again.");
+          }
+          lastRenderSig = liveDataSig();
+          renderShortages();
+          refreshData();
+        });
       }
 
       /* ================= Report cho sếp =================
@@ -4224,10 +4307,11 @@
         search.id = "itemSearch"; search.type = "search"; search.className = "text-input";
         search.value = formState.search;
         search.placeholder = T("Tìm món… (ví dụ: mayo, rice, gà)", "Search items… (e.g. mayo, rice, chicken)");
+        var renderItemListSoon = debounce(function () { renderItemList(); }, 120);
         search.addEventListener("input", function () {
           formState.search = search.value;
           formState.listExpanded = false;
-          renderItemList();
+          renderItemListSoon();
         });
         c1.appendChild(search);
         var chips = el("div", "chip-row");
@@ -4847,10 +4931,11 @@
         search.id = "orderItemSearch"; search.type = "search"; search.className = "text-input";
         search.value = orderState.search;
         search.placeholder = T("Tìm món… (ví dụ: mayo, rice, gà)", "Search items… (e.g. mayo, rice, chicken)");
+        var renderOrderItemListSoon = debounce(function () { renderOrderItemList(); }, 120);
         search.addEventListener("input", function () {
           orderState.search = search.value;
           orderState.listExpanded = false;
-          renderOrderItemList();
+          renderOrderItemListSoon();
         });
         cItems.appendChild(search);
         var chips = el("div", "chip-row");
@@ -5688,13 +5773,24 @@
 
       /* Xoá hẳn một đơn web đã gửi: gửi action deleteOrder kèm
          định danh đơn (shop + giờ gửi + người đặt, và id nếu máy
-         chủ có trả). Xoá thành công thì bỏ đơn khỏi dữ liệu hiện
-         tại ngay và tải lại từ máy chủ để chắc chắn đồng bộ. */
+         chủ có trả). Xoá lạc quan: đơn biến khỏi danh sách ngay
+         khi bấm, POST gửi ở nền — trước đây phải chờ máy chủ trả
+         lời xong đơn mới biến mất nên thấy chậm. Gửi lỗi thì đơn
+         quay lại đúng vị trí cũ kèm thông báo lỗi. */
       function deleteOrder(o) {
-        if (orderDeleteBusy) return;
-        orderDeleteBusy = true;
+        var k = orderKeyOf(o);
+        if (orderDeleteGuard[k]) return;
+        orderDeleteGuard[k] = Date.now() + 35000;
+        orderDeleteKey = null;
         orderActionError = "";
+        var idx = -1;
+        serverData.orders = (serverData.orders || []).filter(function (x, i) {
+          if (orderKeyOf(x) === k) { idx = i; return false; }
+          return true;
+        });
+        lastRenderSig = liveDataSig();
         renderOrderRecent();
+        showToast(T("Đã xoá đơn của " + (o.shop ? orderShopLabel(String(o.shop)) : "shop") + ".", "Order deleted."));
         apiPost({
           action: "deleteOrder",
           id: o.id || "",
@@ -5702,18 +5798,18 @@
           time: o.time ? String(o.time) : "",
           reporter: o.reporter ? String(o.reporter) : ""
         }).then(function () {
-          orderDeleteBusy = false;
-          orderDeleteKey = null;
-          var k = orderKeyOf(o);
-          serverData.orders = (serverData.orders || []).filter(function (x) { return orderKeyOf(x) !== k; });
-          renderOrderRecent();
+          orderDeleteGuard[k] = Date.now() + 12000;
           refreshData();
-          showToast(T("Đã xoá đơn của " + (o.shop ? orderShopLabel(String(o.shop)) : "shop") + ".", "Order deleted."));
         }).catch(function () {
-          orderDeleteBusy = false;
+          delete orderDeleteGuard[k];
+          var arr = serverData.orders || (serverData.orders = []);
+          if (!arr.some(function (x) { return orderKeyOf(x) === k; })) {
+            arr.splice(Math.min(idx < 0 ? arr.length : idx, arr.length), 0, o);
+          }
           orderActionError = T(
             "Xoá đơn chưa thành công — máy chủ có thể chưa hỗ trợ xoá đơn, hoặc mạng đang chập chờn. Đơn vẫn còn nguyên, thử lại sau.",
             "Couldn't delete the order — the server may not support deleting orders yet, or the connection dropped. The order is unchanged; try again later.");
+          lastRenderSig = liveDataSig();
           renderOrderRecent();
         });
       }
@@ -5969,10 +6065,11 @@
         search.id = "transferItemSearch"; search.type = "search"; search.className = "text-input";
         search.value = transferState.search;
         search.placeholder = T("Tìm món… (ví dụ: mayo, rice, gà)", "Search items… (e.g. mayo, rice, chicken)");
+        var renderTransferItemListSoon = debounce(function () { renderTransferItemList(); }, 120);
         search.addEventListener("input", function () {
           transferState.search = search.value;
           transferState.listExpanded = false;
-          renderTransferItemList();
+          renderTransferItemListSoon();
         });
         cItems.appendChild(search);
         var chips = el("div", "chip-row");
@@ -6541,12 +6638,17 @@
         return null;
       }
       function rowsOf(listId) { return FLAT.filter(function (r) { return r.listId === listId; }); }
+      /* Tra cứu dòng theo key trong O(1): totalsOf() gọi calcOf
+         cho mọi dòng, mà mỗi ký tự gõ trong ô số lại gọi totalsOf
+         vài lần (cộng thêm updateStoryFill cho cả hai bảng) — quét
+         tuyến tính FLAT lồng nhau từng ký tự làm gõ số bị khựng
+         trên điện thoại yếu. */
+      var ROW_BY_KEY = {};
+      FLAT.forEach(function (r) { ROW_BY_KEY[r.key] = r; });
       function calcOf(listId, key) {
         var st = stockState[listId];
         var v = st.values[key] || { stock: "" };
-        var row = null;
-        FLAT.forEach(function (r) { if (r.key === key) row = r; });
-        return calcRow(row, v);
+        return calcRow(ROW_BY_KEY[key] || null, v);
       }
       function totalsOf(listId) {
         var counted = 0, out = 0, orderCount = 0, orderCents = 0;
@@ -6652,9 +6754,10 @@
         search.value = st.search;
         search.placeholder = T("Tìm món trong bảng…", "Search items in this list…");
         search.setAttribute("aria-label", T("Tìm món trong bảng ", "Search items in ") + list.label);
+        var renderStockRowsSoon = debounce(function () { renderStockRows(listId); }, 120);
         search.addEventListener("input", function () {
           st.search = search.value;
-          renderStockRows(listId);
+          renderStockRowsSoon();
         });
         section.appendChild(search);
         var shown = el("p", "shown-line");
@@ -6851,11 +6954,24 @@
         scheduleDraftSave(listId);
       }
 
+      /* Chữ ký của danh sách món hết hàng theo từng bảng: gõ số
+         trong bảng gọi renderFlags mỗi ký tự, nhưng danh sách cờ
+         chỉ đổi khi một món chạm 0 / rời 0 — nội dung không đổi
+         thì bỏ qua, không dựng lại DOM vô ích giữa lúc đang gõ. */
+      var flagsSig = {};
       function renderFlags(listId) {
         var wrap = $("#flags-" + listId);
         if (!wrap) return;
         var list = listById(listId);
         var flags = flagsOf(listId);
+        var sig = lang + "|" + flags.map(function (f) {
+          return f.r.key + ":" + (f.c.flag || "") + ":" + (f.c.stock == null ? "" : f.c.stock);
+        }).join(",");
+        if (flagsSig[listId] === sig && wrap.childNodes.length) {
+          updateProgressNote(listId);
+          return;
+        }
+        flagsSig[listId] = sig;
         wrap.innerHTML = "";
         wrap.appendChild(el("h3", "flags-title", T("Món hết hàng trong lần đếm này (", "Out of stock in this count (") + flags.length + ")"));
         if (flags.length === 0) {
@@ -6879,6 +6995,10 @@
           });
           wrap.appendChild(ul);
         }
+        updateProgressNote(listId);
+      }
+
+      function updateProgressNote(listId) {
         var prog = $("#progress-" + listId);
         var p = stockState[listId].progress;
         if (prog) {
