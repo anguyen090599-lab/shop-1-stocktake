@@ -25,16 +25,19 @@
         --amber-bg: #f7f0dc;
         --green: #3c7a51;
         --green-bg: #eaf2ec;
-        /* Màu riêng cho từng shop phụ trong mục Đơn web gần đây:
-           Shop 2 cam, Shop 3 hồng, Shop 4 xanh dương, Shop 5 xanh ngọc. */
-        --shop2: #b45309;
-        --shop2-bg: #fdf1de;
-        --shop3: #be2a7e;
-        --shop3-bg: #fbeaf4;
-        --shop4: #2563eb;
-        --shop4-bg: #e8effc;
-        --shop5: #0f766e;
-        --shop5-bg: #e0f1ee;
+        /* Màu riêng cho từng shop phụ trong mục Đơn web gần đây,
+           chọn 4 tông khác hẳn nhau để nhìn lướt là phân biệt được
+           ngay: Shop 2 cam, Shop 3 hồng đậm, Shop 4 xanh dương,
+           Shop 5 xanh lá. */
+        --shop2: #e8590c;
+        --shop2-bg: #fdeee2;
+        --shop3: #d6336c;
+        --shop3-bg: #fbe7ef;
+        --shop4: #1971c2;
+        --shop4-bg: #e3effa;
+        --shop5: #2b8a3e;
+        --shop5-bg: #e6f4e9;
+        --shop-chip-fg: #ffffff;
         --shop-other: #6b6560;
         --shop-other-bg: #ececea;
         --font-body: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -62,14 +65,15 @@
           --amber-bg: #2f2817;
           --green: #6cb386;
           --green-bg: #1e2c22;
-          --shop2: #e8a04c;
-          --shop2-bg: #2e2413;
-          --shop3: #e87ab5;
-          --shop3-bg: #2e1a26;
-          --shop4: #7aa5f0;
-          --shop4-bg: #1b2740;
-          --shop5: #4cc2b4;
-          --shop5-bg: #142e2b;
+          --shop2: #ffa94d;
+          --shop2-bg: #33210f;
+          --shop3: #f783ac;
+          --shop3-bg: #331824;
+          --shop4: #74c0fc;
+          --shop4-bg: #16283d;
+          --shop5: #8ce99a;
+          --shop5-bg: #17301d;
+          --shop-chip-fg: #221d18;
           --shop-other: #a8a49c;
           --shop-other-bg: #2a2a28;
           --shadow-card-hover: 0 10px 28px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.3);
@@ -413,15 +417,20 @@
       .order-shop { font-weight: 700; margin: 0; overflow-wrap: anywhere; }
       .order-meta { margin: 0.125rem 0 0; font-size: 0.875rem; color: var(--dim); overflow-wrap: anywhere; }
       .order-items { margin: 0.375rem 0 0; font-size: 0.875rem; overflow-wrap: anywhere; }
-      /* ---------- Đơn web gần đây: chia theo từng shop, mỗi shop một màu ----------
-         Mỗi shop phụ là một khối riêng: dải tiêu đề nhuộm màu của shop đó,
-         các món trong đơn liệt kê dạng gạch đầu dòng (chấm tròn đúng màu shop),
-         kèm nhãn Hết hàng / Sắp hết. Cuối mỗi khối có nút Xem thêm / Rút gọn
-         riêng của shop đó: rút gọn chỉ hiện 2 đơn mới nhất, mỗi đơn 4 món đầu. */
+      /* ---------- Đơn web gần đây: gộp theo ngày, trong ngày chia theo
+         từng shop, mỗi shop một màu thật khác biệt ----------
+         Mỗi ngày là một nhóm thu gọn/mở rộng được (class hist-day-*
+         dùng chung với Lịch sử report). Bên trong ngày, mỗi shop phụ
+         là một khối riêng: VIỀN 2px đúng màu shop, tên shop là CHIP
+         đặc màu shop chữ trắng, dải tiêu đề nhuộm tint của shop,
+         các món trong đơn liệt kê dạng gạch đầu dòng (chấm tròn đúng
+         màu shop), kèm nhãn Hết hàng / Sắp hết. Cuối mỗi khối có nút
+         Xem thêm / Rút gọn riêng của shop đó: rút gọn chỉ hiện 2 đơn
+         mới nhất, mỗi đơn 4 món đầu. */
       .shop-orders-stack { display: flex; flex-direction: column; gap: 0.75rem; }
       .shop-order-group {
         --shop-accent: var(--shop-other); --shop-bg: var(--shop-other-bg);
-        border: 1px solid var(--border); border-radius: 0.75rem;
+        border: 2px solid var(--shop-accent); border-radius: 0.75rem;
         background: var(--surface); overflow: hidden;
       }
       .shop-order-group[data-shop="Shop 2"] { --shop-accent: var(--shop2); --shop-bg: var(--shop2-bg); }
@@ -435,8 +444,9 @@
       }
       .shop-order-dot { width: 0.75rem; height: 0.75rem; border-radius: 9999px; background: var(--shop-accent); flex-shrink: 0; }
       .shop-order-title {
-        font-family: var(--font-display); font-size: 1rem; font-weight: 800;
-        letter-spacing: -0.01em; color: var(--shop-accent); margin: 0; overflow-wrap: anywhere;
+        font-family: var(--font-display); font-size: 0.9375rem; font-weight: 800;
+        letter-spacing: -0.01em; color: var(--shop-chip-fg, #fff); background: var(--shop-accent);
+        border-radius: 9999px; padding: 0.3125rem 0.75rem; margin: 0; overflow-wrap: anywhere;
       }
       .shop-order-count {
         margin-left: auto; border-radius: 9999px; background: var(--surface);
@@ -6210,9 +6220,11 @@
       }
 
       /* Trạng thái Xem thêm / Rút gọn của từng khối shop trong mục
-         Đơn web gần đây: khóa là tên shop ("Shop 2"…), true = đang
-         mở rộng xem hết. Chỉ giữ trong phiên xem trang này, không
-         lưu trữ — lần tải lại trang quay về dạng rút gọn. */
+         Đơn web gần đây: khóa là "ngày|tên shop" (ngày Sydney +
+         "Shop 2"…) vì danh sách nay gộp theo ngày — cùng một shop
+         ở hai ngày mở/thu độc lập; true = đang mở rộng xem hết.
+         Chỉ giữ trong phiên xem trang này, không lưu trữ — lần tải
+         lại trang quay về dạng rút gọn. */
       var orderShopExpanded = {};
       /* Chuẩn hoá món của một đơn về [{name, status, quantity, note}]
          để liệt kê dạng gạch đầu dòng, dù máy chủ trả món dạng chữ,
@@ -6243,21 +6255,213 @@
         return out;
       }
 
+      /* Trạng thái thu/mở của từng nhóm NGÀY trong Đơn web gần
+         đây: khóa là ngày Sydney dạng YYYY-MM-DD (nhóm không rõ
+         ngày dùng khóa "unknown"), true = đang mở. Chỉ giữ trong
+         phiên xem trang này, không lưu trữ. */
+      var orderDayOpen = {};
+
+      /* Một nhóm ngày của Đơn web gần đây: hàng tiêu đề là nút
+         bấm thu/mở (tiêu đề ngày + số đơn trong ngày + mũi tên),
+         dùng chung class hist-day-* với Lịch sử report cho đồng
+         nhất. Ngày mới nhất mặc định mở sẵn, ngày cũ hơn thu gọn. */
+      function buildOrderDayGroup(dg, startOpen) {
+        var dayId = dg.key || "unknown";
+        var open = Object.prototype.hasOwnProperty.call(orderDayOpen, dayId) ? orderDayOpen[dayId] : startOpen;
+        var wrap = el("div", "hist-day-group");
+        wrap.setAttribute("data-open", open ? "true" : "false");
+        wrap.setAttribute("data-day", dayId);
+        var head = el("button", "hist-day-head");
+        head.type = "button";
+        head.setAttribute("aria-expanded", open ? "true" : "false");
+        head.appendChild(el("span", "hist-day-title", historyDayLabel(dg)));
+        head.appendChild(el("span", "count-pill tnum", String(dg.items.length) + T(" đơn", " orders")));
+        var chev = el("span", "hist-day-chevron");
+        chev.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+        head.appendChild(chev);
+        var body = el("div", "hist-day-body");
+        body.hidden = !open;
+        head.addEventListener("click", function () {
+          var nowOpen = wrap.getAttribute("data-open") !== "true";
+          wrap.setAttribute("data-open", nowOpen ? "true" : "false");
+          head.setAttribute("aria-expanded", nowOpen ? "true" : "false");
+          body.hidden = !nowOpen;
+          orderDayOpen[dayId] = nowOpen;
+        });
+        wrap.appendChild(head);
+        wrap.appendChild(body);
+        return wrap;
+      }
+
+      /* Một khối đơn của một shop trong một ngày: viền + chip tên
+         shop nhuộm màu riêng thật khác biệt của shop đó, các đơn
+         của shop trong ngày (mới nhất trước), món dạng gạch đầu
+         dòng, nút Xem thêm / Rút gọn riêng. expandedKey là khóa
+         trạng thái mở rộng của khối (ngày + shop) trong
+         orderShopExpanded — tách theo ngày để cùng một shop ở hai
+         ngày khác nhau mở/thu độc lập. */
+      function buildOrderShopGroup(g, expandedKey) {
+        var shopText = orderShopLabel(g.shop);
+        var expanded = !!orderShopExpanded[expandedKey];
+        var totalItems = 0;
+        g.orders.forEach(function (o) { totalItems += orderItemsOf(o).length; });
+        /* Nội dung có vượt mức rút gọn không: hơn 2 đơn, hoặc một
+           trong 2 đơn đầu có hơn 4 món. Không vượt thì khỏi hiện
+           nút chuyển — khối đã đang hiện đầy đủ rồi. */
+        var overPreview = g.orders.length > 2 || g.orders.slice(0, 2).some(function (o) {
+          return orderItemsOf(o).length > 4;
+        });
+        var group = el("div", "shop-order-group");
+        group.setAttribute("data-shop", g.shop);
+        var gHead = el("div", "shop-order-head");
+        var dot = el("span", "shop-order-dot");
+        dot.setAttribute("aria-hidden", "true");
+        gHead.appendChild(dot);
+        gHead.appendChild(el("p", "shop-order-title", shopText));
+        gHead.appendChild(el("span", "shop-order-count tnum",
+          String(g.orders.length) + T(" đơn · ", " orders · ") + String(totalItems) + T(" món", " items")));
+        group.appendChild(gHead);
+        var body = el("div", "shop-order-body");
+        var visibleOrders = expanded ? g.orders : g.orders.slice(0, 2);
+        var hiddenItems = 0;
+        visibleOrders.forEach(function (o) {
+          var entry = el("div", "shop-order-entry");
+          var metaParts = [];
+          if (o.reporter) metaParts.push(String(o.reporter));
+          if (o.time) metaParts.push(fmtServerTime(String(o.time)));
+          if (metaParts.length) entry.appendChild(el("p", "order-meta", metaParts.join(" · ")));
+          /* Món của đơn: mỗi món một gạch đầu dòng — chấm tròn
+             màu của shop, tên món, nhãn tình trạng, số lượng và
+             ghi chú riêng của món. */
+          var items = orderItemsOf(o);
+          var visibleItems = expanded ? items : items.slice(0, 4);
+          if (items.length > 0) {
+            /* Món hiện ra được chia theo category: mỗi nhóm một
+               tiêu đề category nhỏ rồi tới các gạch đầu dòng của
+               nhóm đó. Dòng "… và X món nữa" (khi rút gọn) nằm ở
+               cuối nhóm category cuối cùng đang hiện. */
+            var lastBullets = null;
+            groupByCategory(visibleItems, function (it) { return it.name; }).forEach(function (cg) {
+              entry.appendChild(catHeadEl(cg.cat, cg.items.length, true));
+              var bullets = el("ul", "order-bullets");
+              cg.items.forEach(function (it) {
+                var li = el("li", "has-icon");
+                li.appendChild(itemIconEl(it.name, cg.cat, true));
+                var main = el("span", "order-bullet-main");
+                main.appendChild(el("span", "order-bullet-name", it.name));
+                if (it.status) {
+                  main.appendChild(el("span",
+                    "badge badge-sm " + (it.status === "Sắp hết" ? "badge-low" : "badge-out"),
+                    statusLabel(it.status)));
+                }
+                if (it.quantity) main.appendChild(el("span", "order-bullet-extra", " × " + it.quantity));
+                if (it.note) main.appendChild(el("span", "order-bullet-note", it.note));
+                li.appendChild(main);
+                bullets.appendChild(li);
+              });
+              entry.appendChild(bullets);
+              lastBullets = bullets;
+            });
+            var cut = items.length - visibleItems.length;
+            if (cut > 0 && lastBullets) {
+              hiddenItems += cut;
+              var moreLi = el("li", "more-line");
+              moreLi.appendChild(el("span", "order-more-note",
+                T("… và " + cut + " món nữa trong đơn này", "… and " + cut + " more items in this order")));
+              lastBullets.appendChild(moreLi);
+            }
+          }
+          if (o.note) entry.appendChild(el("p", "order-meta", String(o.note)));
+
+          /* Sửa / Xoá đơn: sửa thì nạp đơn vào form đặt hàng ở trên
+             (gửi lại bằng action updateOrder), xoá thì xác nhận
+             ngay trong dòng rồi gửi action deleteOrder. */
+          var key = orderKeyOf(o);
+          var acts = el("div", "order-actions");
+          var editBtn = el("button", "order-act-btn", T("Sửa đơn", "Edit order"));
+          editBtn.type = "button";
+          editBtn.addEventListener("click", function () { startEditOrder(o); });
+          acts.appendChild(editBtn);
+          var delBtn = el("button", "order-act-btn danger", T("Xoá đơn", "Delete order"));
+          delBtn.type = "button";
+          delBtn.addEventListener("click", function () {
+            orderDeleteKey = key;
+            orderActionError = "";
+            renderOrderRecent();
+          });
+          acts.appendChild(delBtn);
+          entry.appendChild(acts);
+          if (orderDeleteKey === key) {
+            var dBox = el("div", "confirm-box danger");
+            dBox.appendChild(el("p", "confirm-title", T("Xoá đơn này của " + shopText + "?", "Delete this order from " + shopText + "?")));
+            dBox.appendChild(el("p", "confirm-sub", T("Đơn sẽ bị xoá khỏi hệ thống — Shop 1 sẽ không còn thấy đơn này khi đối chiếu nhu cầu.", "The order will be removed from the system — Shop 1 will no longer see it when checking demand.")));
+            if (orderActionError) dBox.appendChild(el("p", "err-text", orderActionError));
+            var dActions = el("div", "confirm-actions");
+            var dCancel = el("button", "confirm-cancel", T("Huỷ", "Cancel"));
+            dCancel.type = "button";
+            dCancel.disabled = orderDeleteBusy;
+            dCancel.addEventListener("click", function () {
+              orderDeleteKey = null; orderActionError = ""; renderOrderRecent();
+            });
+            var dOk = el("button", "confirm-ok danger", orderDeleteBusy ? T("Đang xoá…", "Deleting…") : T("Xoá đơn", "Delete order"));
+            dOk.type = "button";
+            dOk.disabled = orderDeleteBusy;
+            dOk.addEventListener("click", function () { deleteOrder(o); });
+            dActions.appendChild(dCancel);
+            dActions.appendChild(dOk);
+            dBox.appendChild(dActions);
+            entry.appendChild(dBox);
+          }
+          body.appendChild(entry);
+        });
+        var hiddenOrders = g.orders.length - visibleOrders.length;
+        if (hiddenOrders > 0) {
+          g.orders.slice(visibleOrders.length).forEach(function (o) {
+            hiddenItems += orderItemsOf(o).length;
+          });
+        }
+        group.appendChild(body);
+        /* Nút Xem thêm / Rút gọn riêng của shop này, ở cuối khối.
+           Bấm xong giữ nguyên vị trí cuộn đang xem, không nhảy trang. */
+        if (overPreview) {
+          var toggle = el("button", "shop-order-toggle", expanded
+            ? T("Rút gọn — " + shopText + " ▴", "Show less — " + shopText + " ▴")
+            : T("Xem thêm — " + shopText + " (còn " + hiddenItems + " món" + (hiddenOrders > 0 ? " trong " + hiddenOrders + " đơn nữa" : "") + ") ▾",
+                "Show more — " + shopText + " (" + hiddenItems + " more items" + (hiddenOrders > 0 ? " in " + hiddenOrders + " more orders" : "") + ") ▾"));
+          toggle.type = "button";
+          toggle.setAttribute("aria-expanded", expanded ? "true" : "false");
+          toggle.addEventListener("click", function () {
+            var y = window.scrollY;
+            orderShopExpanded[expandedKey] = !expanded;
+            renderOrderRecent();
+            window.scrollTo(0, y);
+          });
+          group.appendChild(toggle);
+        }
+        return group;
+      }
+
       /* Đơn web gần đây: chỉ hiện khi máy chủ trả orders kèm
          action=list (backend đã cập nhật). Chưa có thì hiện ghi chú
-         trống trung thực, không bịa đơn mẫu. Đơn được chia theo
-         từng shop phụ — mỗi shop một khối màu riêng, món liệt kê
-         dạng gạch đầu dòng, có nút Xem thêm / Rút gọn riêng. */
+         trống trung thực, không bịa đơn mẫu.
+         - ẨN HIỂN THỊ đơn cũ hơn 20 tiếng: chỉ lọc ở khâu vẽ danh
+           sách này — serverData.orders trên trang và dữ liệu trên
+           máy chủ giữ nguyên, không xoá gì, nên report cho sếp và
+           đối chiếu nhu cầu vẫn dùng được đơn mới nhất của mỗi
+           shop bất kể tuổi đơn. Đơn không đọc được giờ thì giữ lại
+           — không giấu dữ liệu chưa rõ giờ.
+         - Đơn được GỘP THEO NGÀY (giờ Australia/Sydney): mỗi ngày
+           một nhóm thu gọn/mở rộng được như Lịch sử report, ngày
+           mới nhất trên cùng và mở sẵn; bên trong mỗi ngày, đơn
+           vẫn chia theo từng shop phụ — mỗi shop một khối màu
+           riêng, món liệt kê dạng gạch đầu dòng, có nút Xem thêm /
+           Rút gọn riêng. */
       function renderOrderRecent() {
         var section = document.getElementById("orderRecentSection");
         if (!section) return;
         section.innerHTML = "";
         var head = el("div", "section-head");
         head.appendChild(el("h2", null, T("Đơn web gần đây", "Recent web orders")));
-        var orders = serverData.orders || [];
-        if (orders.length > 0) {
-          head.appendChild(el("span", "count-pill tnum", String(orders.length) + T(" đơn", " orders")));
-        }
         section.appendChild(head);
         if (!serverData.loaded) {
           section.appendChild(el("p", "empty-note", serverData.error
@@ -6265,6 +6469,7 @@
             : T("Đang tải danh sách đơn từ máy chủ…", "Loading orders from the server…")));
           return;
         }
+        var orders = serverData.orders || [];
         if (orders.length === 0) {
           section.appendChild(el("p", "empty-note", T(
             "Chưa có đơn web nào được ghi nhận. Đơn bạn gửi ở trên sẽ hiện ở đây khi máy chủ xác nhận.",
@@ -6273,167 +6478,54 @@
         }
         var badge = $("#orderBadge");
         if (badge && orderState.selected.length === 0) { badge.hidden = true; }
-        /* Gom đơn theo shop (mới nhất trước, tối đa 20 đơn như
-           trước), xếp khối theo thứ tự Shop 2 → 3 → 4 → 5. */
-        var recent = orders.slice().reverse().slice(0, 20);
-        var groups = [];
-        var groupByShop = {};
-        recent.forEach(function (o) {
-          var shopKey = o.shop ? String(o.shop) : "—";
-          if (!groupByShop[shopKey]) {
-            groupByShop[shopKey] = { shop: shopKey, orders: [] };
-            groups.push(groupByShop[shopKey]);
-          }
-          groupByShop[shopKey].orders.push(o);
+        /* Lọc hiển thị 20 tiếng: đơn cũ hơn chỉ ẩn khỏi danh sách
+           này, dữ liệu gốc không đổi (xem ghi chú đầu hàm). */
+        var orderCutoff = Date.now() - 20 * 60 * 60 * 1000;
+        var visibleOrders = orders.filter(function (o) {
+          var d = parseServerDate(o.time);
+          return !d || d.getTime() >= orderCutoff;
         });
-        var shopRank = { "Shop 2": 0, "Shop 3": 1, "Shop 4": 2, "Shop 5": 3 };
-        groups.sort(function (a, b) {
-          var ra = Object.prototype.hasOwnProperty.call(shopRank, a.shop) ? shopRank[a.shop] : 99;
-          var rb = Object.prototype.hasOwnProperty.call(shopRank, b.shop) ? shopRank[b.shop] : 99;
-          return ra - rb;
-        });
-        var stack = el("div", "shop-orders-stack");
-        groups.forEach(function (g) {
-          var shopText = orderShopLabel(g.shop);
-          var expanded = !!orderShopExpanded[g.shop];
-          var totalItems = 0;
-          g.orders.forEach(function (o) { totalItems += orderItemsOf(o).length; });
-          /* Nội dung có vượt mức rút gọn không: hơn 2 đơn, hoặc một
-             trong 2 đơn đầu có hơn 4 món. Không vượt thì khỏi hiện
-             nút chuyển — khối đã đang hiện đầy đủ rồi. */
-          var overPreview = g.orders.length > 2 || g.orders.slice(0, 2).some(function (o) {
-            return orderItemsOf(o).length > 4;
-          });
-          var group = el("div", "shop-order-group");
-          group.setAttribute("data-shop", g.shop);
-          var gHead = el("div", "shop-order-head");
-          var dot = el("span", "shop-order-dot");
-          dot.setAttribute("aria-hidden", "true");
-          gHead.appendChild(dot);
-          gHead.appendChild(el("p", "shop-order-title", shopText));
-          gHead.appendChild(el("span", "shop-order-count tnum",
-            String(g.orders.length) + T(" đơn · ", " orders · ") + String(totalItems) + T(" món", " items")));
-          group.appendChild(gHead);
-          var body = el("div", "shop-order-body");
-          var visibleOrders = expanded ? g.orders : g.orders.slice(0, 2);
-          var hiddenItems = 0;
-          visibleOrders.forEach(function (o) {
-            var entry = el("div", "shop-order-entry");
-            var metaParts = [];
-            if (o.reporter) metaParts.push(String(o.reporter));
-            if (o.time) metaParts.push(fmtServerTime(String(o.time)));
-            if (metaParts.length) entry.appendChild(el("p", "order-meta", metaParts.join(" · ")));
-            /* Món của đơn: mỗi món một gạch đầu dòng — chấm tròn
-               màu của shop, tên món, nhãn tình trạng, số lượng và
-               ghi chú riêng của món. */
-            var items = orderItemsOf(o);
-            var visibleItems = expanded ? items : items.slice(0, 4);
-            if (items.length > 0) {
-              /* Món hiện ra được chia theo category: mỗi nhóm một
-                 tiêu đề category nhỏ rồi tới các gạch đầu dòng của
-                 nhóm đó. Dòng "… và X món nữa" (khi rút gọn) nằm ở
-                 cuối nhóm category cuối cùng đang hiện. */
-              var lastBullets = null;
-              groupByCategory(visibleItems, function (it) { return it.name; }).forEach(function (cg) {
-                entry.appendChild(catHeadEl(cg.cat, cg.items.length, true));
-                var bullets = el("ul", "order-bullets");
-                cg.items.forEach(function (it) {
-                  var li = el("li", "has-icon");
-                  li.appendChild(itemIconEl(it.name, cg.cat, true));
-                  var main = el("span", "order-bullet-main");
-                  main.appendChild(el("span", "order-bullet-name", it.name));
-                  if (it.status) {
-                    main.appendChild(el("span",
-                      "badge badge-sm " + (it.status === "Sắp hết" ? "badge-low" : "badge-out"),
-                      statusLabel(it.status)));
-                  }
-                  if (it.quantity) main.appendChild(el("span", "order-bullet-extra", " × " + it.quantity));
-                  if (it.note) main.appendChild(el("span", "order-bullet-note", it.note));
-                  li.appendChild(main);
-                  bullets.appendChild(li);
-                });
-                entry.appendChild(bullets);
-                lastBullets = bullets;
-              });
-              var cut = items.length - visibleItems.length;
-              if (cut > 0 && lastBullets) {
-                hiddenItems += cut;
-                var moreLi = el("li", "more-line");
-                moreLi.appendChild(el("span", "order-more-note",
-                  T("… và " + cut + " món nữa trong đơn này", "… and " + cut + " more items in this order")));
-                lastBullets.appendChild(moreLi);
-              }
+        if (visibleOrders.length === 0) {
+          section.appendChild(el("p", "empty-note", T(
+            "Không có đơn web nào trong 20 tiếng gần đây — đơn cũ hơn đã ẩn khỏi danh sách này nhưng vẫn giữ trên hệ thống để đối chiếu nhu cầu trong report cho sếp.",
+            "No web orders in the last 20 hours — older orders are hidden from this list but kept on the system for the boss's demand cross-checks.")));
+          return;
+        }
+        head.appendChild(el("span", "count-pill tnum", String(visibleOrders.length) + T(" đơn", " orders")));
+        /* Mới nhất trước, tối đa 20 đơn đang hiện; gộp theo ngày
+           Sydney (nhóm không rõ ngày xuống cuối, như Lịch sử). */
+        var recent = visibleOrders.slice().sort(historyByTimeDesc).slice(0, 20);
+        var dayGroups = groupEntriesByDay(recent);
+        var daysWrap = el("div");
+        dayGroups.forEach(function (dg, dayIdx) {
+          var dayEl = buildOrderDayGroup(dg, dayIdx === 0);
+          var dayBody = dayEl.querySelector(".hist-day-body");
+          /* Bên trong ngày: chia theo shop, xếp khối theo thứ tự
+             Shop 2 → 3 → 4 → 5 như trước. */
+          var groups = [];
+          var groupByShop = {};
+          dg.items.forEach(function (o) {
+            var shopKey = o.shop ? String(o.shop) : "—";
+            if (!groupByShop[shopKey]) {
+              groupByShop[shopKey] = { shop: shopKey, orders: [] };
+              groups.push(groupByShop[shopKey]);
             }
-            if (o.note) entry.appendChild(el("p", "order-meta", String(o.note)));
-
-            /* Sửa / Xoá đơn: sửa thì nạp đơn vào form đặt hàng ở trên
-               (gửi lại bằng action updateOrder), xoá thì xác nhận
-               ngay trong dòng rồi gửi action deleteOrder. */
-            var key = orderKeyOf(o);
-            var acts = el("div", "order-actions");
-            var editBtn = el("button", "order-act-btn", T("Sửa đơn", "Edit order"));
-            editBtn.type = "button";
-            editBtn.addEventListener("click", function () { startEditOrder(o); });
-            acts.appendChild(editBtn);
-            var delBtn = el("button", "order-act-btn danger", T("Xoá đơn", "Delete order"));
-            delBtn.type = "button";
-            delBtn.addEventListener("click", function () {
-              orderDeleteKey = key;
-              orderActionError = "";
-              renderOrderRecent();
-            });
-            acts.appendChild(delBtn);
-            entry.appendChild(acts);
-            if (orderDeleteKey === key) {
-              var dBox = el("div", "confirm-box danger");
-              dBox.appendChild(el("p", "confirm-title", T("Xoá đơn này của " + shopText + "?", "Delete this order from " + shopText + "?")));
-              dBox.appendChild(el("p", "confirm-sub", T("Đơn sẽ bị xoá khỏi hệ thống — Shop 1 sẽ không còn thấy đơn này khi đối chiếu nhu cầu.", "The order will be removed from the system — Shop 1 will no longer see it when checking demand.")));
-              if (orderActionError) dBox.appendChild(el("p", "err-text", orderActionError));
-              var dActions = el("div", "confirm-actions");
-              var dCancel = el("button", "confirm-cancel", T("Huỷ", "Cancel"));
-              dCancel.type = "button";
-              dCancel.disabled = orderDeleteBusy;
-              dCancel.addEventListener("click", function () {
-                orderDeleteKey = null; orderActionError = ""; renderOrderRecent();
-              });
-              var dOk = el("button", "confirm-ok danger", orderDeleteBusy ? T("Đang xoá…", "Deleting…") : T("Xoá đơn", "Delete order"));
-              dOk.type = "button";
-              dOk.disabled = orderDeleteBusy;
-              dOk.addEventListener("click", function () { deleteOrder(o); });
-              dActions.appendChild(dCancel);
-              dActions.appendChild(dOk);
-              dBox.appendChild(dActions);
-              entry.appendChild(dBox);
-            }
-            body.appendChild(entry);
+            groupByShop[shopKey].orders.push(o);
           });
-          var hiddenOrders = g.orders.length - visibleOrders.length;
-          if (hiddenOrders > 0) {
-            g.orders.slice(visibleOrders.length).forEach(function (o) {
-              hiddenItems += orderItemsOf(o).length;
-            });
-          }
-          group.appendChild(body);
-          /* Nút Xem thêm / Rút gọn riêng của shop này, ở cuối khối.
-             Bấm xong giữ nguyên vị trí cuộn đang xem, không nhảy trang. */
-          if (overPreview) {
-            var toggle = el("button", "shop-order-toggle", expanded
-              ? T("Rút gọn — " + shopText + " ▴", "Show less — " + shopText + " ▴")
-              : T("Xem thêm — " + shopText + " (còn " + hiddenItems + " món" + (hiddenOrders > 0 ? " trong " + hiddenOrders + " đơn nữa" : "") + ") ▾",
-                  "Show more — " + shopText + " (" + hiddenItems + " more items" + (hiddenOrders > 0 ? " in " + hiddenOrders + " more orders" : "") + ") ▾"));
-            toggle.type = "button";
-            toggle.setAttribute("aria-expanded", expanded ? "true" : "false");
-            toggle.addEventListener("click", function () {
-              var y = window.scrollY;
-              orderShopExpanded[g.shop] = !expanded;
-              renderOrderRecent();
-              window.scrollTo(0, y);
-            });
-            group.appendChild(toggle);
-          }
-          stack.appendChild(group);
+          var shopRank = { "Shop 2": 0, "Shop 3": 1, "Shop 4": 2, "Shop 5": 3 };
+          groups.sort(function (a, b) {
+            var ra = Object.prototype.hasOwnProperty.call(shopRank, a.shop) ? shopRank[a.shop] : 99;
+            var rb = Object.prototype.hasOwnProperty.call(shopRank, b.shop) ? shopRank[b.shop] : 99;
+            return ra - rb;
+          });
+          var stack = el("div", "shop-orders-stack");
+          groups.forEach(function (g) {
+            stack.appendChild(buildOrderShopGroup(g, (dg.key || "unknown") + "|" + g.shop));
+          });
+          dayBody.appendChild(stack);
+          daysWrap.appendChild(dayEl);
         });
-        section.appendChild(stack);
+        section.appendChild(daysWrap);
       }
 
       /* Nạp một đơn đã gửi vào form đặt hàng để sửa: shop, người
