@@ -160,6 +160,94 @@
         border: none; padding: 0.625rem 0.5rem; font-size: 0.875rem; font-weight: 600; width: 100%;
       }
 
+      /* ---------- Report cho sếp (xuất từ tab Hàng đang thiếu) ---------- */
+      .report-export-bar { margin-top: 0.75rem; }
+      .report-export-btn {
+        width: 100%; display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+        border: none; border-radius: 0.75rem; background: var(--accent); color: #fff;
+        padding: 0.875rem 1rem; font-size: 1rem; font-weight: 800;
+        font-family: var(--font-display); letter-spacing: -0.01em;
+        box-shadow: 0 6px 16px rgba(164, 38, 27, 0.28);
+      }
+      .report-export-btn svg { flex-shrink: 0; }
+      .report-export-hint { margin: 0.5rem 0 0; font-size: 0.8125rem; color: var(--dim); text-align: center; }
+      .report-modal { position: fixed; inset: 0; z-index: 100; display: flex; align-items: flex-end; justify-content: center; }
+      .report-backdrop { position: absolute; inset: 0; background: rgba(22, 19, 17, 0.55); }
+      .report-dialog {
+        position: relative; width: 100%; max-width: 54rem; max-height: 92vh; overflow-y: auto;
+        background: var(--surface); color: var(--text);
+        border-radius: 1rem 1rem 0 0; padding: 1rem 1rem calc(1rem + max(env(safe-area-inset-bottom, 0px), 0px));
+        box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.25);
+      }
+      @media (min-width: 640px) {
+        .report-modal { align-items: center; padding: 1.5rem; }
+        .report-dialog { border-radius: 1rem; padding: 1.5rem; }
+      }
+      .report-dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.75rem; }
+      .report-dialog-head h2 { margin: 0; font-size: 1.125rem; font-weight: 800; letter-spacing: -0.01em; line-height: 1.3; }
+      .report-close-x {
+        flex-shrink: 0; border: none; border-radius: 9999px; background: var(--surface-alt); color: var(--text);
+        width: 2.25rem; height: 2.25rem; min-height: 2.25rem; font-size: 1.125rem; line-height: 1; font-weight: 700;
+      }
+      .report-actions { display: grid; grid-template-columns: 1fr; gap: 0.5rem; margin-top: 1rem; }
+      @media (min-width: 640px) { .report-actions { grid-template-columns: 1fr 1fr auto; } }
+      .report-download-btn {
+        border: none; border-radius: 0.75rem; background: var(--accent); color: #fff;
+        padding: 0.75rem 1rem; font-size: 0.9375rem; font-weight: 800; font-family: var(--font-display);
+      }
+      .report-copy-btn {
+        border: 1px solid var(--accent); border-radius: 0.75rem; background: transparent; color: var(--accent);
+        padding: 0.75rem 1rem; font-size: 0.9375rem; font-weight: 700;
+      }
+      .report-close-btn {
+        border: none; border-radius: 0.75rem; background: var(--surface-alt); color: var(--text);
+        padding: 0.75rem 1.25rem; font-size: 0.9375rem; font-weight: 600;
+      }
+
+      /* Nội dung report — dùng chung cho bản xem trước trên trang và
+         file .html tải xuống (CSS của file tải xuống nằm trong chính
+         file đó, giữ nguyên các lớp r-* này). */
+      .boss-report { font-size: 0.9375rem; line-height: 1.5; }
+      .r-head { border-bottom: 3px solid var(--accent); padding-bottom: 0.75rem; }
+      .r-brand { margin: 0; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.08em; color: var(--accent); }
+      .r-title { margin: 0.25rem 0 0; font-size: 1.375rem; font-weight: 800; letter-spacing: -0.015em; line-height: 1.25; font-family: var(--font-display); }
+      .r-generated { margin: 0.25rem 0 0; font-size: 0.8125rem; color: var(--dim); }
+      .r-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin-top: 0.875rem; }
+      .r-stat { border: 1px solid var(--border); border-radius: 0.75rem; background: var(--surface); padding: 0.625rem 0.75rem; text-align: center; }
+      .r-stat-num { display: block; font-size: 1.625rem; font-weight: 800; line-height: 1.1; font-family: var(--font-display); font-variant-numeric: tabular-nums; }
+      .r-stat-label { display: block; margin-top: 0.125rem; font-size: 0.75rem; font-weight: 600; color: var(--dim); line-height: 1.3; }
+      .r-stat-out { border-color: var(--accent); background: var(--accent-tint); }
+      .r-stat-out .r-stat-num { color: var(--accent); }
+      .r-stat-out .r-stat-label { color: var(--accent-strong); }
+      .r-stat-low { border-color: var(--amber); background: var(--amber-bg); }
+      .r-stat-low .r-stat-num { color: var(--amber); }
+      .r-stat-low .r-stat-label { color: var(--amber); }
+      .r-summary-line { margin: 0.75rem 0 0; font-size: 0.9375rem; font-weight: 600; }
+      .r-section-title { margin: 1.25rem 0 0.5rem; font-size: 1rem; font-weight: 800; letter-spacing: -0.01em; font-family: var(--font-display); }
+      .r-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+      .r-table th { background: var(--surface-alt); text-align: left; padding: 0.5rem 0.625rem; font-size: 0.75rem; font-weight: 800; font-family: var(--font-display); }
+      .r-table td { padding: 0.5625rem 0.625rem; border-top: 1px solid var(--border); vertical-align: top; overflow-wrap: anywhere; }
+      .r-table td.r-item { font-weight: 700; }
+      .r-table td.r-time { white-space: nowrap; }
+      .r-table tr.is-out td { background: var(--accent-tint); }
+      .r-table tr.is-out td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+      .r-badge { display: inline-block; border-radius: 9999px; padding: 0.1875rem 0.625rem; font-size: 0.75rem; font-weight: 800; white-space: nowrap; }
+      .r-badge-out { background: var(--accent); color: #fff; }
+      .r-badge-low { background: #e8930c; color: #fff; }
+      .r-badge-other { background: var(--surface-alt); color: var(--text); }
+      .r-empty { border: 1px dashed var(--border); border-radius: 0.75rem; padding: 1rem; margin: 0.875rem 0 0; font-weight: 600; text-align: center; color: var(--dim); }
+      .r-foot { margin: 1rem 0 0; font-size: 0.8125rem; color: var(--dim); border-top: 1px solid var(--border); padding-top: 0.625rem; }
+      @media (max-width: 639px) {
+        .r-table thead { display: none; }
+        .r-table, .r-table tbody, .r-table tr, .r-table td { display: block; width: 100%; }
+        .r-table tr { border: 1px solid var(--border); border-radius: 0.75rem; margin-bottom: 0.5rem; overflow: hidden; }
+        .r-table tr.is-out { border-color: var(--accent); }
+        .r-table td { border-top: none; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.4375rem 0.75rem; text-align: right; }
+        .r-table td::before { content: attr(data-label); font-size: 0.75rem; font-weight: 700; color: var(--dim); text-align: left; flex-shrink: 0; }
+        .r-table td.r-item { font-size: 0.9375rem; }
+        .r-table td.r-time { white-space: normal; }
+      }
+
       /* ---------- Badges & pickers ---------- */
       .badge { display: inline-block; flex-shrink: 0; border-radius: 9999px; padding: 0.25rem 0.625rem; font-size: 0.75rem; font-weight: 600; }
       .badge-out { background: var(--accent-tint); color: var(--accent-strong); }
@@ -303,6 +391,14 @@
       .msg-a-label { font-size: 0.75rem; font-weight: 700; color: var(--accent-strong); margin: 0; }
       .msg-a { margin: 0.25rem 0 0; font-size: 0.9375rem; overflow-wrap: anywhere; white-space: pre-wrap; }
       .msg-pending { margin: 0.75rem 0 0; font-size: 0.875rem; color: var(--dim); font-style: italic; }
+      /* Nút xuất lịch sử chat cho thành viên (tab Nhắn tin) */
+      .chat-download-btn {
+        margin-top: 0.75rem; width: 100%; display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+        border: 1px solid var(--accent); border-radius: 0.75rem; background: transparent; color: var(--accent);
+        padding: 0.75rem 1rem; font-size: 0.9375rem; font-weight: 700; font-family: var(--font-display);
+      }
+      .chat-download-btn svg { flex-shrink: 0; }
+      .chat-download-hint { margin: 0.5rem 0 0; font-size: 0.8125rem; color: var(--dim); text-align: center; }
       #toast {
         position: fixed; left: 1rem; right: 1rem; bottom: calc(1.5rem + max(env(safe-area-inset-bottom, 0px), 0px)); z-index: 50;
         border-radius: 0.75rem; background: var(--text); color: var(--bg);
@@ -503,6 +599,13 @@
           </div>
           <div id="shortageNotice"></div>
           <div id="shortageListWrap"></div>
+          <div class="report-export-bar">
+            <button type="button" class="report-export-btn magnetic" id="exportReportBtn">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6"/><path d="M9 17h6"/></svg>
+              <span id="exportReportBtnText">Xuất report cho sếp</span>
+            </button>
+            <p class="report-export-hint" id="exportReportHint">Tóm tắt các món đang thiếu trong ngày, sẵn sàng gửi cho sếp để order hàng.</p>
+          </div>
         </section>
 
         <section class="block-loose" aria-label="Báo hàng thiếu" id="reportSection">
@@ -523,6 +626,23 @@
       <!-- ===== Tab: Kho 3D & Lab tương tác ===== -->
       <div id="panel-lab" role="tabpanel" aria-label="Kho 3D và phòng thử tương tác" class="panel-anim" hidden></div>
     </main>
+
+    <!-- ===== Xem trước report cho sếp ===== -->
+    <div class="report-modal" id="reportModal" hidden>
+      <div class="report-backdrop" id="reportBackdrop"></div>
+      <div class="report-dialog" role="dialog" aria-modal="true" aria-labelledby="reportDialogTitle">
+        <div class="report-dialog-head">
+          <h2 id="reportDialogTitle">Xem trước report</h2>
+          <button type="button" class="report-close-x" id="reportCloseX" aria-label="Đóng">×</button>
+        </div>
+        <div id="reportPreview"></div>
+        <div class="report-actions">
+          <button type="button" class="report-download-btn" id="reportDownloadBtn">Tải file report</button>
+          <button type="button" class="report-copy-btn" id="reportCopyBtn">Sao chép tóm tắt</button>
+          <button type="button" class="report-close-btn" id="reportCloseBtn">Đóng</button>
+        </div>
+      </div>
+    </div>
 
     <div id="toast" role="status"></div>
 
@@ -797,6 +917,14 @@
         set("storyFillLabel", T("Tiến độ kiểm kê", "Stocktake progress"));
         set("currentShortagesTitle", T("Đang thiếu hiện tại", "Currently low / out"));
         set("reportTitle", T("Báo hàng thiếu", "Report low stock"));
+        set("exportReportBtnText", T("Xuất report cho sếp", "Export report for the boss"));
+        set("exportReportHint", T("Tóm tắt các món đang thiếu trong ngày, sẵn sàng gửi cho sếp để order hàng.", "A summary of today's low items, ready to send to the boss for ordering."));
+        set("reportDialogTitle", T("Xem trước report", "Report preview"));
+        set("reportDownloadBtn", T("Tải file report", "Download report file"));
+        set("reportCopyBtn", T("Sao chép tóm tắt", "Copy summary"));
+        set("reportCloseBtn", T("Đóng", "Close"));
+        var rcx = document.getElementById("reportCloseX");
+        if (rcx) rcx.setAttribute("aria-label", T("Đóng", "Close"));
         document.querySelectorAll("[data-i18n-stocktake-sub]").forEach(function (n) {
           n.textContent = T("Stocktake & order", "Stocktake & order");
         });
@@ -830,6 +958,11 @@
         applyStaticLanguage();
         renderShortages();
         renderReportForm();
+        var rModal = document.getElementById("reportModal");
+        var rPrev = document.getElementById("reportPreview");
+        if (rModal && rPrev && !rModal.hidden && typeof buildBossReportHTML === "function") {
+          rPrev.innerHTML = buildBossReportHTML();
+        }
         if (typeof renderedTabs !== "undefined" && renderedTabs) {
           if (renderedTabs.sydney) renderStocktake("sydney");
           if (renderedTabs.packaging) renderStocktake("packaging");
@@ -1029,6 +1162,243 @@
           renderShortages();
         });
       }
+
+      /* ================= Report cho sếp =================
+         Nút "Xuất report cho sếp" ở tab Hàng đang thiếu: mở bản xem
+         trước ngắn gọn cho người order hàng đọc — chỉ gồm tổng kết
+         số món và bảng thiếu sắp "Hết hàng" trước "Sắp hết" với
+         badge màu phân biệt. Sếp chỉ cần biết mỗi ngày hàng đang
+         thiếu là gì, nên report KHÔNG kèm hoạt động trên board
+         (lịch sử chat xuất riêng ở tab Nhắn tin). Từ bản xem trước
+         có thể tải
+         một file .html độc lập (CSS nằm trong file) hoặc sao chép
+         bản tóm tắt dạng chữ. Chỉ đọc dữ liệu sẵn có, không gửi gì
+         lên máy chủ. Ngôn ngữ đi theo nút đổi ngôn ngữ của trang;
+         giá trị tình trạng gốc trong dữ liệu giữ nguyên tiếng Việt. */
+      function escapeHtml(s) {
+        return String(s == null ? "" : s)
+          .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+      }
+      function reportNowText() {
+        return new Date().toLocaleString(lang === "en" ? "en-AU" : "vi-VN", {
+          timeZone: "Australia/Sydney",
+          day: "2-digit", month: "2-digit", year: "numeric",
+          hour: "2-digit", minute: "2-digit"
+        });
+      }
+      function bossReportData() {
+        var order = { "Hết hàng": 0, "Sắp hết": 1 };
+        var sorted = serverData.shortages.slice().sort(function (a, b) {
+          var oa = order.hasOwnProperty(a.status) ? order[a.status] : 2;
+          var ob = order.hasOwnProperty(b.status) ? order[b.status] : 2;
+          return oa - ob;
+        });
+        var outCount = 0, lowCount = 0;
+        sorted.forEach(function (s) {
+          if (s.status === "Hết hàng") outCount++;
+          else if (s.status === "Sắp hết") lowCount++;
+        });
+        return {
+          sorted: sorted,
+          total: sorted.length,
+          outCount: outCount,
+          lowCount: lowCount,
+          generatedAt: reportNowText()
+        };
+      }
+      function reportBadgeHTML(status) {
+        var cls = status === "Hết hàng" ? "r-badge r-badge-out"
+          : status === "Sắp hết" ? "r-badge r-badge-low" : "r-badge r-badge-other";
+        return '<span class="' + cls + '">' + escapeHtml(statusLabel(status)) + "</span>";
+      }
+      function buildBossReportHTML() {
+        var d = bossReportData();
+        var L = {
+          item: T("Mặt hàng", "Item"), status: T("Tình trạng", "Status"),
+          left: T("Còn lại", "Left"), reporter: T("Người báo", "Reporter"),
+          time: T("Giờ báo", "Time"), note: T("Ghi chú", "Note")
+        };
+        var h = '<div class="boss-report">';
+        h += '<div class="r-head"><p class="r-brand">PHO HOME · SHOP 1</p>'
+          + '<h3 class="r-title">' + escapeHtml(T("Báo cáo hàng thiếu — PHO HOME Shop 1", "Shortage report — PHO HOME Shop 1")) + "</h3>"
+          + '<p class="r-generated">' + escapeHtml(T("Tạo lúc: ", "Generated: ")) + escapeHtml(d.generatedAt) + "</p></div>";
+        h += '<div class="r-summary">'
+          + '<div class="r-stat"><span class="r-stat-num">' + d.total + '</span><span class="r-stat-label">' + escapeHtml(T("Tổng món đang thiếu", "Total items low / out")) + "</span></div>"
+          + '<div class="r-stat r-stat-out"><span class="r-stat-num">' + d.outCount + '</span><span class="r-stat-label">' + escapeHtml(T("Hết hàng — order gấp", "Out of stock — order urgently")) + "</span></div>"
+          + '<div class="r-stat r-stat-low"><span class="r-stat-num">' + d.lowCount + '</span><span class="r-stat-label">' + escapeHtml(T("Sắp hết", "Low stock")) + "</span></div>"
+          + "</div>";
+        h += '<p class="r-summary-line">' + escapeHtml(
+          T("Tổng cộng " + d.total + " món đang thiếu: " + d.outCount + " món hết hàng (cần order gấp), " + d.lowCount + " món sắp hết.",
+            "In total " + d.total + " items are low: " + d.outCount + " out of stock (order urgently), " + d.lowCount + " low stock.")) + "</p>";
+        if (d.total === 0) {
+          h += '<p class="r-empty">' + escapeHtml(T("Hiện không có món nào đang thiếu.", "Nothing is low right now.")) + "</p>";
+        } else {
+          h += '<h4 class="r-section-title">' + escapeHtml(T("Danh sách món cần order", "Items to order")) + "</h4>";
+          h += '<table class="r-table"><thead><tr>'
+            + "<th>" + escapeHtml(L.item) + "</th><th>" + escapeHtml(L.status) + "</th><th>" + escapeHtml(L.left) + "</th>"
+            + "<th>" + escapeHtml(L.reporter) + "</th><th>" + escapeHtml(L.time) + "</th><th>" + escapeHtml(L.note) + "</th>"
+            + "</tr></thead><tbody>";
+          d.sorted.forEach(function (s) {
+            h += '<tr' + (s.status === "Hết hàng" ? ' class="is-out"' : "") + ">"
+              + '<td class="r-item" data-label="' + escapeHtml(L.item) + '">' + escapeHtml(s.item) + "</td>"
+              + '<td data-label="' + escapeHtml(L.status) + '">' + reportBadgeHTML(s.status) + "</td>"
+              + '<td data-label="' + escapeHtml(L.left) + '">' + escapeHtml(s.quantity || "—") + "</td>"
+              + '<td data-label="' + escapeHtml(L.reporter) + '">' + escapeHtml(s.reporter || "—") + "</td>"
+              + '<td class="r-time" data-label="' + escapeHtml(L.time) + '">' + escapeHtml(fmtServerTime(s.time) || "—") + "</td>"
+              + '<td data-label="' + escapeHtml(L.note) + '">' + escapeHtml(s.note || "—") + "</td>"
+              + "</tr>";
+          });
+          h += "</tbody></table>";
+        }
+        h += '<p class="r-foot">' + escapeHtml(T(
+          "Món “Hết hàng” (đỏ) được xếp lên đầu và cần order trước; món “Sắp hết” (vàng cam) order bổ sung sau. Report tạo từ bảng hàng thiếu của Shop 1.",
+          "“Out of stock” items (red) are listed first and should be ordered first; “Low stock” items (amber) follow. Generated from Shop 1's shortage board.")) + "</p>";
+        h += "</div>";
+        return h;
+      }
+      function buildBossReportText() {
+        var d = bossReportData();
+        var lines = [];
+        lines.push(T("BÁO CÁO HÀNG THIẾU — PHO HOME SHOP 1", "SHORTAGE REPORT — PHO HOME SHOP 1"));
+        lines.push(T("Tạo lúc: ", "Generated: ") + d.generatedAt);
+        lines.push(T(
+          "Tổng: " + d.total + " món đang thiếu (" + d.outCount + " hết hàng, " + d.lowCount + " sắp hết)",
+          "Total: " + d.total + " items low (" + d.outCount + " out of stock, " + d.lowCount + " low stock)"));
+        lines.push("");
+        if (d.total === 0) {
+          lines.push(T("Hiện không có món nào đang thiếu.", "Nothing is low right now."));
+        } else {
+          d.sorted.forEach(function (s) {
+            lines.push("- " + s.item + " — " + statusLabel(s.status) + " — " + T("Còn lại: ", "Left: ") + (s.quantity || "—"));
+          });
+        }
+        return lines.join("\n");
+      }
+      /* CSS tự chứa cho file .html tải xuống: giữ đúng các lớp r-* và
+         màu phân biệt của bản xem trước, dùng palette sáng cố định để
+         sếp mở trên máy/điện thoại nào cũng đọc rõ. */
+      var REPORT_EXPORT_CSS = [
+        "*{box-sizing:border-box}",
+        "body{margin:0;background:#f4f4f2;color:#2a2724;font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}",
+        ".r-page{max-width:54rem;margin:0 auto;padding:1.25rem 1rem 2.5rem}",
+        ".boss-report{background:#ffffff;border:1px solid #e3e1dc;border-radius:12px;padding:1.25rem;font-size:0.9375rem;line-height:1.5}",
+        ".r-head{border-bottom:3px solid #a4261b;padding-bottom:0.75rem}",
+        ".r-brand{margin:0;font-size:0.75rem;font-weight:800;letter-spacing:0.08em;color:#a4261b}",
+        ".r-title{margin:0.25rem 0 0;font-size:1.375rem;font-weight:800;letter-spacing:-0.015em;line-height:1.25}",
+        ".r-generated{margin:0.25rem 0 0;font-size:0.8125rem;color:#8b8680}",
+        ".r-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:0.5rem;margin-top:0.875rem}",
+        ".r-stat{border:1px solid #e3e1dc;border-radius:12px;background:#ffffff;padding:0.625rem 0.75rem;text-align:center}",
+        ".r-stat-num{display:block;font-size:1.625rem;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}",
+        ".r-stat-label{display:block;margin-top:0.125rem;font-size:0.75rem;font-weight:600;color:#8b8680;line-height:1.3}",
+        ".r-stat-out{border-color:#a4261b;background:#f8ecea}",
+        ".r-stat-out .r-stat-num{color:#a4261b}",
+        ".r-stat-out .r-stat-label{color:#7e1a10}",
+        ".r-stat-low{border-color:#96690e;background:#f7f0dc}",
+        ".r-stat-low .r-stat-num{color:#96690e}",
+        ".r-stat-low .r-stat-label{color:#96690e}",
+        ".r-summary-line{margin:0.75rem 0 0;font-size:0.9375rem;font-weight:600}",
+        ".r-section-title{margin:1.25rem 0 0.5rem;font-size:1rem;font-weight:800;letter-spacing:-0.01em}",
+        ".r-table{width:100%;border-collapse:collapse;font-size:0.875rem}",
+        ".r-table th{background:#ececea;text-align:left;padding:0.5rem 0.625rem;font-size:0.75rem;font-weight:800}",
+        ".r-table td{padding:0.5625rem 0.625rem;border-top:1px solid #e3e1dc;vertical-align:top;overflow-wrap:anywhere}",
+        ".r-table td.r-item{font-weight:700}",
+        ".r-table td.r-time{white-space:nowrap}",
+        ".r-table tr.is-out td{background:#f8ecea}",
+        ".r-table tr.is-out td:first-child{box-shadow:inset 3px 0 0 #a4261b}",
+        ".r-badge{display:inline-block;border-radius:9999px;padding:0.1875rem 0.625rem;font-size:0.75rem;font-weight:800;white-space:nowrap}",
+        ".r-badge-out{background:#a4261b;color:#ffffff}",
+        ".r-badge-low{background:#e8930c;color:#ffffff}",
+        ".r-badge-other{background:#ececea;color:#2a2724}",
+        ".r-empty{border:1px dashed #e3e1dc;border-radius:12px;padding:1rem;margin:0.875rem 0 0;font-weight:600;text-align:center;color:#8b8680}",
+        ".r-foot{margin:1rem 0 0;font-size:0.8125rem;color:#8b8680;border-top:1px solid #e3e1dc;padding-top:0.625rem}",
+        "@media (max-width:639px){",
+        ".r-table thead{display:none}",
+        ".r-table,.r-table tbody,.r-table tr,.r-table td{display:block;width:100%}",
+        ".r-table tr{border:1px solid #e3e1dc;border-radius:12px;margin-bottom:0.5rem;overflow:hidden}",
+        ".r-table tr.is-out{border-color:#a4261b}",
+        ".r-table td{border-top:none;display:flex;align-items:center;justify-content:space-between;gap:0.75rem;padding:0.4375rem 0.75rem;text-align:right}",
+        ".r-table td::before{content:attr(data-label);font-size:0.75rem;font-weight:700;color:#8b8680;text-align:left;flex-shrink:0}",
+        ".r-table td.r-item{font-size:0.9375rem}",
+        ".r-table td.r-time{white-space:normal}",
+        "}"
+      ].join("\n");
+      function buildStandaloneReportHTML() {
+        var title = T("Báo cáo hàng thiếu — PHO HOME Shop 1", "Shortage report — PHO HOME Shop 1");
+        return "<!doctype html>\n"
+          + '<html lang="' + (lang === "en" ? "en" : "vi") + '">\n<head>\n<meta charset="utf-8">\n'
+          + '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+          + "<title>" + escapeHtml(title) + "</title>\n<style>\n" + REPORT_EXPORT_CSS + "\n</style>\n</head>\n<body>\n"
+          + '<main class="r-page">' + buildBossReportHTML() + "</main>\n</body>\n</html>";
+      }
+      function openReportPreview() {
+        var modal = document.getElementById("reportModal");
+        var preview = document.getElementById("reportPreview");
+        if (!modal || !preview) return;
+        preview.innerHTML = buildBossReportHTML();
+        modal.hidden = false;
+        document.body.style.overflow = "hidden";
+        var x = document.getElementById("reportCloseX");
+        if (x) x.focus();
+      }
+      function closeReportPreview() {
+        var modal = document.getElementById("reportModal");
+        if (!modal) return;
+        modal.hidden = true;
+        document.body.style.overflow = "";
+        var btn = document.getElementById("exportReportBtn");
+        if (btn) btn.focus();
+      }
+      function downloadReportFile() {
+        var html = buildStandaloneReportHTML();
+        var blob = new Blob([html], { type: "text/html;charset=utf-8" });
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        var day = new Date().toLocaleDateString("en-CA", { timeZone: "Australia/Sydney" });
+        a.download = (lang === "en" ? "shortage-report-shop1-" : "bao-cao-hang-thieu-shop1-") + day + ".html";
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+        showToast(T("Đã tải file report — gửi file này cho sếp để order hàng.", "Report file downloaded — send it to the boss for ordering."));
+      }
+      function copyReportSummary() {
+        var text = buildBossReportText();
+        function done() { showToast(T("Đã sao chép tóm tắt report — dán vào tin nhắn để gửi cho sếp.", "Report summary copied — paste it into a message for the boss.")); }
+        function fail() { showToast(T("Không sao chép được — dùng nút “Tải file report” thay thế.", "Couldn't copy — use “Download report file” instead.")); }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done).catch(function () { fallbackCopy(text) ? done() : fail(); });
+        } else if (fallbackCopy(text)) { done(); } else { fail(); }
+      }
+      function fallbackCopy(text) {
+        try {
+          var ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.cssText = "position:fixed;opacity:0;left:-9999px;top:0";
+          document.body.appendChild(ta);
+          ta.select();
+          var ok = document.execCommand && document.execCommand("copy");
+          ta.remove();
+          return !!ok;
+        } catch (e) { return false; }
+      }
+      (function bindReportButtons() {
+        var open = document.getElementById("exportReportBtn");
+        if (open) open.addEventListener("click", openReportPreview);
+        var dl = document.getElementById("reportDownloadBtn");
+        if (dl) dl.addEventListener("click", downloadReportFile);
+        var cp = document.getElementById("reportCopyBtn");
+        if (cp) cp.addEventListener("click", copyReportSummary);
+        var cx = document.getElementById("reportCloseX");
+        if (cx) cx.addEventListener("click", closeReportPreview);
+        var cb = document.getElementById("reportCloseBtn");
+        if (cb) cb.addEventListener("click", closeReportPreview);
+        var bd = document.getElementById("reportBackdrop");
+        if (bd) bd.addEventListener("click", closeReportPreview);
+        document.addEventListener("keydown", function (e) {
+          var modal = document.getElementById("reportModal");
+          if (e.key === "Escape" && modal && !modal.hidden) closeReportPreview();
+        });
+      })();
 
       /* ================= Report form ================= */
       var CATEGORIES = ["Tất cả"].concat(Object.keys(CATALOG));
@@ -1880,7 +2250,19 @@
           board.appendChild(el("p", "empty-note", T("Chưa có tin nhắn nào.", "No messages yet.")));
           return;
         }
+        /* Xuất file lịch sử chat cho thành viên: tải xuống một file
+           .html độc lập chứa toàn bộ hỏi–đáp đang có trên board.
+           Tách riêng khỏi report cho sếp (report chỉ có hàng thiếu). */
+        var dlBtn = el("button", "chat-download-btn");
+        dlBtn.type = "button";
+        dlBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg><span>' + escapeHtml(T("Tải lịch sử chat", "Download chat history")) + "</span>";
+        dlBtn.addEventListener("click", downloadChatHistory);
+        board.appendChild(dlBtn);
+        board.appendChild(el("p", "chat-download-hint", T(
+          "Tải toàn bộ lịch sử hỏi–đáp trên board thành một file để lưu hoặc gửi đi khi cần.",
+          "Download the board's full Q&A history as one file to keep or forward when needed.")));
         var ul = el("ul", "msg-list");
+        ul.style.marginTop = "0.75rem";
         msgs.slice().reverse().forEach(function (m) {
           var li = el("li", "msg-card");
           var mh = el("div", "msg-head");
@@ -1899,6 +2281,80 @@
           ul.appendChild(li);
         });
         board.appendChild(ul);
+      }
+
+      /* ================= Xuất lịch sử chat (cho thành viên) =================
+         Nút "Tải lịch sử chat" ở mục Hỏi–đáp: đóng gói toàn bộ
+         serverData.messages (người gửi, nội dung, câu trả lời hoặc
+         "chưa trả lời", thời gian) thành một file .html độc lập, CSS
+         tự chứa, thứ tự cũ → mới như một cuộc trò chuyện. Chỉ đọc dữ
+         liệu sẵn có trên board, không gửi gì lên máy chủ. */
+      var CHAT_EXPORT_CSS = [
+        "*{box-sizing:border-box}",
+        "body{margin:0;background:#f4f4f2;color:#2a2724;font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}",
+        ".c-page{max-width:48rem;margin:0 auto;padding:1.25rem 1rem 2.5rem}",
+        ".c-head{border-bottom:3px solid #a4261b;padding-bottom:0.75rem}",
+        ".c-brand{margin:0;font-size:0.75rem;font-weight:800;letter-spacing:0.08em;color:#a4261b}",
+        ".c-title{margin:0.25rem 0 0;font-size:1.375rem;font-weight:800;letter-spacing:-0.015em;line-height:1.25}",
+        ".c-generated{margin:0.25rem 0 0;font-size:0.8125rem;color:#8b8680}",
+        ".c-count{margin:0.75rem 0 0;font-size:0.9375rem;font-weight:600}",
+        ".c-list{list-style:none;margin:1rem 0 0;padding:0;display:flex;flex-direction:column;gap:0.75rem}",
+        ".c-card{background:#ffffff;border:1px solid #e3e1dc;border-radius:12px;padding:1rem}",
+        ".c-top{display:flex;align-items:baseline;justify-content:space-between;gap:0.75rem}",
+        ".c-sender{margin:0;font-weight:800;font-size:0.875rem}",
+        ".c-time{font-size:0.75rem;color:#8b8680;white-space:nowrap}",
+        ".c-q{margin:0.5rem 0 0;font-size:0.9375rem;overflow-wrap:anywhere;white-space:pre-wrap}",
+        ".c-a{margin-top:0.75rem;border-top:1px solid #e3e1dc;padding-top:0.75rem}",
+        ".c-a-label{margin:0;font-size:0.75rem;font-weight:700;color:#7e1a10}",
+        ".c-a-text{margin:0.25rem 0 0;font-size:0.9375rem;overflow-wrap:anywhere;white-space:pre-wrap}",
+        ".c-pending{margin:0.75rem 0 0;font-size:0.875rem;color:#96690e;font-style:italic}",
+        ".c-empty{border:1px dashed #e3e1dc;border-radius:12px;padding:1rem;margin:1rem 0 0;font-weight:600;text-align:center;color:#8b8680;background:#ffffff}",
+        ".c-foot{margin:1rem 0 0;font-size:0.8125rem;color:#8b8680}"
+      ].join("\n");
+      function buildChatHistoryHTML() {
+        var msgs = serverData.messages;
+        var title = T("Lịch sử chat với trợ lí — PHO HOME Shop 1", "Chat history with the assistant — PHO HOME Shop 1");
+        var h = "<!doctype html>\n"
+          + '<html lang="' + (lang === "en" ? "en" : "vi") + '">\n<head>\n<meta charset="utf-8">\n'
+          + '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+          + "<title>" + escapeHtml(title) + "</title>\n<style>\n" + CHAT_EXPORT_CSS + "\n</style>\n</head>\n<body>\n"
+          + '<main class="c-page">'
+          + '<div class="c-head"><p class="c-brand">PHO HOME · SHOP 1</p>'
+          + '<h1 class="c-title">' + escapeHtml(title) + "</h1>"
+          + '<p class="c-generated">' + escapeHtml(T("Tạo lúc: ", "Generated: ")) + escapeHtml(reportNowText()) + "</p></div>"
+          + '<p class="c-count">' + escapeHtml(T("Tổng cộng " + msgs.length + " tin nhắn hỏi–đáp.", msgs.length + " Q&A messages in total.")) + "</p>";
+        if (msgs.length === 0) {
+          h += '<p class="c-empty">' + escapeHtml(T("Chưa có tin nhắn nào trên board.", "No messages on the board yet.")) + "</p>";
+        } else {
+          h += '<ul class="c-list">';
+          msgs.forEach(function (m) {
+            var answered = !!(m.reply && String(m.reply).trim());
+            h += '<li class="c-card">'
+              + '<div class="c-top"><p class="c-sender">' + escapeHtml(m.sender || "—") + "</p>"
+              + (m.time ? '<span class="c-time">' + escapeHtml(fmtServerTime(m.time)) + "</span>" : "")
+              + "</div>"
+              + '<p class="c-q">' + escapeHtml(m.message || "") + "</p>"
+              + (answered
+                ? '<div class="c-a"><p class="c-a-label">' + escapeHtml(T("Trợ lí của Andy trả lời", "Andy's assistant replied")) + '</p><p class="c-a-text">' + escapeHtml(m.reply) + "</p></div>"
+                : '<p class="c-pending">' + escapeHtml(T("Chưa trả lời — đang chờ trợ lí của Andy phản hồi.", "Not answered yet — waiting for Andy's assistant to reply.")) + "</p>")
+              + "</li>";
+          });
+          h += "</ul>";
+        }
+        h += '<p class="c-foot">' + escapeHtml(T("File xuất từ board nhắn tin của Shop 1, gồm toàn bộ lịch sử hỏi–đáp đang có trên board lúc tạo file.", "Exported from Shop 1's message board — the full Q&A history on the board at the time this file was made.")) + "</p>"
+          + "</main>\n</body>\n</html>";
+        return h;
+      }
+      function downloadChatHistory() {
+        var blob = new Blob([buildChatHistoryHTML()], { type: "text/html;charset=utf-8" });
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        var day = new Date().toLocaleDateString("en-CA", { timeZone: "Australia/Sydney" });
+        a.download = (lang === "en" ? "chat-history-shop1-" : "lich-su-chat-shop1-") + day + ".html";
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+        showToast(T("Đã tải file lịch sử chat — mở file để xem hoặc gửi đi khi cần.", "Chat history downloaded — open the file to view it or forward it when needed."));
       }
 
       function submitMessage(e) {
@@ -2140,6 +2596,15 @@
           preview.hidden = true;
         }
         inv.appendChild(preview);
+        /* Lưu ảnh về máy: thành viên tự xuất file ảnh invoice (bản đã
+           nén như khi gửi) xuống thiết bị để gửi đi khi cần. */
+        var savePhotoBtn = el("button", "ghost-btn");
+        savePhotoBtn.type = "button";
+        savePhotoBtn.id = "invoiceSaveBtn";
+        savePhotoBtn.hidden = !labState.invoiceFile;
+        savePhotoBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:0.375rem"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>' + escapeHtml(T("Lưu ảnh về máy", "Save photo to this device"));
+        savePhotoBtn.addEventListener("click", saveInvoicePhotoToDevice);
+        inv.appendChild(savePhotoBtn);
         inv.appendChild(el("span", "field-label", T("Đợt hàng", "Delivery")));
         var dRow = el("div", "chip-row");
         dRow.style.marginTop = "0";
@@ -2688,6 +3153,8 @@
         }
         var m = document.getElementById("invoiceMsg");
         if (m) m.textContent = labState.invoiceMsg;
+        var saveBtn = document.getElementById("invoiceSaveBtn");
+        if (saveBtn) saveBtn.hidden = false;
         input.value = "";
       }
       function invoiceFilename() {
@@ -2725,6 +3192,32 @@
             reject(new Error("image load failed"));
           };
           img.src = url;
+        });
+      }
+      /* Lưu ảnh invoice về máy của thành viên: dùng đúng bản đã nén
+         như khi gửi (canvas cạnh dài 1600px, JPEG 0.82) để file nhẹ
+         và khớp với ảnh đã gửi cho Andy. Tải thẳng xuống thiết bị,
+         không qua máy chủ. */
+      function saveInvoicePhotoToDevice() {
+        function setMsg(t) {
+          labState.invoiceMsg = t;
+          var m = document.getElementById("invoiceMsg");
+          if (m) m.textContent = t;
+        }
+        if (!labState.invoiceFile) {
+          setMsg(T("Chưa có ảnh — bấm nút “Chụp hình invoice khi hàng tới” để chụp invoice trước rồi mới lưu được.", "No photo yet — tap “Photo the invoice when goods arrive” to take the invoice photo first, then save it."));
+          return;
+        }
+        compressInvoiceImage(labState.invoiceFile).then(function (dataUrl) {
+          var a = document.createElement("a");
+          a.href = dataUrl;
+          a.download = invoiceFilename();
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          showToast(T("Đã lưu ảnh invoice về máy — mở thư mục Tải xuống để gửi đi khi cần.", "Invoice photo saved — find it in your Downloads to forward when needed."));
+        }).catch(function () {
+          setMsg(T("Lưu ảnh không được — thử chụp lại ảnh invoice rồi lưu lại.", "Couldn't save the photo — retake the invoice photo and save again."));
         });
       }
       function invoiceDoneNote() {
