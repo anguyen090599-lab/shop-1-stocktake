@@ -122,11 +122,39 @@
       }
       .quick-btn-msg { background: var(--surface); border: 1.5px solid var(--accent); color: var(--accent); }
 
-      /* ---------- Hero / 3D bowl ---------- */
-      #bowlMount { height: 190px; width: 100%; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+      /* ---------- Hero / 3D bowl ----------
+         Tô phở chính là nút vào Kho 3D & Lab: nút icon khối hộp nổi
+         ở góc phải tô, tách hẳn khỏi hàng tab bên dưới, có vòng pulse
+         riêng; chạm nhẹ vào tô (không kéo) cũng mở Lab. */
+      #bowlWrap { position: relative; }
+      #bowlMount { height: 190px; width: 100%; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: pointer; }
       #bowlMount canvas { display: block; }
       @media (min-width: 640px) { #bowlMount { height: 220px; } }
       .bowl-caption { padding-bottom: 0.25rem; text-align: center; font-size: 0.75rem; color: var(--dim); margin: 0; }
+      .bowl-lab-btn {
+        position: absolute; top: 0.375rem; right: 0.25rem; z-index: 6;
+        display: inline-flex; align-items: center; gap: 0.4375rem;
+        border: 1.5px solid var(--accent); border-radius: 9999px;
+        background: var(--accent); color: #fff;
+        padding: 0.5rem 0.875rem; font-size: 0.8125rem; font-weight: 800;
+        font-family: var(--font-display); line-height: 1.2; min-height: 2.5rem;
+        white-space: nowrap; box-shadow: 0 8px 20px rgba(164, 38, 27, 0.35);
+      }
+      .bowl-lab-btn svg { flex-shrink: 0; }
+      .bowl-lab-btn.active { background: var(--accent-strong); border-color: var(--accent-strong); }
+      .bowl-lab-btn:focus-visible { outline: 3px solid var(--accent-strong); outline-offset: 2px; }
+      @keyframes bowl-lab-pulse {
+        0% { box-shadow: 0 8px 20px rgba(164, 38, 27, 0.35), 0 0 0 0 rgba(164, 38, 27, 0.35); }
+        70% { box-shadow: 0 8px 20px rgba(164, 38, 27, 0.35), 0 0 0 12px rgba(164, 38, 27, 0); }
+        100% { box-shadow: 0 8px 20px rgba(164, 38, 27, 0.35), 0 0 0 0 rgba(164, 38, 27, 0); }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .bowl-lab-btn { animation: bowl-lab-pulse 2.2s var(--ease-std) infinite; }
+        .bowl-lab-btn:hover { transform: translateY(-2px) scale(1.03); }
+      }
+      /* Panel mở từ nút tô phở / nút nhắn tin ở trên: chừa khoảng để
+         thanh tab dính không che mất đầu panel khi cuộn tới. */
+      div[role="tabpanel"] { scroll-margin-top: 1rem; }
 
       /* ---------- Tabs ---------- */
       nav.tabs {
@@ -704,7 +732,11 @@
 
       <div class="hero-in" id="bowlWrap">
         <div id="bowlMount" aria-hidden="true"></div>
-        <p class="bowl-caption" id="bowlCaption">Chạm hoặc di chuột lên tô phở để xoay thử</p>
+        <button type="button" class="bowl-lab-btn" id="bowlLabBtn" aria-label="Mở Kho 3D và Lab">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.3 7 12 12l8.7-5"/><path d="M12 22V12"/></svg>
+          <span id="bowlLabText">Kho 3D &amp; Lab</span>
+        </button>
+        <p class="bowl-caption" id="bowlCaption">Chạm vào tô phở để mở Kho 3D &amp; Lab · kéo tô để xoay thử</p>
         <div class="story-fill-wrap" aria-hidden="true">
           <div class="story-fill-label"><span id="storyFillLabel">Tiến độ kiểm kê</span><span class="tnum" id="storyFillPct">0%</span></div>
           <div class="story-fill-track"><div class="story-fill-bar" id="storyFillBar"></div></div>
@@ -712,8 +744,9 @@
       </div>
 
       <!-- ===== Góc truy cập nhanh: chỉ còn nút report cho sếp.
-           Nhắn tin cho trợ lí và Kho 3D & Lab nằm riêng trong tab của
-           chúng, không đặt lẫn ở khu vực chung phía trên các tab nữa. ===== -->
+           Phần nhắn tin chỉ mở từ nút pill ở góc trên cùng; Kho 3D
+           & Lab chỉ mở từ nút icon trên tô phở — cả hai đã tách hẳn
+           khỏi hàng tab và khu vực chung này. ===== -->
       <div class="quick-bar" role="group" aria-label="Truy cập nhanh" id="quickBar">
         <div class="quick-grid">
           <button type="button" class="quick-btn quick-btn-report" id="quickReportBtn">
@@ -742,14 +775,6 @@
             <span class="t-label" id="tabOrderLabel">Đặt hàng</span>
             <span class="t-sub" id="tabOrderSub">Cho Shop 2, 3, 4, 5</span>
             <span class="tab-badge tnum" id="orderBadge" hidden></span>
-          </button>
-          <button type="button" role="tab" class="tab-btn" data-tab="messages" aria-selected="false">
-            <span class="t-label" id="tabMessagesLabel">Nhắn tin cho trợ lí</span>
-            <span class="t-sub" id="tabMessagesSub">Hỏi đáp với trợ lí của Andy</span>
-          </button>
-          <button type="button" role="tab" class="tab-btn" data-tab="lab" aria-selected="false">
-            <span class="t-label" id="tabLabLabel">Kho 3D &amp; Lab</span>
-            <span class="t-sub" id="tabLabSub">3D · kéo-thả · vuốt · giọng nói</span>
           </button>
         </div>
       </nav>
@@ -787,10 +812,10 @@
       <!-- ===== Tab: Đặt hàng (Shop 2, 3, 4, 5) ===== -->
       <div id="panel-order" role="tabpanel" aria-label="Đặt hàng cho Shop 2, 3, 4, 5" class="panel-anim" hidden></div>
 
-      <!-- ===== Tab: Nhắn tin cho trợ lí ===== -->
+      <!-- ===== Panel: Nhắn tin cho trợ lí (mở từ nút pill ở góc trên) ===== -->
       <div id="panel-messages" role="tabpanel" aria-label="Nhắn tin cho trợ lí của Andy" class="panel-anim" hidden></div>
 
-      <!-- ===== Tab: Kho 3D & Lab tương tác ===== -->
+      <!-- ===== Panel: Kho 3D & Lab (mở từ nút icon trên tô phở) ===== -->
       <div id="panel-lab" role="tabpanel" aria-label="Kho 3D và phòng thử tương tác" class="panel-anim" hidden></div>
     </main>
 
@@ -1086,15 +1111,12 @@
         document.title = lang === "en" ? "Shop 1 — Public stocktake" : "Shop 1 — Stocktake công khai";
         var set = function (id, txt) { var n = document.getElementById(id); if (n) n.textContent = txt; };
         set("langLabel", T("Ngôn ngữ", "Language"));
-        set("bowlCaption", T("Chạm hoặc di chuột lên tô phở để xoay thử", "Touch or hover over the phở bowl to spin it"));
+        set("bowlCaption", T("Chạm vào tô phở để mở Kho 3D & Lab · kéo tô để xoay thử", "Tap the phở bowl to open the 3D Store & Lab · drag the bowl to spin it"));
+        set("bowlLabText", T("Kho 3D & Lab", "3D Store & Lab"));
         set("tabShortageLabel", T("Hàng đang thiếu", "Low stock"));
         set("tabShortageSub", T("Báo thiếu & đang thiếu", "Report & current shortages"));
         set("tabOrderLabel", T("Đặt hàng", "Order stock"));
         set("tabOrderSub", T("Cho Shop 2, 3, 4, 5", "For Shops 2, 3, 4, 5"));
-        set("tabMessagesLabel", T("Nhắn tin cho trợ lí", "Message the assistant"));
-        set("tabMessagesSub", T("Hỏi đáp với trợ lí của Andy", "Q&A with Andy's assistant"));
-        set("tabLabLabel", T("Kho 3D & Lab", "3D Store & Lab"));
-        set("tabLabSub", T("3D · kéo-thả · vuốt · giọng nói", "3D · drag · swipe · voice"));
         set("storyFillLabel", T("Tiến độ kiểm kê", "Stocktake progress"));
         set("currentShortagesTitle", T("Đang thiếu hiện tại", "Currently low / out"));
         set("reportTitle", T("Báo hàng thiếu", "Report low stock"));
@@ -5328,48 +5350,65 @@
         if (stage && !stage.querySelector(".swipe-card")) renderSwipeCard();
       }
 
-      /* ================= Tabs ================= */
+      /* ================= Tabs =================
+         Hàng tab chính chỉ còn 4 mục: Hàng đang thiếu, Sydney,
+         Packaging, Đặt hàng. Hai panel còn lại mở bằng lối vào riêng
+         tách hẳn khỏi hàng tab: Nhắn tin mở từ nút pill ở góc trên
+         cùng, Kho 3D & Lab mở từ nút icon trên tô phở (hoặc chạm
+         nhẹ vào tô). switchTab() là đường chuyển panel duy nhất
+         cho mọi lối vào. */
       var renderedTabs = { sydney: false, packaging: false, order: false, messages: false, lab: false };
+      function switchTab(id, scrollToPanel) {
+        state.tab = id;
+        document.querySelectorAll(".tab-btn").forEach(function (b) {
+          var on = b.getAttribute("data-tab") === id;
+          b.classList.toggle("active", on);
+          b.setAttribute("aria-selected", on ? "true" : "false");
+        });
+        var labBtn = document.getElementById("bowlLabBtn");
+        if (labBtn) labBtn.classList.toggle("active", id === "lab");
+        ["shortage", "sydney", "packaging", "order", "messages", "lab"].forEach(function (t) {
+          var p = $("#panel-" + t);
+          if (!p) return;
+          p.hidden = t !== id;
+          if (t === id) {
+            p.classList.remove("panel-anim");
+            void p.offsetWidth;
+            p.classList.add("panel-anim");
+            /* Stagger nhẹ cho các thẻ trong tab; gỡ lớp sau khi chạy
+               xong để các lần vẽ lại sau đó không phát lại hiệu ứng. */
+            p.classList.add("tab-enter");
+            setTimeout(function () { p.classList.remove("tab-enter"); }, 700);
+          }
+        });
+        if ((id === "sydney" || id === "packaging") && !renderedTabs[id]) {
+          renderStocktake(id);
+          renderedTabs[id] = true;
+        }
+        if (id === "order") {
+          renderOrderTab();
+          renderedTabs[id] = true;
+        }
+        if (id === "messages") {
+          renderMessagesTab();
+          renderedTabs[id] = true;
+        }
+        if (id === "lab") {
+          renderLab();
+          renderedTabs[id] = true;
+        }
+        if (scrollToPanel) {
+          var target = $("#panel-" + id);
+          if (target && target.scrollIntoView) {
+            setTimeout(function () {
+              target.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
+            }, 60);
+          }
+        }
+      }
       document.querySelectorAll(".tab-btn").forEach(function (btn) {
         btn.addEventListener("click", function () {
-          var id = btn.getAttribute("data-tab");
-          state.tab = id;
-          document.querySelectorAll(".tab-btn").forEach(function (b) {
-            var on = b === btn;
-            b.classList.toggle("active", on);
-            b.setAttribute("aria-selected", on ? "true" : "false");
-          });
-          ["shortage", "sydney", "packaging", "order", "messages", "lab"].forEach(function (t) {
-            var p = $("#panel-" + t);
-            p.hidden = t !== id;
-            if (t === id) {
-              p.classList.remove("panel-anim");
-              void p.offsetWidth;
-              p.classList.add("panel-anim");
-              /* Stagger nhẹ cho các thẻ trong tab; gỡ lớp sau khi chạy
-                 xong để các lần vẽ lại sau đó không phát lại hiệu ứng. */
-              p.classList.add("tab-enter");
-              setTimeout(function () { p.classList.remove("tab-enter"); }, 700);
-            }
-          });
-          if ((id === "sydney" || id === "packaging") && !renderedTabs[id]) {
-            renderStocktake(id);
-            renderedTabs[id] = true;
-          }
-          if (id === "order") {
-            renderOrderTab();
-            renderedTabs[id] = true;
-          }
-          if (id === "messages" && !renderedTabs[id]) {
-            renderMessagesTab();
-            renderedTabs[id] = true;
-          } else if (id === "messages") {
-            renderMessagesTab();
-          }
-          if (id === "lab") {
-            renderLab();
-            renderedTabs[id] = true;
-          }
+          switchTab(btn.getAttribute("data-tab"), false);
         });
       });
 
@@ -5378,16 +5417,38 @@
       var langBtnEnEl = document.getElementById("langBtnEn");
       if (langBtnViEl) langBtnViEl.addEventListener("click", function () { setLanguage("vi"); });
       if (langBtnEnEl) langBtnEnEl.addEventListener("click", function () { setLanguage("en"); });
-      /* Nút nhắn tin ở góc trên cùng (cùng hàng nút đổi ngôn ngữ)
-         chuyển thẳng sang tab trợ lí bằng cách bấm đúng nút tab hiện
-         có, giữ nguyên mọi xử lí tab. Ngoài nút này, phần nhắn tin và
-         Kho 3D & Lab không còn nút tắt nào ở khu vực chung nữa — chúng
-         chỉ mở từ tab riêng của chúng. */
+      /* Nút nhắn tin ở góc trên cùng (cùng hàng nút đổi ngôn ngữ) là
+         lối vào duy nhất còn lại của phần nhắn tin — nút tab "Nhắn
+         tin cho trợ lí" ở hàng tab bên dưới đã bỏ hẳn. Bấm nút này
+         mở thẳng panel nhắn tin và cuộn tới đó. */
       var topMsgBtnEl = document.getElementById("topMsgBtn");
       if (topMsgBtnEl) topMsgBtnEl.addEventListener("click", function () {
-        var msgTab = document.querySelector('.tab-btn[data-tab="messages"]');
-        if (msgTab) msgTab.click();
+        switchTab("messages", true);
       });
+      /* Kho 3D & Lab: lối vào riêng nằm trên tô phở, tách hẳn khỏi
+         hàng tab. Nút icon khối hộp ở góc tô là nút bấm chính; chạm
+         nhẹ vào tô phở (không kéo xoay) cũng mở Lab — kéo để xoay
+         thì không mở, nhờ đo quãng di chuyển của ngón tay/chuột. */
+      var bowlLabBtnEl = document.getElementById("bowlLabBtn");
+      if (bowlLabBtnEl) bowlLabBtnEl.addEventListener("click", function () {
+        switchTab("lab", true);
+      });
+      var bowlMountEl = document.getElementById("bowlMount");
+      if (bowlMountEl) {
+        var bowlTapX = null, bowlTapY = null;
+        bowlMountEl.addEventListener("pointerdown", function (e) {
+          bowlTapX = e.clientX; bowlTapY = e.clientY;
+        });
+        bowlMountEl.addEventListener("pointerup", function (e) {
+          if (bowlTapX === null) return;
+          var dx = e.clientX - bowlTapX, dy = e.clientY - bowlTapY;
+          bowlTapX = null; bowlTapY = null;
+          if (Math.sqrt(dx * dx + dy * dy) < 10) switchTab("lab", true);
+        });
+        bowlMountEl.addEventListener("pointercancel", function () {
+          bowlTapX = null; bowlTapY = null;
+        });
+      }
       applyStaticLanguage();
       var firstPanel = document.getElementById("panel-shortage");
       if (firstPanel && !reducedMotion()) {
