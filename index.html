@@ -135,8 +135,7 @@
         background: var(--bg);
       }
       .tab-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
-      .tab-grid .tab-btn[data-tab="lab"] { grid-column: span 2; }
-      @media (min-width: 640px) { .tab-grid { grid-template-columns: repeat(5, 1fr); } .tab-grid .tab-btn[data-tab="lab"] { grid-column: auto; } }
+      @media (min-width: 640px) { .tab-grid { grid-template-columns: repeat(3, 1fr); } }
       .tab-btn {
         position: relative; border-radius: 0.75rem; border: 1px solid var(--border);
         background: var(--surface); color: var(--text);
@@ -315,6 +314,26 @@
         color: var(--text); padding: 0.5rem 1rem; font-size: 0.875rem; font-weight: 500;
       }
       .person-btn.selected { border-color: var(--accent); background: var(--accent-tint); font-weight: 600; color: var(--accent-strong); }
+      /* ---------- Chọn shop (tab Đặt hàng) ---------- */
+      .shop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: 0.5rem; }
+      @media (max-width: 23.75rem) { .shop-grid { grid-template-columns: 1fr; } }
+      .shop-grid.invalid { border-radius: 0.75rem; outline: 2px solid var(--accent); padding: 0.25rem; }
+      .shop-btn {
+        border-radius: 0.75rem; border: 1px solid var(--border); background: var(--surface);
+        color: var(--text); padding: 0.75rem; text-align: left; min-height: 3.5rem;
+      }
+      .shop-btn .shop-name { display: block; font-size: 1rem; font-weight: 800; font-family: var(--font-display); letter-spacing: -0.01em; line-height: 1.25; }
+      .shop-btn .shop-place { display: block; margin-top: 0.125rem; font-size: 0.8125rem; color: var(--dim); line-height: 1.3; }
+      .shop-btn.selected { border-color: var(--accent); background: var(--accent-tint); }
+      .shop-btn.selected .shop-name { color: var(--accent-strong); }
+      .shop-btn.selected .shop-place { color: var(--accent-strong); }
+      /* Đơn gần đây trong tab Đặt hàng */
+      .order-list { list-style: none; margin: 0; padding: 0 1rem; border: 1px solid var(--border); border-radius: 0.75rem; background: var(--surface); }
+      .order-list li { padding: 0.75rem 0; }
+      .order-list li + li { border-top: 1px solid var(--border); }
+      .order-shop { font-weight: 700; margin: 0; overflow-wrap: anywhere; }
+      .order-meta { margin: 0.125rem 0 0; font-size: 0.875rem; color: var(--dim); overflow-wrap: anywhere; }
+      .order-items { margin: 0.375rem 0 0; font-size: 0.875rem; overflow-wrap: anywhere; }
       .chip-row { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-top: 0.75rem; }
       .chip {
         border: none; border-radius: 9999px; padding: 0.375rem 0.75rem;
@@ -729,6 +748,11 @@
             <span class="t-label">Packaging</span>
             <span class="t-sub" data-i18n-stocktake-sub>Stocktake &amp; order</span>
           </button>
+          <button type="button" role="tab" class="tab-btn" data-tab="order" aria-selected="false">
+            <span class="t-label" id="tabOrderLabel">Đặt hàng</span>
+            <span class="t-sub" id="tabOrderSub">Cho Shop 2, 3, 4, 5</span>
+            <span class="tab-badge tnum" id="orderBadge" hidden></span>
+          </button>
           <button type="button" role="tab" class="tab-btn" data-tab="messages" aria-selected="false">
             <span class="t-label" id="tabMessagesLabel">Nhắn tin cho trợ lí</span>
             <span class="t-sub" id="tabMessagesSub">Hỏi đáp với trợ lí của Andy</span>
@@ -770,6 +794,9 @@
       <!-- ===== Tab: Packaging ===== -->
       <div id="panel-packaging" role="tabpanel" aria-label="Danh mục stocktake Packaging" class="panel-anim" hidden></div>
 
+      <!-- ===== Tab: Đặt hàng (Shop 2, 3, 4, 5) ===== -->
+      <div id="panel-order" role="tabpanel" aria-label="Đặt hàng cho Shop 2, 3, 4, 5" class="panel-anim" hidden></div>
+
       <!-- ===== Tab: Nhắn tin cho trợ lí ===== -->
       <div id="panel-messages" role="tabpanel" aria-label="Nhắn tin cho trợ lí của Andy" class="panel-anim" hidden></div>
 
@@ -809,9 +836,11 @@
       /* ===== Máy chủ Apps Script + Google Sheet =====
          GET  ?action=list -> { ok, data: { shortages, messages } }
          POST JSON (Content-Type: text/plain) với các action
-         reportShortage / sendStocktake / sendMessage / saveInvoice
-         (saveInvoice: backend lưu ảnh invoice vào Drive, ghi Sheet,
-         trả { ok:true, url }).
+         reportShortage / sendStocktake / sendMessage / saveInvoice /
+         placeOrder (placeOrder: { shop, reporter, items:[{item,
+         quantity}], note } — backend ghi vào tab Đơn hàng của cùng
+         Sheet; GET ?action=list có thể trả thêm orders: danh sách
+         đơn web gần đây để tab Đặt hàng hiện lại).
          Dữ liệu lưu vào Sheet "Shop 1 — Dữ liệu stocktake". */
       var SERVER_URL = "https://script.google.com/macros/s/AKfycbycDbLAi5Ou8OV8mwVZQ2MLoY8LqJGvKe6QbwRB-WqVoVDh2CemOS9wTRGEaqVIouRJtg/exec";
 
@@ -823,7 +852,7 @@
                     máy chủ cũ không trả trường này thì để null và
                     report giữ nguyên như trước.
          demandUpdated: giờ cập nhật nhu cầu (chuỗi, có thể rỗng). */
-      var serverData = { loaded: false, error: false, shortages: [], messages: [], demand: null, demandUpdated: "" };
+      var serverData = { loaded: false, error: false, shortages: [], messages: [], demand: null, demandUpdated: "", orders: [] };
 
       /* Mọi request đều có hạn giờ: nếu máy chủ Google treo hoặc mạng
          chập chờn, request tự hủy sau hạn giờ thay vì treo vô hạn,
@@ -894,8 +923,10 @@
           serverData.messages = Array.isArray(data.messages) ? data.messages : [];
           serverData.demand = (data.demand && typeof data.demand === "object" && !Array.isArray(data.demand)) ? data.demand : null;
           serverData.demandUpdated = typeof data.demandUpdated === "string" ? data.demandUpdated : "";
+          serverData.orders = Array.isArray(data.orders) ? data.orders : [];
           if (confirmItem === null && !leavingItem) renderShortages();
           renderMessageBoard();
+          if (typeof renderOrderRecent === "function") renderOrderRecent();
           updateStoryFill();
           updateLabLive();
         }).catch(function () {
@@ -1068,6 +1099,8 @@
         set("bowlCaption", T("Chạm hoặc di chuột lên tô phở để xoay thử", "Touch or hover over the phở bowl to spin it"));
         set("tabShortageLabel", T("Hàng đang thiếu", "Low stock"));
         set("tabShortageSub", T("Báo thiếu & đang thiếu", "Report & current shortages"));
+        set("tabOrderLabel", T("Đặt hàng", "Order stock"));
+        set("tabOrderSub", T("Cho Shop 2, 3, 4, 5", "For Shops 2, 3, 4, 5"));
         set("tabMessagesLabel", T("Nhắn tin cho trợ lí", "Message the assistant"));
         set("tabMessagesSub", T("Hỏi đáp với trợ lí của Andy", "Q&A with Andy's assistant"));
         set("tabLabLabel", T("Kho 3D & Lab", "3D Store & Lab"));
@@ -1108,6 +1141,8 @@
         if (psy) psy.setAttribute("aria-label", T("Danh mục stocktake Sydney", "Sydney stocktake section"));
         var ppk = document.getElementById("panel-packaging");
         if (ppk) ppk.setAttribute("aria-label", T("Danh mục stocktake Packaging", "Packaging stocktake section"));
+        var pod = document.getElementById("panel-order");
+        if (pod) pod.setAttribute("aria-label", T("Đặt hàng cho Shop 2, 3, 4, 5", "Order stock for Shops 2, 3, 4, 5"));
         var pms = document.getElementById("panel-messages");
         if (pms) pms.setAttribute("aria-label", T("Nhắn tin cho trợ lí của Andy", "Message Andy's assistant"));
         var plab = document.getElementById("panel-lab");
@@ -1132,6 +1167,7 @@
         if (typeof renderedTabs !== "undefined" && renderedTabs) {
           if (renderedTabs.sydney) renderStocktake("sydney");
           if (renderedTabs.packaging) renderStocktake("packaging");
+          if (renderedTabs.order) renderOrderTab();
           if (renderedTabs.lab) renderLab();
           if (renderedTabs.messages) renderMessagesTab();
           else renderMessageBoard();
@@ -2522,6 +2558,565 @@
           });
         }
         next();
+      }
+
+      /* ================= Đặt hàng (Shop 2, 3, 4, 5) =================
+         Cho nhân viên các shop không đặt qua email được: chọn shop,
+         điền tên, tick món trong đúng catalog 201 món và nhập số
+         lượng cần — cùng cách làm với form báo hàng thiếu. Gửi một
+         POST placeOrder duy nhất về cùng máy chủ Apps Script
+         (backend ghi vào tab Đơn hàng của cùng Sheet và tính đơn
+         web là yêu cầu mới nhất của shop đó khi đối chiếu nhu cầu:
+         đơn web và email, cái nào mới hơn thì lấy). Không đăng
+         nhập: ai có link, chọn shop + điền tên là đặt được.
+         Nếu máy chủ chưa nhận action này (backend chưa cập nhật),
+         trang báo rõ và đưa nút sao chép / tải đơn dạng chữ để
+         nhân viên vẫn gửi được đơn qua kênh khác, không mất đơn. */
+      var ORDER_SHOPS = [
+        { id: "Shop 2", placeVi: "", placeEn: "" },
+        { id: "Shop 3", placeVi: "Kempsey", placeEn: "Kempsey" },
+        { id: "Shop 4", placeVi: "Coffs Harbour", placeEn: "Coffs Harbour" },
+        { id: "Shop 5", placeVi: "Forster", placeEn: "Forster" }
+      ];
+      var orderState = {
+        shop: "", personName: "",
+        search: "", cat: "Tất cả", listExpanded: false,
+        selected: [], /* [{name, qty}] */
+        note: "", errors: {}, sendError: "", sent: null,
+        sentFallback: null, sending: false
+      };
+
+      function orderSelectedEntry(name) {
+        for (var i = 0; i < orderState.selected.length; i++) {
+          if (orderState.selected[i].name === name) return orderState.selected[i];
+        }
+        return null;
+      }
+      function orderToggleSelect(name) {
+        if (orderSelectedEntry(name)) {
+          orderState.selected = orderState.selected.filter(function (x) { return x.name !== name; });
+        } else {
+          orderState.selected.push({ name: name, qty: "" });
+        }
+        if (orderState.selected.length > 0) orderState.errors.item = "";
+      }
+      function filteredOrderItems() {
+        var q = norm(orderState.search.trim());
+        var out = [];
+        Object.keys(CATALOG).forEach(function (c) {
+          if (orderState.cat !== "Tất cả" && c !== orderState.cat) return;
+          CATALOG[c].forEach(function (n) {
+            if (!q || norm(n).indexOf(q) !== -1) out.push({ name: n, cat: c });
+          });
+        });
+        return out;
+      }
+      function orderShopLabel(shopId) {
+        for (var i = 0; i < ORDER_SHOPS.length; i++) {
+          if (ORDER_SHOPS[i].id === shopId) {
+            var p = lang === "en" ? ORDER_SHOPS[i].placeEn : ORDER_SHOPS[i].placeVi;
+            return p ? shopId + " — " + p : shopId;
+          }
+        }
+        return shopId || "—";
+      }
+      function buildOrderText(sent) {
+        var lines = [];
+        lines.push(T("ĐƠN ĐẶT HÀNG — ", "STOCK ORDER — ") + orderShopLabel(sent.shop).toUpperCase());
+        lines.push(T("Người đặt: ", "Ordered by: ") + sent.person);
+        lines.push(T("Ngày giờ: ", "Date/time: ") + reportNowText());
+        lines.push("");
+        sent.items.forEach(function (it) {
+          lines.push("- " + it.item + " × " + it.qty);
+        });
+        if (sent.note) lines.push("", T("Ghi chú: ", "Note: ") + sent.note);
+        return lines.join("\n");
+      }
+
+      function renderOrderTab() {
+        var panel = $("#panel-order");
+        panel.innerHTML = "";
+
+        var section = el("section", "block");
+        section.setAttribute("aria-label", T("Đặt hàng cho Shop 2, 3, 4, 5", "Order stock for Shops 2, 3, 4, 5"));
+        var head = el("div", "section-head");
+        head.appendChild(el("h2", null, T("Đặt hàng từ Shop 1", "Order stock from Shop 1")));
+        section.appendChild(head);
+        section.appendChild(el("p", "lab-note", T(
+          "Dành cho nhân viên Shop 2, 3, 4, 5 không đặt qua email được. Chọn shop của bạn, điền tên, tick các món cần và nhập số lượng — đơn gửi thẳng về hệ thống của Shop 1, không cần đăng nhập. Đơn trên web được tính là yêu cầu mới nhất của shop bạn khi đối chiếu với Shop 1.",
+          "For staff at Shops 2, 3, 4, 5 who can't order by email. Pick your shop, enter your name, tick the items you need and enter quantities — the order goes straight into Shop 1's system, no sign-in needed. A web order counts as your shop's newest request when checked against Shop 1.")));
+        panel.appendChild(section);
+
+        var formSection = el("section", "block");
+        var formWrap = el("div");
+        formWrap.id = "orderFormWrap";
+        formSection.appendChild(formWrap);
+        panel.appendChild(formSection);
+
+        var recentSection = el("section", "block-loose");
+        recentSection.id = "orderRecentSection";
+        recentSection.setAttribute("aria-label", T("Đơn web gần đây", "Recent web orders"));
+        panel.appendChild(recentSection);
+
+        renderOrderForm();
+        renderOrderRecent();
+      }
+
+      function renderOrderForm() {
+        var wrap = $("#orderFormWrap");
+        if (!wrap) return;
+        wrap.innerHTML = "";
+        var badge = $("#orderBadge");
+        if (badge) {
+          if (orderState.selected.length > 0) {
+            badge.hidden = false;
+            badge.textContent = String(orderState.selected.length);
+          } else { badge.hidden = true; }
+        }
+        if (orderState.sent) {
+          var card = el("div", "card rise-in");
+          var okP = el("p", null, T("Đã gửi đơn đặt hàng.", "Order sent."));
+          okP.style.cssText = "font-weight:600;color:var(--green);margin:0";
+          card.appendChild(okP);
+          var dl = el("dl", "sent-summary");
+          var srow = el("div", "row");
+          srow.appendChild(el("dt", null, "Shop"));
+          srow.appendChild(el("dd", null, orderShopLabel(orderState.sent.shop)));
+          dl.appendChild(srow);
+          orderState.sent.items.forEach(function (it) {
+            var row = el("div", "row");
+            row.appendChild(el("dt", null, it.item));
+            row.appendChild(el("dd", null, "× " + it.qty));
+            dl.appendChild(row);
+          });
+          var prow = el("div", "row");
+          prow.appendChild(el("dt", null, T("Người đặt", "Ordered by")));
+          prow.appendChild(el("dd", null, orderState.sent.person));
+          dl.appendChild(prow);
+          if (orderState.sent.note) {
+            var nrow = el("div", "row");
+            nrow.appendChild(el("dt", null, T("Ghi chú", "Note")));
+            nrow.appendChild(el("dd", null, orderState.sent.note));
+            dl.appendChild(nrow);
+          }
+          card.appendChild(dl);
+          card.appendChild(el("p", "lab-note", T(
+            "Đơn đã vào hệ thống của Shop 1 và được tính là yêu cầu mới nhất của shop bạn. Giữ lại bản chữ bên dưới nếu cần gửi thêm qua tin nhắn.",
+            "The order is in Shop 1's system and counts as your shop's newest request. Keep the text copy below if you also need to forward it by message.")));
+          var copyBtn = el("button", "ghost-btn", T("Sao chép đơn dạng chữ", "Copy order as text"));
+          copyBtn.type = "button";
+          copyBtn.style.marginTop = "0.75rem";
+          copyBtn.addEventListener("click", function () {
+            var text = buildOrderText(orderState.sent);
+            function done() { showToast(T("Đã sao chép đơn — dán vào tin nhắn để gửi thêm nếu cần.", "Order copied — paste it into a message to forward it if needed.")); }
+            function fail() { showToast(T("Không sao chép được — chụp màn hình đơn này thay thế.", "Couldn't copy — screenshot this order instead.")); }
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(text).then(done).catch(function () { fallbackCopy(text) ? done() : fail(); });
+            } else if (fallbackCopy(text)) { done(); } else { fail(); }
+          });
+          card.appendChild(copyBtn);
+          var again = el("button", "primary-btn", T("Đặt đơn mới", "Place a new order"));
+          again.type = "button";
+          again.style.marginTop = "0.5rem";
+          again.addEventListener("click", function () {
+            orderState.selected = []; orderState.note = "";
+            orderState.search = ""; orderState.cat = "Tất cả"; orderState.listExpanded = false;
+            orderState.errors = {}; orderState.sent = null; orderState.sendError = "";
+            renderOrderForm();
+          });
+          card.appendChild(again);
+          wrap.appendChild(card);
+          return;
+        }
+
+        var form = el("form", "stack");
+        form.noValidate = true;
+
+        /* 1 · Shop */
+        var cShop = el("div", "card");
+        cShop.appendChild(el("span", "field-label", T("1 · Bạn ở shop nào?", "1 · Which shop are you at?")));
+        var shopGrid = el("div", "shop-grid" + (orderState.errors.shop ? " invalid" : ""));
+        shopGrid.setAttribute("role", "radiogroup");
+        shopGrid.setAttribute("aria-label", T("Chọn shop", "Choose your shop"));
+        ORDER_SHOPS.forEach(function (s) {
+          var b = el("button", "shop-btn" + (orderState.shop === s.id ? " selected" : ""));
+          b.type = "button";
+          b.setAttribute("role", "radio");
+          b.setAttribute("aria-checked", orderState.shop === s.id ? "true" : "false");
+          b.setAttribute("data-shop-btn", s.id);
+          var nm = el("span", "shop-name", s.id);
+          b.appendChild(nm);
+          var place = lang === "en" ? s.placeEn : s.placeVi;
+          if (place) b.appendChild(el("span", "shop-place", place));
+          b.addEventListener("click", function () {
+            orderState.shop = s.id;
+            orderState.errors.shop = "";
+            shopGrid.classList.remove("invalid");
+            shopGrid.querySelectorAll(".shop-btn").forEach(function (x) {
+              var on = x.getAttribute("data-shop-btn") === s.id;
+              x.classList.toggle("selected", on);
+              x.setAttribute("aria-checked", on ? "true" : "false");
+            });
+            var e = document.getElementById("orderErrShop");
+            if (e) e.hidden = true;
+          });
+          shopGrid.appendChild(b);
+        });
+        cShop.appendChild(shopGrid);
+        var errShop = el("p", "err-text", orderState.errors.shop || "");
+        errShop.id = "orderErrShop";
+        errShop.hidden = !orderState.errors.shop;
+        cShop.appendChild(errShop);
+        form.appendChild(cShop);
+
+        /* 2 · Tên người đặt (gõ tự do — nhân viên các shop không
+           nằm trong danh sách người báo của Shop 1) */
+        var cName = el("div", "card");
+        var lName = el("label", "field-label", T("2 · Tên của bạn", "2 · Your name"));
+        lName.setAttribute("for", "orderPersonInput");
+        cName.appendChild(lName);
+        var nameInput = document.createElement("input");
+        nameInput.id = "orderPersonInput"; nameInput.type = "text"; nameInput.className = "text-input";
+        nameInput.value = orderState.personName;
+        nameInput.placeholder = T("Gõ tên của bạn…", "Type your name…");
+        nameInput.setAttribute("autocomplete", "name");
+        nameInput.addEventListener("input", function () {
+          orderState.personName = nameInput.value;
+          if (nameInput.value.trim()) {
+            orderState.errors.person = "";
+            var e2 = document.getElementById("orderErrPerson");
+            if (e2) e2.hidden = true;
+          }
+        });
+        cName.appendChild(nameInput);
+        var errPerson = el("p", "err-text", orderState.errors.person || "");
+        errPerson.id = "orderErrPerson";
+        errPerson.hidden = !orderState.errors.person;
+        cName.appendChild(errPerson);
+        form.appendChild(cName);
+
+        /* 3 · Mặt hàng — cùng bộ máy lọc + tick như form báo thiếu */
+        var cItems = el("div", "card");
+        var lItems = el("label", "field-label", T("3 · Mặt hàng cần đặt", "3 · Items to order"));
+        lItems.setAttribute("for", "orderItemSearch");
+        cItems.appendChild(lItems);
+        var search = document.createElement("input");
+        search.id = "orderItemSearch"; search.type = "search"; search.className = "text-input";
+        search.value = orderState.search;
+        search.placeholder = T("Tìm món… (ví dụ: mayo, rice, gà)", "Search items… (e.g. mayo, rice, chicken)");
+        search.addEventListener("input", function () {
+          orderState.search = search.value;
+          orderState.listExpanded = false;
+          renderOrderItemList();
+        });
+        cItems.appendChild(search);
+        var chips = el("div", "chip-row");
+        chips.setAttribute("role", "group");
+        chips.setAttribute("aria-label", T("Nhóm hàng", "Item categories"));
+        CATEGORIES.forEach(function (c) {
+          var b = el("button", "chip" + (orderState.cat === c ? " selected" : ""), c === "Tất cả" ? T("Tất cả", "All") : c);
+          b.type = "button";
+          b.setAttribute("data-order-cat", c);
+          b.setAttribute("aria-pressed", orderState.cat === c ? "true" : "false");
+          b.addEventListener("click", function () {
+            orderState.cat = c;
+            orderState.listExpanded = false;
+            chips.querySelectorAll(".chip").forEach(function (x) {
+              var on = x.getAttribute("data-order-cat") === c;
+              x.classList.toggle("selected", on);
+              x.setAttribute("aria-pressed", on ? "true" : "false");
+            });
+            renderOrderItemList();
+          });
+          chips.appendChild(b);
+        });
+        cItems.appendChild(chips);
+        var listBox = el("div", "item-list");
+        listBox.id = "orderItemListBox";
+        listBox.setAttribute("role", "listbox");
+        listBox.setAttribute("aria-multiselectable", "true");
+        listBox.setAttribute("aria-label", T("Danh sách mặt hàng", "Item list"));
+        cItems.appendChild(listBox);
+        var listToggle = el("div");
+        listToggle.id = "orderItemListToggle";
+        cItems.appendChild(listToggle);
+        var errItem = el("p", "err-text", orderState.errors.item || "");
+        errItem.id = "orderErrItem";
+        errItem.hidden = !orderState.errors.item;
+        cItems.appendChild(errItem);
+        form.appendChild(cItems);
+
+        /* 4 · Ghi chú */
+        var cNote = el("div", "card");
+        var lNote = el("label", "field-label", T("4 · Ghi chú (không bắt buộc)", "4 · Note (optional)"));
+        lNote.setAttribute("for", "orderNoteInput");
+        cNote.appendChild(lNote);
+        var note = document.createElement("input");
+        note.id = "orderNoteInput"; note.type = "text"; note.className = "text-input";
+        note.value = orderState.note;
+        note.placeholder = T("Ví dụ: cần gấp cho cuối tuần", "E.g. needed urgently for the weekend");
+        note.addEventListener("input", function () { orderState.note = note.value; });
+        cNote.appendChild(note);
+        form.appendChild(cNote);
+
+        if (orderState.sendError) {
+          var se = el("p", "notice-err", orderState.sendError);
+          se.style.margin = "0";
+          form.appendChild(se);
+          if (orderState.sentFallback) {
+            var fbBtn = el("button", "ghost-btn", T("Sao chép đơn dạng chữ để gửi qua kênh khác", "Copy the order as text to send another way"));
+            fbBtn.type = "button";
+            fbBtn.addEventListener("click", function () {
+              var text = buildOrderText(orderState.sentFallback);
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(function () {
+                  showToast(T("Đã sao chép đơn — dán vào tin nhắn/email để gửi.", "Order copied — paste it into a message/email to send."));
+                }).catch(function () {
+                  showToast(fallbackCopy(text) ? T("Đã sao chép đơn.", "Order copied.") : T("Không sao chép được.", "Couldn't copy."));
+                });
+              } else {
+                showToast(fallbackCopy(text) ? T("Đã sao chép đơn.", "Order copied.") : T("Không sao chép được.", "Couldn't copy."));
+              }
+            });
+            form.appendChild(fbBtn);
+          }
+        }
+
+        var submitBar = el("div", "report-submit-bar");
+        var chosen = el("p");
+        chosen.id = "orderChosenLine";
+        submitBar.appendChild(chosen);
+        var submit = el("button", "primary-btn", orderSubmitLabelText());
+        submit.type = "submit";
+        submit.id = "orderSubmitBtn";
+        submit.disabled = orderState.sending;
+        submitBar.appendChild(submit);
+        form.appendChild(submitBar);
+
+        form.addEventListener("submit", submitOrder);
+        wrap.appendChild(form);
+        renderOrderItemList();
+      }
+
+      function orderSubmitLabelText() {
+        if (orderState.sending) return T("Đang gửi đơn…", "Sending order…");
+        var n = orderState.selected.length;
+        return T("Gửi đơn đặt hàng (" + n + " món)",
+          "Send order (" + n + (n === 1 ? " item" : " items") + ")");
+      }
+      function updateOrderSubmitLabel() {
+        var b = $("#orderSubmitBtn");
+        if (b) { b.textContent = orderSubmitLabelText(); b.disabled = orderState.sending; }
+        var badge = $("#orderBadge");
+        if (badge) {
+          if (orderState.selected.length > 0) {
+            badge.hidden = false;
+            badge.textContent = String(orderState.selected.length);
+          } else { badge.hidden = true; }
+        }
+      }
+      function renderOrderSelectedCount() {
+        var c = $("#orderChosenLine");
+        if (!c) return;
+        c.innerHTML = "";
+        var n = orderState.selected.length;
+        if (lang === "en") {
+          var stEn = el("strong", "tnum", String(n));
+          c.appendChild(stEn);
+          c.appendChild(document.createTextNode(n === 1 ? " item selected" : " items selected"));
+        } else {
+          c.appendChild(document.createTextNode("Đã chọn "));
+          var stVi = el("strong", "tnum", String(n));
+          c.appendChild(stVi);
+          c.appendChild(document.createTextNode(" món"));
+        }
+      }
+      function renderOrderItemList() {
+        var box = $("#orderItemListBox");
+        if (!box) return;
+        box.innerHTML = "";
+        var items = filteredOrderItems();
+        if (items.length === 0) {
+          box.appendChild(el("p", "item-none", T("Không tìm thấy món nào khớp.", "No matching items found.")));
+        } else {
+          var visible = orderState.listExpanded ? items : items.slice(0, LIST_LIMIT);
+          visible.forEach(function (it) { box.appendChild(buildOrderItemRow(it)); });
+        }
+        renderOrderListToggle(items.length);
+        renderOrderSelectedCount();
+      }
+      function renderOrderListToggle(total) {
+        var t = $("#orderItemListToggle");
+        if (!t) return;
+        t.innerHTML = "";
+        if (total <= LIST_LIMIT) return;
+        var b = el("button", "list-toggle-btn");
+        b.type = "button";
+        b.setAttribute("aria-expanded", orderState.listExpanded ? "true" : "false");
+        b.textContent = orderState.listExpanded
+          ? T("Rút gọn", "Show less")
+          : T("Xem thêm (" + (total - LIST_LIMIT) + " món nữa)", "Show more (" + (total - LIST_LIMIT) + " more items)");
+        b.addEventListener("click", function () {
+          orderState.listExpanded = !orderState.listExpanded;
+          renderOrderItemList();
+        });
+        t.appendChild(b);
+      }
+      function buildOrderItemRow(it) {
+        var entry = orderSelectedEntry(it.name);
+        var row = el("div", "item-opt" + (entry ? " selected" : ""));
+        var head = el("button", "opt-head");
+        head.type = "button";
+        head.setAttribute("role", "option");
+        head.setAttribute("data-order-item-name", it.name);
+        head.setAttribute("aria-selected", entry ? "true" : "false");
+        var check = el("span", "opt-check", "✓");
+        check.setAttribute("aria-hidden", "true");
+        head.appendChild(check);
+        head.appendChild(el("span", "opt-name", it.name));
+        head.appendChild(el("span", "opt-cat", it.cat));
+        head.addEventListener("click", function () {
+          orderToggleSelect(it.name);
+          var now = orderSelectedEntry(it.name);
+          row.classList.toggle("selected", !!now);
+          head.setAttribute("aria-selected", now ? "true" : "false");
+          var det = row.querySelector(".opt-detail");
+          if (now && !det) row.appendChild(buildOrderOptDetail(now));
+          if (!now && det) det.remove();
+          renderOrderSelectedCount();
+          updateOrderSubmitLabel();
+          var e = $("#orderErrItem");
+          if (e && orderState.selected.length > 0) e.hidden = true;
+        });
+        row.appendChild(head);
+        if (entry) row.appendChild(buildOrderOptDetail(entry));
+        return row;
+      }
+      function buildOrderOptDetail(entry) {
+        var det = el("div", "opt-detail");
+        var ql = el("span", "opt-qty-label", T("Số lượng cần đặt", "Quantity needed"));
+        ql.style.marginTop = "0.25rem";
+        det.appendChild(ql);
+        var q = document.createElement("input");
+        q.type = "text"; q.className = "text-input";
+        q.style.marginTop = "0.375rem";
+        q.value = entry.qty;
+        q.placeholder = T("Ví dụ: 2 thùng, 5kg, 10 chai…", "E.g. 2 boxes, 5kg, 10 bottles…");
+        q.setAttribute("aria-label", T("Số lượng cần đặt của ", "Quantity needed for ") + entry.name);
+        q.addEventListener("input", function () { entry.qty = q.value; });
+        det.appendChild(q);
+        return det;
+      }
+
+      function submitOrder(e) {
+        e.preventDefault();
+        if (orderState.sending) return;
+        var errs = {};
+        if (!orderState.shop) errs.shop = T("Chọn shop của bạn trước.", "Choose your shop first.");
+        if (!orderState.personName.trim()) errs.person = T("Điền tên của bạn trước khi gửi đơn.", "Enter your name before sending the order.");
+        if (orderState.selected.length === 0) errs.item = T("Chọn ít nhất một mặt hàng trong danh sách.", "Choose at least one item from the list.");
+        var missingQty = [];
+        orderState.selected.forEach(function (en) {
+          if (!en.qty.trim()) missingQty.push(en.name);
+        });
+        if (orderState.selected.length > 0 && missingQty.length > 0) {
+          errs.item = T("Nhập số lượng cho: " + missingQty.map(function (n) { return "“" + n + "”"; }).join(", ") + ".",
+            "Enter a quantity for: " + missingQty.map(function (n) { return "“" + n + "”"; }).join(", ") + ".");
+        }
+        orderState.errors = errs;
+        orderState.sendError = "";
+        orderState.sentFallback = null;
+        if (Object.keys(errs).length > 0) { renderOrderForm(); return; }
+
+        var payload = {
+          action: "placeOrder",
+          shop: orderState.shop,
+          reporter: orderState.personName.trim(),
+          items: orderState.selected.map(function (en) { return { item: en.name, quantity: en.qty.trim() }; }),
+          note: orderState.note.trim()
+        };
+        orderState.sending = true;
+        renderOrderForm();
+        apiPost(payload).then(function () {
+          orderState.sending = false;
+          orderState.sent = {
+            shop: payload.shop,
+            person: payload.reporter,
+            items: payload.items,
+            note: payload.note
+          };
+          orderState.selected = [];
+          orderState.note = "";
+          renderOrderForm();
+          refreshData();
+          burstAt();
+          showToast(T("Đã gửi đơn của " + payload.shop + " về Shop 1.", payload.shop + "'s order sent to Shop 1."));
+        }).catch(function () {
+          orderState.sending = false;
+          orderState.sentFallback = {
+            shop: payload.shop,
+            person: payload.reporter,
+            items: payload.items,
+            note: payload.note
+          };
+          orderState.sendError = T(
+            "Gửi đơn chưa thành công — có thể máy chủ chưa nhận được đơn web hoặc mạng đang chập chờn. Đơn của bạn vẫn còn nguyên bên dưới: kiểm tra mạng rồi bấm gửi lại, hoặc bấm nút sao chép đơn dạng chữ để gửi qua kênh khác, đừng để mất đơn.",
+            "The order didn't go through — the server may not accept web orders yet, or the connection dropped. Your order is still intact below: check your connection and send again, or copy it as text to send another way so it isn't lost.");
+          renderOrderForm();
+        });
+      }
+
+      /* Đơn web gần đây: chỉ hiện khi máy chủ trả orders kèm
+         action=list (backend đã cập nhật). Chưa có thì hiện ghi chú
+         trống trung thực, không bịa đơn mẫu. */
+      function renderOrderRecent() {
+        var section = document.getElementById("orderRecentSection");
+        if (!section) return;
+        section.innerHTML = "";
+        var head = el("div", "section-head");
+        head.appendChild(el("h2", null, T("Đơn web gần đây", "Recent web orders")));
+        var orders = serverData.orders || [];
+        if (orders.length > 0) {
+          head.appendChild(el("span", "count-pill tnum", String(orders.length) + T(" đơn", " orders")));
+        }
+        section.appendChild(head);
+        if (!serverData.loaded) {
+          section.appendChild(el("p", "empty-note", serverData.error
+            ? T("Chưa tải được danh sách đơn từ máy chủ — trang sẽ tự thử kết nối lại.", "Couldn't load orders from the server — the page will keep retrying.")
+            : T("Đang tải danh sách đơn từ máy chủ…", "Loading orders from the server…")));
+          return;
+        }
+        if (orders.length === 0) {
+          section.appendChild(el("p", "empty-note", T(
+            "Chưa có đơn web nào được ghi nhận. Đơn bạn gửi ở trên sẽ hiện ở đây khi máy chủ xác nhận.",
+            "No web orders recorded yet. Orders you send above will appear here once the server confirms them.")));
+          return;
+        }
+        var badge = $("#orderBadge");
+        if (badge && orderState.selected.length === 0) { badge.hidden = true; }
+        var ul = el("ul", "order-list");
+        orders.slice().reverse().slice(0, 20).forEach(function (o) {
+          var li = el("li");
+          var shopText = o.shop ? orderShopLabel(String(o.shop)) : "—";
+          li.appendChild(el("p", "order-shop", shopText));
+          var metaParts = [];
+          if (o.reporter) metaParts.push(String(o.reporter));
+          if (o.time) metaParts.push(fmtServerTime(String(o.time)));
+          if (metaParts.length) li.appendChild(el("p", "order-meta", metaParts.join(" · ")));
+          var itemsText = "";
+          if (Array.isArray(o.items)) {
+            itemsText = o.items.map(function (it) {
+              if (typeof it === "string") return it;
+              if (it && typeof it === "object") return (it.item || "") + (it.quantity ? " × " + it.quantity : "");
+              return "";
+            }).filter(function (x) { return x; }).join(", ");
+          } else if (typeof o.items === "string") { itemsText = o.items; }
+          else if (o.item) { itemsText = String(o.item) + (o.quantity ? " × " + o.quantity : ""); }
+          if (itemsText) li.appendChild(el("p", "order-items", itemsText));
+          if (o.note) li.appendChild(el("p", "order-meta", String(o.note)));
+          ul.appendChild(li);
+        });
+        section.appendChild(ul);
       }
 
       /* ================= Stocktake ================= */
@@ -4747,7 +5342,7 @@
       }
 
       /* ================= Tabs ================= */
-      var renderedTabs = { sydney: false, packaging: false, messages: false, lab: false };
+      var renderedTabs = { sydney: false, packaging: false, order: false, messages: false, lab: false };
       document.querySelectorAll(".tab-btn").forEach(function (btn) {
         btn.addEventListener("click", function () {
           var id = btn.getAttribute("data-tab");
@@ -4757,7 +5352,7 @@
             b.classList.toggle("active", on);
             b.setAttribute("aria-selected", on ? "true" : "false");
           });
-          ["shortage", "sydney", "packaging", "messages", "lab"].forEach(function (t) {
+          ["shortage", "sydney", "packaging", "order", "messages", "lab"].forEach(function (t) {
             var p = $("#panel-" + t);
             p.hidden = t !== id;
             if (t === id) {
@@ -4772,6 +5367,10 @@
           });
           if ((id === "sydney" || id === "packaging") && !renderedTabs[id]) {
             renderStocktake(id);
+            renderedTabs[id] = true;
+          }
+          if (id === "order") {
+            renderOrderTab();
             renderedTabs[id] = true;
           }
           if (id === "messages" && !renderedTabs[id]) {
