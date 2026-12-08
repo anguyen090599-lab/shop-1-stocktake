@@ -892,6 +892,22 @@
       .bar-fill { width: min(2.5rem, 78%); min-height: 3px; border-radius: 0.375rem 0.375rem 0 0; background: var(--accent); opacity: 0.55; transition: height 650ms var(--ease-out), opacity var(--dur-fast) var(--ease-std); }
       .bar-col:hover .bar-fill, .bar-col:focus-visible .bar-fill { opacity: 0.85; }
       .bar-col.selected .bar-fill { opacity: 1; box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+      /* Cột thời gian chia theo shop nhận: các đoạn màu xếp chồng
+         trong một cột, mỗi shop một màu (bộ màu --shop2…--shop5 dùng
+         chung với mục đơn theo shop). Đoạn đầu tiên trong DOM nằm
+         dưới cùng nhờ column-reverse. */
+      .bar-stack { width: min(2.5rem, 78%); min-height: 3px; display: flex; flex-direction: column-reverse; border-radius: 0.375rem 0.375rem 0 0; overflow: hidden; opacity: 0.55; transition: height 650ms var(--ease-out), opacity var(--dur-fast) var(--ease-std); }
+      .bar-col:hover .bar-stack, .bar-col:focus-visible .bar-stack { opacity: 0.85; }
+      .bar-col.selected .bar-stack { opacity: 1; box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+      .bar-seg { display: block; width: 100%; min-height: 2px; flex-shrink: 0; }
+      .legend-dot { width: 0.6875rem; height: 0.6875rem; border-radius: 9999px; flex-shrink: 0; }
+      .chart-legend { display: flex; flex-wrap: wrap; gap: 0.25rem 0.5rem; margin-top: 0.625rem; }
+      .legend-chip { display: inline-flex; align-items: center; gap: 0.375rem; background: none; border: 1px solid transparent; border-radius: 9999px; padding: 0.3125rem 0.625rem; font-size: 0.8125rem; font-weight: 600; color: var(--text); cursor: pointer; }
+      .legend-chip .legend-count { font-weight: 800; font-family: var(--font-display); }
+      .legend-chip.dim { opacity: 0.45; }
+      .legend-chip[aria-pressed="true"] { border-color: var(--border); background: var(--surface-alt); font-weight: 800; }
+      .cd-shop { display: flex; align-items: center; gap: 0.4375rem; margin: 0.625rem 0 0; font-weight: 800; font-size: 0.875rem; }
+      .cd-shop .legend-dot { width: 0.625rem; height: 0.625rem; }
       .bar-labels { display: flex; gap: 0.5rem; padding: 0.375rem 0.25rem 0; }
       .bar-labels span { flex: 1; min-width: 0; text-align: center; font-size: 0.6875rem; font-weight: 600; color: var(--dim); overflow-wrap: anywhere; }
       .bar-labels span.selected { color: var(--accent-strong); font-weight: 800; }
@@ -909,7 +925,7 @@
       .flow-row + .flow-row { border-top: 1px solid var(--border); }
       .flow-name { font-size: 0.8125rem; font-weight: 700; overflow-wrap: anywhere; }
       @media (prefers-reduced-motion: reduce) {
-        .bar-fill, .hbar-fill { transition: none; }
+        .bar-fill, .bar-stack, .hbar-fill { transition: none; }
       }
       .story-steps { position: relative; margin-top: 0.5rem; padding-left: 1.5rem; }
       .story-steps::before { content: ""; position: absolute; left: 0.4375rem; top: 0.5rem; bottom: 0.5rem; width: 3px; border-radius: 9999px; background: var(--surface-alt); }
@@ -5787,17 +5803,20 @@
          món trao đổi" kèm nhóm hàng (catOfItem), shop đi / shop đến
          và ngày giờ. Bốn biểu đồ tương tác, có animation:
          1) Cột theo thời gian — chuyển qua lại "Theo ngày" (7 ngày
-            gần nhất) / "Theo tuần" (4 tuần gần nhất); chạm vào một
-            cột để xem chi tiết các món trong kỳ đó ở khung dưới.
-         2) Thanh ngang theo nhóm hàng — chạm vào một nhóm để lọc
-            biểu đồ thời gian theo đúng nhóm đó (chạm lại để bỏ lọc).
+            gần nhất) / "Theo tuần" (4 tuần gần nhất); mỗi cột CHIA
+            THEO SHOP NHẬN (các đoạn màu xếp chồng, mỗi shop một
+            màu — thay cho cách chia/lọc theo loại hàng trước đây);
+            chạm vào một cột để xem chi tiết các món trong kỳ đó ở
+            khung dưới (cũng chia theo shop), chạm vào tên shop ở
+            hàng chú thích để chỉ xem shop đó (chạm lại để bỏ lọc).
+         2) Thanh ngang theo nhóm hàng — chỉ xem tổng theo nhóm.
          3) So sánh lượng hàng các shop đã lấy — tổng lượt món (và
             tổng số lượng đã ghi, nếu có) mà mỗi shop NHẬN được.
          4) Lưu lượng theo cặp shop (Shop A → Shop B).
          Chưa có dữ liệu trao đổi nào thì hiện trạng thái trống trung
          thực, không vẽ số mẫu. Cột/thanh mọc lên bằng transition CSS
          (tắt khi người dùng bật giảm chuyển động). */
-      var chartState = { range: "day", periodKey: null, cat: "" };
+      var chartState = { range: "day", periodKey: null, shop: "" };
       var chartSig = null;
 
       function parseServerDate(str) {
@@ -5894,6 +5913,16 @@
         return buckets;
       }
 
+      /* Màu của một shop trong cột lưu chuyển: dùng đúng bộ biến
+         màu --shop2…--shop5 của mục đơn theo shop; shop ngoài danh
+         sách (kể cả Shop 1 khi là nơi nhận của một lượt chuyển) lấy
+         màu trung tính --shop-other. */
+      function shopColorVar(name) {
+        var map = { "Shop 2": "--shop2", "Shop 3": "--shop3", "Shop 4": "--shop4", "Shop 5": "--shop5" };
+        return "var(" + (map[name] || "--shop-other") + ")";
+      }
+      function shopOfEvent(ev) { return ev.to || "—"; }
+
       /* Vẽ lại biểu đồ mà KHÔNG làm giao diện nhảy: renderLabCharts()
          thay toàn bộ nội dung #labChartsWrap, phần tử vừa bấm bị xoá
          khỏi DOM nên trình duyệt mất focus và có thể tự cuộn về đầu
@@ -5933,36 +5962,82 @@
             "No exchange data to chart yet. The charts will show real numbers as soon as sub-shops place web orders (Order tab) or record transfers between sub-shops (Transfers tab).")));
           return;
         }
-        var events = chartState.cat
-          ? allEvents.filter(function (ev) { return ev.cat === chartState.cat; })
-          : allEvents;
+        /* Cột thời gian chia theo SHOP NHẬN (ev.to) thay vì theo
+           loại hàng: đếm từng kỳ theo từng shop nhận, thứ tự shop
+           cố định Shop 2→5 (shop khác xếp sau theo lượng giảm dần)
+           dùng chung cho đoạn cột, chú thích và khung chi tiết. */
+        var SHOP_STACK_ORDER = ["Shop 2", "Shop 3", "Shop 4", "Shop 5"];
+        var buckets = chartBuckets(allEvents);
+        buckets.forEach(function (b) {
+          b.byShop = {};
+          b.events.forEach(function (ev) {
+            var s = shopOfEvent(ev);
+            b.byShop[s] = (b.byShop[s] || 0) + 1;
+          });
+          b.visEvents = chartState.shop
+            ? b.events.filter(function (ev) { return shopOfEvent(ev) === chartState.shop; })
+            : b.events;
+        });
+        var rangeShopTotals = {};
+        buckets.forEach(function (b) {
+          Object.keys(b.byShop).forEach(function (s) { rangeShopTotals[s] = (rangeShopTotals[s] || 0) + b.byShop[s]; });
+        });
+        var shopOrder = SHOP_STACK_ORDER.filter(function (s) { return rangeShopTotals[s]; });
+        Object.keys(rangeShopTotals)
+          .filter(function (s) { return SHOP_STACK_ORDER.indexOf(s) < 0; })
+          .sort(function (a, b) { return rangeShopTotals[b] - rangeShopTotals[a]; })
+          .forEach(function (s) { shopOrder.push(s); });
 
-        /* --- 1 · Biểu đồ cột theo thời gian --- */
+        /* --- 1 · Biểu đồ cột theo thời gian (chia theo shop) --- */
         var card1 = el("div", "card");
         card1.appendChild(el("span", "field-label", T("Lưu chuyển theo thời gian", "Exchanges over time") +
-          (chartState.cat ? T(" — nhóm: ", " — category: ") + chartState.cat : "")));
-        var buckets = chartBuckets(events);
+          (chartState.shop ? " — " + chartState.shop : "")));
+        card1.appendChild(el("p", "lab-note", T(
+          "Mỗi cột chia theo shop nhận hàng, mỗi shop một màu. Chạm vào tên shop ở chú thích dưới biểu đồ để chỉ xem shop đó; chạm lại để xem tất cả.",
+          "Each bar is split by the receiving shop, one colour per shop. Tap a shop in the legend below the chart to see only that shop; tap again to show all.")));
         var maxCount = 1;
-        buckets.forEach(function (b) { if (b.events.length > maxCount) maxCount = b.events.length; });
+        buckets.forEach(function (b) { if (b.visEvents.length > maxCount) maxCount = b.visEvents.length; });
         if (!chartState.periodKey || !buckets.some(function (b) { return b.key === chartState.periodKey; })) {
           var lastWith = null;
-          buckets.forEach(function (b) { if (b.events.length > 0) lastWith = b; });
+          buckets.forEach(function (b) { if (b.visEvents.length > 0) lastWith = b; });
           chartState.periodKey = lastWith ? lastWith.key : buckets[buckets.length - 1].key;
         }
         var chart = el("div", "bar-chart");
         chart.setAttribute("role", "group");
-        chart.setAttribute("aria-label", T("Biểu đồ cột lượt trao đổi theo ", "Bar chart of exchanges by ") + (chartState.range === "day" ? T("ngày", "day") : T("tuần", "week")));
+        chart.setAttribute("aria-label", T("Biểu đồ cột lượt trao đổi theo ", "Bar chart of exchanges by ") + (chartState.range === "day" ? T("ngày", "day") : T("tuần", "week")) + T(", mỗi cột chia theo shop nhận", ", each bar split by receiving shop"));
         var fills = [];
         buckets.forEach(function (b, bIdx) {
+          var total = b.visEvents.length;
+          var parts = [];
+          shopOrder.forEach(function (s) {
+            var n = chartState.shop ? (s === chartState.shop ? total : 0) : (b.byShop[s] || 0);
+            if (n > 0) parts.push(s + ": " + n);
+          });
           var col = el("button", "bar-col" + (b.key === chartState.periodKey ? " selected" : ""));
           col.type = "button";
           col.setAttribute("aria-pressed", b.key === chartState.periodKey ? "true" : "false");
-          col.setAttribute("aria-label", b.label + ": " + b.events.length + T(" lượt món", " item exchanges"));
-          col.appendChild(el("span", "bar-val tnum", String(b.events.length)));
-          var fill = el("span", "bar-fill");
-          fill.style.height = "3px";
-          fill.setAttribute("data-h", Math.max(4, Math.round((b.events.length / maxCount) * 100)) + "%");
-          col.appendChild(fill);
+          col.setAttribute("aria-label", b.label + ": " + total + T(" lượt món", " item exchanges") + (parts.length ? " (" + parts.join(", ") + ")" : ""));
+          col.appendChild(el("span", "bar-val tnum", String(total)));
+          var stack = el("span", "bar-stack");
+          stack.style.height = "3px";
+          stack.setAttribute("data-h", Math.max(4, Math.round((total / maxCount) * 100)) + "%");
+          if (total === 0) {
+            var ph = el("span", "bar-seg");
+            ph.style.height = "100%";
+            ph.style.background = "var(--surface-alt)";
+            stack.appendChild(ph);
+          } else {
+            shopOrder.forEach(function (s) {
+              var n = chartState.shop ? (s === chartState.shop ? total : 0) : (b.byShop[s] || 0);
+              if (!n) return;
+              var seg = el("span", "bar-seg");
+              seg.style.height = Math.round((n / total) * 100) + "%";
+              seg.style.background = shopColorVar(s);
+              seg.title = s + " · " + n;
+              stack.appendChild(seg);
+            });
+          }
+          col.appendChild(stack);
           col.addEventListener("click", function () {
             chartState.periodKey = b.key;
             rerenderChartsKeepScroll(function () {
@@ -5971,7 +6046,7 @@
             });
           });
           chart.appendChild(col);
-          fills.push(fill);
+          fills.push(stack);
         });
         card1.appendChild(chart);
         var labels = el("div", "bar-labels");
@@ -5980,48 +6055,86 @@
           labels.appendChild(s);
         });
         card1.appendChild(labels);
+        /* Chú thích màu theo shop — chạm để lọc biểu đồ theo shop. */
+        var legend = el("div", "chart-legend");
+        legend.setAttribute("role", "group");
+        legend.setAttribute("aria-label", T("Chú thích màu theo shop — chạm để lọc theo shop", "Shop colour legend — tap to filter by shop"));
+        shopOrder.forEach(function (s, sIdx) {
+          var chip = el("button", "legend-chip" + (chartState.shop && chartState.shop !== s ? " dim" : ""));
+          chip.type = "button";
+          chip.setAttribute("aria-pressed", chartState.shop === s ? "true" : "false");
+          var dot = el("span", "legend-dot");
+          dot.style.background = shopColorVar(s);
+          chip.appendChild(dot);
+          chip.appendChild(el("span", null, s));
+          chip.appendChild(el("span", "legend-count tnum", String(rangeShopTotals[s])));
+          chip.addEventListener("click", function () {
+            chartState.shop = chartState.shop === s ? "" : s;
+            rerenderChartsKeepScroll(function () {
+              var chips = document.querySelectorAll("#labChartsWrap .legend-chip");
+              return chips[sIdx] || null;
+            });
+          });
+          legend.appendChild(chip);
+        });
+        card1.appendChild(legend);
         var sel = null;
         buckets.forEach(function (b) { if (b.key === chartState.periodKey) sel = b; });
         var detail = el("div", "chart-detail");
         detail.id = "chartPeriodDetail";
         if (sel) {
-          detail.appendChild(el("p", "cd-title", sel.label + " — " + sel.events.length + T(" lượt món", " item exchanges")));
-          if (sel.events.length === 0) {
+          detail.appendChild(el("p", "cd-title", sel.label + " — " + sel.visEvents.length + T(" lượt món", " item exchanges")));
+          if (sel.visEvents.length === 0) {
             detail.appendChild(el("p", "lab-note", T("Kỳ này chưa có lượt trao đổi nào.", "No exchanges in this period yet.")));
           } else {
-            var byItem = {};
-            sel.events.forEach(function (ev) {
-              var k = ev.item + "|" + ev.from + "→" + ev.to;
-              if (!byItem[k]) byItem[k] = { item: ev.item, route: ev.from + " → " + ev.to, n: 0 };
-              byItem[k].n++;
+            /* Chi tiết cũng chia theo shop nhận: mỗi shop một đề
+               mục có chấm màu, dưới là các món của shop đó (tối đa
+               12 dòng cho cả kỳ như trước). */
+            var shownLines = 0;
+            shopOrder.forEach(function (s) {
+              if (shownLines >= 12) return;
+              var evs = sel.visEvents.filter(function (ev) { return shopOfEvent(ev) === s; });
+              if (!evs.length) return;
+              var head = el("p", "cd-shop");
+              var hDot = el("span", "legend-dot");
+              hDot.style.background = shopColorVar(s);
+              head.appendChild(hDot);
+              head.appendChild(document.createTextNode(s + " — " + evs.length + T(" lượt món", " item exchanges")));
+              detail.appendChild(head);
+              var byItem = {};
+              evs.forEach(function (ev) {
+                var k = ev.item + "|" + ev.from + "→" + ev.to;
+                if (!byItem[k]) byItem[k] = { item: ev.item, route: ev.from + " → " + ev.to, n: 0 };
+                byItem[k].n++;
+              });
+              var ul = el("ul");
+              Object.keys(byItem).sort(function (a, b) { return byItem[b].n - byItem[a].n; }).forEach(function (k) {
+                if (shownLines >= 12) return;
+                shownLines++;
+                var r = byItem[k];
+                ul.appendChild(el("li", null, r.item + " — " + r.route + (r.n > 1 ? " × " + r.n : "")));
+              });
+              detail.appendChild(ul);
             });
-            var ul = el("ul");
-            Object.keys(byItem).sort(function (a, b) { return byItem[b].n - byItem[a].n; }).slice(0, 12).forEach(function (k) {
-              var r = byItem[k];
-              ul.appendChild(el("li", null, r.item + " — " + r.route + (r.n > 1 ? " × " + r.n : "")));
-            });
-            detail.appendChild(ul);
           }
         }
         card1.appendChild(detail);
         wrap.appendChild(card1);
 
-        /* --- 2 · Theo nhóm hàng --- */
+        /* --- 2 · Theo nhóm hàng (chỉ xem tổng — biểu đồ thời gian
+           phía trên nay chia và lọc theo shop, không còn theo nhóm) --- */
         var card2 = el("div", "card");
         card2.style.marginTop = "0.75rem";
         card2.appendChild(el("span", "field-label", T("Theo loại hàng (nhóm)", "By item type (category)")));
-        card2.appendChild(el("p", "lab-note", T("Chạm vào một nhóm để lọc biểu đồ thời gian theo nhóm đó; chạm lại để xem tất cả.", "Tap a category to filter the time chart to it; tap again to show everything.")));
         var catCounts = {};
         allEvents.forEach(function (ev) { catCounts[ev.cat] = (catCounts[ev.cat] || 0) + 1; });
         var catNames = Object.keys(catCounts).sort(function (a, b) { return catCounts[b] - catCounts[a]; });
         var maxCat = 1;
         catNames.forEach(function (c) { if (catCounts[c] > maxCat) maxCat = catCounts[c]; });
         var catFills = [];
-        catNames.forEach(function (c, cIdx) {
-          var row = el("button", "hbar-row" + (chartState.cat === c ? " selected" : ""));
-          row.type = "button";
-          row.setAttribute("aria-pressed", chartState.cat === c ? "true" : "false");
-          row.appendChild(el("span", "hbar-name", c));
+        catNames.forEach(function (c) {
+          var row = el("div", "flow-row");
+          row.appendChild(el("span", "flow-name", c));
           var track = el("span", "hbar-track");
           var fill = el("span", "hbar-fill");
           fill.style.display = "block";
@@ -6029,13 +6142,6 @@
           track.appendChild(fill);
           row.appendChild(track);
           row.appendChild(el("span", "hbar-count tnum", String(catCounts[c])));
-          row.addEventListener("click", function () {
-            chartState.cat = chartState.cat === c ? "" : c;
-            rerenderChartsKeepScroll(function () {
-              var rows = document.querySelectorAll("#labChartsWrap button.hbar-row");
-              return rows[cIdx] || null;
-            });
-          });
           card2.appendChild(row);
           catFills.push(fill);
         });
@@ -6273,8 +6379,8 @@
         s3.setAttribute("aria-label", T("Biểu đồ lưu chuyển hàng", "Stock flow charts"));
         s3.appendChild(el("div", "section-head")).appendChild(el("h2", null, T("Biểu đồ lưu chuyển hàng", "Stock flow charts")));
         s3.appendChild(el("p", "lab-note", T(
-          "Số liệu từ đơn web các shop phụ đặt từ Shop 1 (hàng đi từ Shop 1 xuống shop đặt) và các lượt chuyển thẳng giữa các shop phụ (tab Chuyển hàng). Đổi xem theo ngày / theo tuần, chạm vào cột để xem chi tiết, chạm vào nhóm hàng để lọc.",
-          "Figures come from sub-shop web orders placed with Shop 1 (stock flows from Shop 1 down to the ordering shop) and direct transfers between sub-shops (Transfers tab). Switch between day and week views, tap a bar for details, tap a category to filter.")));
+          "Số liệu từ đơn web các shop phụ đặt từ Shop 1 (hàng đi từ Shop 1 xuống shop đặt) và các lượt chuyển thẳng giữa các shop phụ (tab Chuyển hàng). Đổi xem theo ngày / theo tuần, cột thời gian chia theo shop nhận, chạm vào cột để xem chi tiết, chạm vào tên shop ở chú thích để lọc theo shop.",
+          "Figures come from sub-shop web orders placed with Shop 1 (stock flows from Shop 1 down to the ordering shop) and direct transfers between sub-shops (Transfers tab). Switch between day and week views; the time bars are split by receiving shop — tap a bar for details, tap a shop in the legend to filter by shop.")));
         var controls = el("div", "chart-controls");
         var seg = el("div", "seg-toggle");
         seg.setAttribute("role", "group");
