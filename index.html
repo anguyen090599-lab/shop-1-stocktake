@@ -699,6 +699,50 @@
         box-shadow: 0 -6px 20px rgba(42, 39, 36, 0.10), 0 4px 12px rgba(42, 39, 36, 0.06);
       }
       .report-submit-bar #chosenLine { margin: 0; font-size: 0.875rem; }
+      /* ---------- Gói tiện dụng cho thành viên ----------
+         Chip số lượng hay dùng cạnh ô số lượng trong các form:
+         bấm là điền sẵn (1, 2, 5, 10, 1 thùng) thay vì phải gõ. */
+      .qty-chips { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-top: 0.5rem; }
+      .qty-chip {
+        border: 1px solid var(--border); border-radius: 9999px; background: var(--surface);
+        color: var(--text); padding: 0.3125rem 0.75rem; font-size: 0.8125rem; font-weight: 600;
+        min-height: 2rem;
+      }
+      .qty-chip.selected { border-color: var(--accent); background: var(--accent-tint); color: var(--accent-strong); }
+      /* Hàng chip dưới hai ô số của mỗi dòng stocktake Sydney /
+         Packaging: cùng lưới 2 cột như hàng ô nhập, mỗi cột là
+         chip cho ô ngay trên nó. */
+      .row-chips { margin-top: 0.375rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+      .row-chips .qty-chips { margin-top: 0; }
+      /* Khu "Món hay dùng" ghim trên đầu danh sách món của các bộ
+         chọn: nền alt để tách khỏi danh sách chính, tiêu đề nhỏ đỏ. */
+      .freq-block { background: var(--surface-alt); border-bottom: 1px solid var(--border); }
+      .freq-title {
+        display: flex; align-items: center; gap: 0.375rem; margin: 0;
+        padding: 0.5625rem 0.75rem 0.125rem;
+        font-family: var(--font-display); font-size: 0.75rem; font-weight: 800;
+        letter-spacing: 0.02em; color: var(--accent-strong);
+      }
+      /* ---------- Hướng dẫn "Thêm vào màn hình chính" ---------- */
+      .a2hs { margin-top: 0.75rem; border: 1px solid var(--border); border-radius: 0.75rem; background: var(--surface); overflow: hidden; }
+      .a2hs-toggle {
+        display: flex; align-items: center; gap: 0.625rem; width: 100%;
+        background: transparent; border: none; padding: 0.75rem 1rem;
+        text-align: left; color: var(--text); min-height: 3rem;
+      }
+      .a2hs-ico { color: var(--accent); display: flex; flex-shrink: 0; }
+      .a2hs-main { flex: 1; min-width: 0; }
+      .a2hs-title { display: block; font-family: var(--font-display); font-weight: 700; font-size: 0.9375rem; line-height: 1.3; }
+      .a2hs-sub { display: block; font-size: 0.8125rem; color: var(--dim); line-height: 1.35; }
+      .a2hs-chev { color: var(--dim); display: flex; flex-shrink: 0; transition: transform var(--dur-fast) var(--ease-std); }
+      .a2hs-toggle[aria-expanded="true"] .a2hs-chev { transform: rotate(180deg); }
+      .a2hs-body { border-top: 1px solid var(--border); padding: 0.875rem 1rem 1rem; }
+      .a2hs-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0.875rem 1.25rem; }
+      @media (max-width: 30rem) { .a2hs-cols { grid-template-columns: 1fr; } }
+      .a2hs-body h3 { margin: 0 0 0.375rem; font-size: 0.875rem; font-family: var(--font-display); }
+      .a2hs-body ol { margin: 0; padding-left: 1.25rem; font-size: 0.875rem; }
+      .a2hs-body li + li { margin-top: 0.25rem; }
+      .a2hs-note { margin: 0.875rem 0 0; font-size: 0.8125rem; color: var(--dim); }
       .status-grid { margin-top: 0.5rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
       .status-btn {
         border-radius: 0.75rem; border: 1px solid var(--border); background: transparent;
@@ -1158,6 +1202,40 @@
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
             <span id="quickHistoryText">Lịch sử report</span>
           </button>
+        </div>
+      </div>
+
+      <!-- ===== Hướng dẫn ghim trang lên màn hình chính: bấm để
+           mở các bước cho iPhone (Safari) và Android (Chrome). ===== -->
+      <div class="a2hs" id="a2hsBox">
+        <button type="button" class="a2hs-toggle" id="a2hsToggle" aria-expanded="false" aria-controls="a2hsBody">
+          <span class="a2hs-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg></span>
+          <span class="a2hs-main">
+            <span class="a2hs-title" id="a2hsTitle">Thêm vào màn hình chính</span>
+            <span class="a2hs-sub" id="a2hsSub">Ghim trang thành icon như app — mở nhanh mỗi ngày, không cần tìm lại link</span>
+          </span>
+          <span class="a2hs-chev" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+        </button>
+        <div class="a2hs-body" id="a2hsBody" hidden>
+          <div class="a2hs-cols">
+            <div>
+              <h3 id="a2hsIosTitle">iPhone — Safari</h3>
+              <ol>
+                <li id="a2hsIos1">Mở trang này bằng Safari, bấm nút Chia sẻ (hình vuông có mũi tên hướng lên) ở thanh dưới cùng.</li>
+                <li id="a2hsIos2">Kéo xuống trong danh sách và chọn “Thêm vào Màn hình chính”.</li>
+                <li id="a2hsIos3">Bấm “Thêm” ở góc phải trên — icon của trang sẽ hiện ngoài màn hình chính.</li>
+              </ol>
+            </div>
+            <div>
+              <h3 id="a2hsAndTitle">Android — Chrome</h3>
+              <ol>
+                <li id="a2hsAnd1">Mở trang này bằng Chrome, bấm nút ⋮ ở góc phải trên.</li>
+                <li id="a2hsAnd2">Chọn “Thêm vào màn hình chính” (một số máy ghi là “Cài đặt ứng dụng”).</li>
+                <li id="a2hsAnd3">Bấm “Thêm” / “Cài đặt” để xác nhận — icon của trang sẽ hiện ngoài màn hình chính.</li>
+              </ol>
+            </div>
+          </div>
+          <p class="a2hs-note" id="a2hsNote">Sau khi ghim, chỉ cần chạm vào icon là mở thẳng trang này. Trang cũng tự nhớ tên và shop của bạn trên máy này, nên mở lên là làm việc ngay.</p>
         </div>
       </div>
 
@@ -1670,6 +1748,17 @@
         if (scb) scb.textContent = shortageCompact ? T("Mở rộng", "Expand") : T("Rút gọn", "Compact");
         set("quickReportText", T("Gửi report cho sếp", "Send report to the boss"));
         set("quickHistoryText", T("Lịch sử report", "Report history"));
+        set("a2hsTitle", T("Thêm vào màn hình chính", "Add to home screen"));
+        set("a2hsSub", T("Ghim trang thành icon như app — mở nhanh mỗi ngày, không cần tìm lại link", "Pin this page as an app-like icon — open it fast every day, no hunting for the link"));
+        set("a2hsIosTitle", T("iPhone — Safari", "iPhone — Safari"));
+        set("a2hsIos1", T("Mở trang này bằng Safari, bấm nút Chia sẻ (hình vuông có mũi tên hướng lên) ở thanh dưới cùng.", "Open this page in Safari and tap the Share button (a square with an arrow pointing up) in the bottom bar."));
+        set("a2hsIos2", T("Kéo xuống trong danh sách và chọn “Thêm vào Màn hình chính”.", "Scroll down the list and choose “Add to Home Screen”."));
+        set("a2hsIos3", T("Bấm “Thêm” ở góc phải trên — icon của trang sẽ hiện ngoài màn hình chính.", "Tap “Add” in the top-right corner — the page's icon appears on your home screen."));
+        set("a2hsAndTitle", T("Android — Chrome", "Android — Chrome"));
+        set("a2hsAnd1", T("Mở trang này bằng Chrome, bấm nút ⋮ ở góc phải trên.", "Open this page in Chrome and tap the ⋮ button in the top-right corner."));
+        set("a2hsAnd2", T("Chọn “Thêm vào màn hình chính” (một số máy ghi là “Cài đặt ứng dụng”).", "Choose “Add to Home screen” (some phones call it “Install app”)."));
+        set("a2hsAnd3", T("Bấm “Thêm” / “Cài đặt” để xác nhận — icon của trang sẽ hiện ngoài màn hình chính.", "Tap “Add” / “Install” to confirm — the page's icon appears on your home screen."));
+        set("a2hsNote", T("Sau khi ghim, chỉ cần chạm vào icon là mở thẳng trang này. Trang cũng tự nhớ tên và shop của bạn trên máy này, nên mở lên là làm việc ngay.", "Once pinned, just tap the icon to open this page directly. The page also remembers your name and shop on this device, so you can get straight to work."));
         set("historyDialogTitle", T("Lịch sử report", "Report history"));
         set("historyCloseBtn", T("Đóng", "Close"));
         var hcx = document.getElementById("historyCloseX");
@@ -1774,6 +1863,7 @@
           b.setAttribute("data-person-btn", p);
           b.addEventListener("click", function () {
             state.person = p;
+            rememberPref("person", p);
             syncPickers();
             if (onPick) onPick(p);
           });
@@ -1781,6 +1871,232 @@
         });
         container.appendChild(row);
         syncPickers();
+        return row;
+      }
+
+      /* ================= Gói tiện dụng cho thành viên =================
+         1) Nhớ tên + shop trên CHÍNH THIẾT BỊ của từng người
+         (localStorage của trình duyệt đó): state.person dùng chung
+         cho báo thiếu / stocktake / nhắn tin; form Đặt hàng nhớ
+         shop + tên người đặt; form Chuyển hàng nhớ shop chuyển /
+         shop nhận + tên người ghi. Lần sau mở trang là có sẵn ở
+         mọi form, vẫn đổi lại được bất cứ lúc nào — mỗi lần đổi,
+         trang ghi nhớ lựa chọn mới. Máy nào chặn localStorage thì
+         bỏ qua lặng lẽ, trang vẫn chạy như trước.
+         2) "Món hay dùng": khu ghim trên đầu các bộ chọn món (báo
+         thiếu / đặt hàng / chuyển hàng). Nguồn CHÍNH là lịch sử
+         đặt hàng thật trên máy chủ của đúng shop người dùng đã
+         chọn: đơn web gần đây (serverData.orders) + nhu cầu
+         (serverData.demand) — món shop đó đặt / cần nhiều lần nhất
+         thì lên đầu. Chưa chọn shop thì tính trên toàn bộ đơn gần
+         đây. Lịch sử tick món trên thiết bị này chỉ là nguồn PHỤ,
+         lấp chỗ khi shop chưa có dữ liệu trên máy chủ. */
+      var PREFS_KEY = "phohome.memberPrefs.v1";
+      var ITEM_USE_KEY = "phohome.itemUse.v1";
+      var memberPrefs = {};
+      try {
+        var savedPrefsRaw = window.localStorage.getItem(PREFS_KEY);
+        if (savedPrefsRaw) {
+          var parsedPrefs = JSON.parse(savedPrefsRaw);
+          if (parsedPrefs && typeof parsedPrefs === "object") memberPrefs = parsedPrefs;
+        }
+      } catch (e) { memberPrefs = {}; }
+      function saveMemberPrefs() {
+        try { window.localStorage.setItem(PREFS_KEY, JSON.stringify(memberPrefs)); } catch (e) { /* máy chặn lưu trữ — bỏ qua */ }
+      }
+      function rememberPref(key, value) {
+        var v = typeof value === "string" ? value.trim() : value;
+        if (v) memberPrefs[key] = v; else delete memberPrefs[key];
+        saveMemberPrefs();
+      }
+      /* Nạp lựa chọn đã nhớ vào state của các form — gọi một lần
+         lúc khởi tạo, trước lần vẽ đầu tiên của mọi form. Chỉ nhận
+         giá trị còn hợp lệ (người trong danh sách PEOPLE, shop
+         trong danh sách shop phụ). */
+      function applyMemberPrefs() {
+        if (memberPrefs.person && PEOPLE.indexOf(memberPrefs.person) !== -1) {
+          state.person = memberPrefs.person;
+        }
+        if (memberPrefs.orderShop && ORDER_SHOPS.some(function (s) { return s.id === memberPrefs.orderShop; })) {
+          orderState.shop = memberPrefs.orderShop;
+        }
+        if (typeof memberPrefs.orderName === "string" && memberPrefs.orderName) {
+          orderState.personName = memberPrefs.orderName;
+        }
+        if (memberPrefs.fromShop && SUB_SHOPS.indexOf(memberPrefs.fromShop) !== -1) {
+          transferState.fromShop = memberPrefs.fromShop;
+        }
+        if (memberPrefs.toShop && SUB_SHOPS.indexOf(memberPrefs.toShop) !== -1) {
+          transferState.toShop = memberPrefs.toShop;
+        }
+        if (typeof memberPrefs.transferName === "string" && memberPrefs.transferName) {
+          transferState.personName = memberPrefs.transferName;
+        }
+      }
+
+      /* Lịch sử tick món trên chính thiết bị này (nguồn phụ cho
+         "Món hay dùng"): đếm số lần từng món được tick trong các
+         bộ chọn + lần tick gần nhất. */
+      var itemUse = { counts: {}, last: {} };
+      try {
+        var savedUseRaw = window.localStorage.getItem(ITEM_USE_KEY);
+        if (savedUseRaw) {
+          var parsedUse = JSON.parse(savedUseRaw);
+          if (parsedUse && typeof parsedUse === "object") {
+            if (parsedUse.counts && typeof parsedUse.counts === "object") itemUse.counts = parsedUse.counts;
+            if (parsedUse.last && typeof parsedUse.last === "object") itemUse.last = parsedUse.last;
+          }
+        }
+      } catch (e) { /* bỏ qua — coi như chưa có lịch sử */ }
+      function bumpItemUse(name) {
+        itemUse.counts[name] = (itemUse.counts[name] || 0) + 1;
+        itemUse.last[name] = Date.now();
+        try { window.localStorage.setItem(ITEM_USE_KEY, JSON.stringify(itemUse)); } catch (e) { /* bỏ qua */ }
+      }
+
+      /* Tra cứu catalog theo tên đã chuẩn hoá (bỏ dấu + thường
+         hoá) để khớp tên món từ đơn web / nhu cầu trên máy chủ —
+         hai nguồn đó có thể lệch hoa/thường với catalog. */
+      var CATALOG_BY_NORM = {};
+      Object.keys(CATALOG).forEach(function (c) {
+        CATALOG[c].forEach(function (n) { CATALOG_BY_NORM[norm(n)] = { name: n, cat: c }; });
+      });
+      function catalogInfoOf(name) { return CATALOG_BY_NORM[norm(String(name == null ? "" : name).trim())] || null; }
+
+      /* Điểm "hay dùng" từ dữ liệu máy chủ cho một shop:
+         - Đơn web: chỉ tính 15 đơn gần nhất (của shop đó nếu đã
+           chọn shop, không thì toàn bộ); mỗi đơn có món = +3
+           điểm, đồng thời ghi lại đơn gần nhất chứa món để xếp
+           món mới đặt gần đây hơn lên trước khi bằng điểm.
+         - Nhu cầu (demand): món đang có shop chờ = +2 điểm; khi
+           đã chọn shop, chỉ tính món mà dòng chi tiết nhu cầu có
+           nhắc đúng shop đó (chi tiết là chuỗi chữ do máy chủ
+           tổng hợp, không có trường shop riêng). */
+      function serverItemScores(shop) {
+        var score = {}, recent = {};
+        var orders = (serverData.orders || []).filter(function (o) {
+          return o && (!shop || String(o.shop || "") === shop);
+        });
+        orders.slice(-15).forEach(function (o, idx) {
+          var seenInOrder = {};
+          orderItemsOf(o).forEach(function (it) {
+            var info = catalogInfoOf(it.name);
+            if (!info || seenInOrder[info.name]) return;
+            seenInOrder[info.name] = true;
+            score[info.name] = (score[info.name] || 0) + 3;
+            recent[info.name] = idx;
+          });
+        });
+        if (hasDemandData()) {
+          Object.keys(serverData.demand).forEach(function (name) {
+            var info = catalogInfoOf(name);
+            if (!info) return;
+            var v = serverData.demand[name];
+            if (!v || typeof v !== "object") return;
+            if (shop) {
+              var detail = String(v.detail == null ? "" : v.detail);
+              if (detail.indexOf(shop) === -1) return;
+            }
+            score[info.name] = (score[info.name] || 0) + 2;
+          });
+        }
+        return { score: score, recent: recent };
+      }
+      /* Danh sách "Món hay dùng" [{name, cat}], tối đa 8 món:
+         xếp theo điểm máy chủ của shop đã chọn; khi shop có ít
+         hơn 4 món có dữ liệu, lấp thêm bằng lịch sử tick trên
+         thiết bị này (món chưa có trong danh sách, theo số lần
+         tick giảm dần rồi lần tick gần nhất). */
+      function frequentItems(shop) {
+        var srv = serverItemScores(shop || "");
+        var names = Object.keys(srv.score).filter(function (n) { return srv.score[n] > 0; });
+        names.sort(function (a, b) {
+          if (srv.score[b] !== srv.score[a]) return srv.score[b] - srv.score[a];
+          return (srv.recent[b] || 0) - (srv.recent[a] || 0);
+        });
+        var out = names.slice(0, 8).map(function (n) { return catalogInfoOf(n); }).filter(Boolean);
+        if (out.length < 4) {
+          var have = {};
+          out.forEach(function (it) { have[it.name] = true; });
+          var devNames = Object.keys(itemUse.counts).filter(function (n) {
+            return !have[n] && catalogInfoOf(n) && itemUse.counts[n] > 0;
+          });
+          devNames.sort(function (a, b) {
+            if (itemUse.counts[b] !== itemUse.counts[a]) return itemUse.counts[b] - itemUse.counts[a];
+            return (itemUse.last[b] || 0) - (itemUse.last[a] || 0);
+          });
+          devNames.slice(0, 8 - out.length).forEach(function (n) { out.push(catalogInfoOf(n)); });
+        }
+        return out;
+      }
+      /* Chip số lượng cho hai ô số của một dòng stocktake (Còn
+         lại / Đặt thêm): cùng bộ giá trị như chip ở các form —
+         bấm là ghi thẳng vào state + ô nhập rồi chạy onRowEdited
+         như khi gõ tay (cờ hết hàng, tổng, lưu nháp đều cập
+         nhật). Ô "Đặt thêm" vẫn không bắt buộc: chip chỉ điền
+         khi bấm, để trống vẫn được như cũ. */
+      function buildStockChips(listId, r, li, field, input) {
+        var st = stockState[listId];
+        var cur = (st.values[r.key] && st.values[r.key][field]) || "";
+        var row = el("div", "qty-chips");
+        row.setAttribute("role", "group");
+        row.setAttribute("aria-label", T("Chọn nhanh số lượng cho ", "Quick quantity for ") + r.name);
+        ["1", "2", "5", "10", T("1 thùng", "1 box")].forEach(function (v) {
+          var b = el("button", "qty-chip" + (cur === v ? " selected" : ""), v);
+          b.type = "button";
+          b.setAttribute("aria-pressed", cur === v ? "true" : "false");
+          b.addEventListener("click", function () {
+            if (!st.values[r.key]) st.values[r.key] = { stock: "", order: "" };
+            st.values[r.key][field] = v;
+            input.value = v;
+            row.querySelectorAll(".qty-chip").forEach(function (x) {
+              var on = x === b;
+              x.classList.toggle("selected", on);
+              x.setAttribute("aria-pressed", on ? "true" : "false");
+            });
+            onRowEdited(listId, r, li);
+          });
+          row.appendChild(b);
+        });
+        return row;
+      }
+      /* Khu "Món hay dùng" ghim trên đầu một bộ chọn món: tiêu đề
+         + các hàng món dựng bằng chính hàm dựng hàng của form đó,
+         nên tick / bỏ tick / chỉnh số lượng hoạt động y như trong
+         danh sách chính (món ở khu này được rút khỏi danh sách
+         chính bên dưới để không hiện hai lần). */
+      function buildFreqBlock(items, buildRow) {
+        var block = el("div", "freq-block");
+        var title = el("p", "freq-title");
+        title.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.87 5.87 6.48.9-4.7 4.53 1.14 6.42L12 17.27l-5.79 3.05 1.14-6.42-4.7-4.53 6.48-.9z"/></svg>';
+        title.appendChild(document.createTextNode(T("Món hay dùng", "Frequently used items")));
+        block.appendChild(title);
+        items.forEach(function (it) { block.appendChild(buildRow(it)); });
+        return block;
+      }
+      /* Chip số lượng hay dùng đặt ngay dưới ô số lượng trong
+         phần chỉnh của món đã tick: bấm một chip là điền sẵn giá
+         trị vào ô (và vào entry) thay vì phải gõ — 1, 2, 5, 10
+         hoặc "1 thùng". Gõ tay vào ô vẫn được như cũ. */
+      function buildQtyChips(entry, input) {
+        var row = el("div", "qty-chips");
+        row.setAttribute("role", "group");
+        row.setAttribute("aria-label", T("Chọn nhanh số lượng cho ", "Quick quantity for ") + entry.name);
+        ["1", "2", "5", "10", T("1 thùng", "1 box")].forEach(function (v) {
+          var b = el("button", "qty-chip" + (entry.qty === v ? " selected" : ""), v);
+          b.type = "button";
+          b.setAttribute("aria-pressed", entry.qty === v ? "true" : "false");
+          b.addEventListener("click", function () {
+            entry.qty = v;
+            input.value = v;
+            row.querySelectorAll(".qty-chip").forEach(function (x) {
+              var on = x === b;
+              x.classList.toggle("selected", on);
+              x.setAttribute("aria-pressed", on ? "true" : "false");
+            });
+          });
+          row.appendChild(b);
+        });
         return row;
       }
 
@@ -4246,6 +4562,7 @@
           formState.selected = formState.selected.filter(function (x) { return x.name !== name; });
         } else {
           formState.selected.push({ name: name, status: "Hết hàng", qty: "" });
+          bumpItemUse(name);
         }
         if (formState.selected.length > 0) formState.errors.item = "";
       }
@@ -4424,13 +4741,21 @@
         if (!box) return;
         box.innerHTML = "";
         var items = filteredCatalogItems();
+        /* Khu "Món hay dùng" ghim trên đầu khi đang xem toàn bộ
+           catalog (không tìm kiếm, không lọc nhóm): form này không
+           gắn với shop phụ nào nên xếp theo toàn bộ đơn gần đây. */
+        var freq = (!formState.search.trim() && formState.cat === "Tất cả") ? frequentItems("") : [];
+        var freqNames = {};
+        freq.forEach(function (f) { freqNames[f.name] = true; });
+        var rest = freq.length ? items.filter(function (it) { return !freqNames[it.name]; }) : items;
         if (items.length === 0) {
           box.appendChild(el("p", "item-none", T("Không tìm thấy món nào khớp.", "No matching items found.")));
         } else {
-          var visible = formState.listExpanded ? items : items.slice(0, LIST_LIMIT);
+          if (freq.length) box.appendChild(buildFreqBlock(freq, buildItemRow));
+          var visible = formState.listExpanded ? rest : rest.slice(0, LIST_LIMIT);
           visible.forEach(function (it) { box.appendChild(buildItemRow(it)); });
         }
-        renderListToggle(items.length);
+        renderListToggle(rest.length);
         renderSelectedCount();
       }
       function renderListToggle(total) {
@@ -4523,6 +4848,7 @@
           entry.qty = q.value;
         });
         det.appendChild(q);
+        det.appendChild(buildQtyChips(entry, q));
         return det;
       }
       function renderSelectedCount() {
@@ -4687,6 +5013,7 @@
           orderState.selected = orderState.selected.filter(function (x) { return x.name !== name; });
         } else {
           orderState.selected.push({ name: name, qty: "", note: "", status: "Hết hàng" });
+          bumpItemUse(name);
         }
         if (orderState.selected.length > 0) orderState.errors.item = "";
       }
@@ -4876,6 +5203,7 @@
           if (place) b.appendChild(el("span", "shop-place", place));
           b.addEventListener("click", function () {
             orderState.shop = s.id;
+            rememberPref("orderShop", s.id);
             orderState.errors.shop = "";
             shopGrid.classList.remove("invalid");
             shopGrid.querySelectorAll(".shop-btn").forEach(function (x) {
@@ -4885,6 +5213,9 @@
             });
             var e = document.getElementById("orderErrShop");
             if (e) e.hidden = true;
+            /* Khu "Món hay dùng" xếp theo shop vừa chọn — vẽ lại
+               danh sách món để ghim đúng món shop này hay đặt. */
+            renderOrderItemList();
           });
           shopGrid.appendChild(b);
         });
@@ -4909,6 +5240,7 @@
         nameInput.setAttribute("autocomplete", "name");
         nameInput.addEventListener("input", function () {
           orderState.personName = nameInput.value;
+          rememberPref("orderName", nameInput.value);
           if (nameInput.value.trim()) {
             orderState.errors.person = "";
             var e2 = document.getElementById("orderErrPerson");
@@ -5102,13 +5434,21 @@
         if (!box) return;
         box.innerHTML = "";
         var items = filteredOrderItems();
+        /* Khu "Món hay dùng" ghim trên đầu khi đang xem toàn bộ
+           catalog: xếp theo lịch sử đặt thật của shop đã chọn ở
+           mục 1 (chưa chọn shop thì theo toàn bộ đơn gần đây). */
+        var freq = (!orderState.search.trim() && orderState.cat === "Tất cả") ? frequentItems(orderState.shop) : [];
+        var freqNames = {};
+        freq.forEach(function (f) { freqNames[f.name] = true; });
+        var rest = freq.length ? items.filter(function (it) { return !freqNames[it.name]; }) : items;
         if (items.length === 0) {
           box.appendChild(el("p", "item-none", T("Không tìm thấy món nào khớp.", "No matching items found.")));
         } else {
-          var visible = orderState.listExpanded ? items : items.slice(0, LIST_LIMIT);
+          if (freq.length) box.appendChild(buildFreqBlock(freq, buildOrderItemRow));
+          var visible = orderState.listExpanded ? rest : rest.slice(0, LIST_LIMIT);
           visible.forEach(function (it) { box.appendChild(buildOrderItemRow(it)); });
         }
-        renderOrderListToggle(items.length);
+        renderOrderListToggle(rest.length);
         renderOrderSelectedCount();
       }
       function renderOrderListToggle(total) {
@@ -5198,6 +5538,7 @@
         q.setAttribute("aria-label", T("Số lượng cần đặt của ", "Quantity needed for ") + entry.name);
         q.addEventListener("input", function () { entry.qty = q.value; });
         det.appendChild(q);
+        det.appendChild(buildQtyChips(entry, q));
         /* Ghi chú riêng của món này (vd "lấy loại ít cay", "cần
            trước thứ 6") — đi kèm món khi gửi đơn, tách khỏi ghi chú
            chung của cả đơn ở mục 4. */
@@ -5849,6 +6190,7 @@
           transferState.selected = transferState.selected.filter(function (x) { return x.name !== name; });
         } else {
           transferState.selected.push({ name: name, qty: "" });
+          bumpItemUse(name);
         }
         if (transferState.selected.length > 0) transferState.errors.item = "";
       }
@@ -6036,6 +6378,7 @@
         cRoute.appendChild(el("span", "field-label", T("1 · Shop chuyển đi", "1 · Sending shop")));
         var fromGrid = buildShopPickGrid("from", transferState.fromShop, function (sid) {
           transferState.fromShop = sid;
+          rememberPref("fromShop", sid);
           transferState.errors.from = ""; transferState.errors.route = "";
           renderTransferForm();
         });
@@ -6047,6 +6390,7 @@
         cRoute.appendChild(toLabel);
         var toGrid = buildShopPickGrid("to", transferState.toShop, function (sid) {
           transferState.toShop = sid;
+          rememberPref("toShop", sid);
           transferState.errors.to = ""; transferState.errors.route = "";
           renderTransferForm();
         });
@@ -6120,6 +6464,7 @@
         nameInput.setAttribute("autocomplete", "name");
         nameInput.addEventListener("input", function () {
           transferState.personName = nameInput.value;
+          rememberPref("transferName", nameInput.value);
           if (nameInput.value.trim()) transferState.errors.person = "";
         });
         cWho.appendChild(nameInput);
@@ -6203,13 +6548,22 @@
         if (!box) return;
         box.innerHTML = "";
         var items = filteredTransferItems();
+        /* Khu "Món hay dùng" ghim trên đầu khi đang xem toàn bộ
+           catalog: xếp theo lịch sử đặt của shop chuyển (chưa
+           chọn thì shop nhận, rồi toàn bộ đơn gần đây). */
+        var freq = (!transferState.search.trim() && transferState.cat === "Tất cả")
+          ? frequentItems(transferState.fromShop || transferState.toShop || "") : [];
+        var freqNames = {};
+        freq.forEach(function (f) { freqNames[f.name] = true; });
+        var rest = freq.length ? items.filter(function (it) { return !freqNames[it.name]; }) : items;
         if (items.length === 0) {
           box.appendChild(el("p", "item-none", T("Không tìm thấy món nào khớp.", "No matching items found.")));
         } else {
-          var visible = transferState.listExpanded ? items : items.slice(0, LIST_LIMIT);
+          if (freq.length) box.appendChild(buildFreqBlock(freq, buildTransferItemRow));
+          var visible = transferState.listExpanded ? rest : rest.slice(0, LIST_LIMIT);
           visible.forEach(function (it) { box.appendChild(buildTransferItemRow(it)); });
         }
-        renderTransferListToggle(items.length);
+        renderTransferListToggle(rest.length);
         renderTransferSelectedCount();
       }
       function renderTransferListToggle(total) {
@@ -6273,6 +6627,7 @@
         q.setAttribute("aria-label", T("Số lượng chuyển của ", "Quantity transferred for ") + entry.name);
         q.addEventListener("input", function () { entry.qty = q.value; });
         det.appendChild(q);
+        det.appendChild(buildQtyChips(entry, q));
         return det;
       }
 
@@ -6920,6 +7275,12 @@
             lab2.appendChild(inp2);
             inputs.appendChild(lab2);
             li.appendChild(inputs);
+            /* Chip số lượng hay dùng ngay dưới mỗi ô số: bấm là
+               điền sẵn 1 / 2 / 5 / 10 / 1 thùng thay vì gõ. */
+            var chipRow = el("div", "row-chips");
+            chipRow.appendChild(buildStockChips(listId, r, li, "stock", inp));
+            chipRow.appendChild(buildStockChips(listId, r, li, "order", inp2));
+            li.appendChild(chipRow);
             ul.appendChild(li);
           });
           gc.appendChild(ul);
@@ -9427,6 +9788,17 @@
       if (topMsgBtnEl) topMsgBtnEl.addEventListener("click", function () {
         switchTab("messages", true);
       });
+      /* Hướng dẫn "Thêm vào màn hình chính": nút tiêu đề mở / thu
+         phần các bước cho iPhone Safari và Android Chrome. */
+      var a2hsToggleEl = document.getElementById("a2hsToggle");
+      var a2hsBodyEl = document.getElementById("a2hsBody");
+      if (a2hsToggleEl && a2hsBodyEl) {
+        a2hsToggleEl.addEventListener("click", function () {
+          var open = a2hsBodyEl.hidden;
+          a2hsBodyEl.hidden = !open;
+          a2hsToggleEl.setAttribute("aria-expanded", open ? "true" : "false");
+        });
+      }
       /* Kho 3D & Lab: lối vào riêng nằm trên tô phở, tách hẳn khỏi
          hàng tab. Nút icon khối hộp ở góc tô là nút bấm chính; chạm
          nhẹ vào tô phở (không kéo xoay) cũng mở Lab — kéo để xoay
@@ -9478,6 +9850,9 @@
         if (caWrapEl) caWrapEl.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "nearest" });
       });
       applyStaticLanguage();
+      /* Gói tiện dụng: nạp tên + shop đã nhớ trên thiết bị này vào
+         các form trước lần vẽ đầu tiên, để mở trang là làm ngay. */
+      applyMemberPrefs();
       var firstPanel = document.getElementById("panel-shortage");
       if (firstPanel && !reducedMotion()) {
         firstPanel.classList.add("tab-enter");
