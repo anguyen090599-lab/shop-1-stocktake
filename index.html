@@ -443,6 +443,42 @@
         font-family: var(--font-display); text-align: center; min-height: 2.75rem;
       }
       .shop-order-toggle:active { filter: brightness(0.97); }
+      /* ---------- Chia theo category: tiêu đề nhóm dùng chung ----------
+         Danh sách hàng đang thiếu, các món trong đơn của shop phụ và
+         các món trong lượt chuyển hàng đều được chia theo category
+         của catalog: mỗi nhóm có một hàng tiêu đề (tên category + số
+         món) để lướt nhanh tới đúng nhóm hàng cần tìm. */
+      .cat-group-head { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+      .cat-group-name { font-family: var(--font-display); font-weight: 800; letter-spacing: -0.01em; }
+      .cat-group-count {
+        margin-left: auto; border-radius: 9999px; background: var(--surface-alt);
+        color: var(--dim); padding: 0.125rem 0.5625rem;
+        font-size: 0.6875rem; font-weight: 700; white-space: nowrap;
+      }
+      /* Hàng đang thiếu: mỗi category là một khối riêng có dải tiêu đề. */
+      .shortage-groups { display: flex; flex-direction: column; gap: 0.75rem; }
+      .shortage-cat-group {
+        border: 1px solid var(--border); border-radius: 0.75rem;
+        background: var(--surface); overflow: hidden;
+      }
+      .shortage-cat-group .cat-group-head {
+        padding: 0.5625rem 1rem; background: var(--surface-alt);
+        border-bottom: 1px solid var(--border);
+      }
+      .shortage-cat-group .cat-group-name { font-size: 0.9375rem; color: var(--accent-strong); }
+      .shortage-cat-group .cat-group-count { background: var(--surface); }
+      .shortage-cat-group .shortage-list { border: none; border-radius: 0; }
+      /* Tiêu đề category nhỏ bên trong một đơn / một lượt chuyển. */
+      .cat-group-head.in-entry { margin-top: 0.625rem; }
+      .cat-group-head.in-entry .cat-group-name { font-size: 0.8125rem; color: var(--accent-strong); }
+      .cat-group-head.in-entry .cat-group-count { margin-left: 0; }
+      /* Gạch đầu dòng ngoài khối shop (lượt chuyển) dùng màu nhấn chung
+         thay cho màu riêng của shop; trong khối shop vẫn giữ màu shop. */
+      .order-bullets li::before { background: var(--shop-accent, var(--accent)); }
+      /* Gạch đầu dòng lồng trong .order-list (lượt chuyển): bỏ padding
+         và đường kẻ của dòng lượt chuyển để không áp nhầm lên món. */
+      .order-list .order-bullets li { padding: 0; }
+      .order-list .order-bullets li + li { border-top: none; }
       .chip-row { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-top: 0.75rem; }
       .chip {
         border: none; border-radius: 9999px; padding: 0.375rem 0.75rem;
@@ -1490,6 +1526,43 @@
       var clearAllBusy = false;
       var clearAllError = "";
 
+      /* ================= Chia danh sách theo category =================
+         Dùng chung cho list hàng đang thiếu, list món trong đơn của
+         các shop phụ và list món trong lượt chuyển hàng: gom các món
+         theo category của chúng trong catalog (tra bằng catOfItem),
+         giữ đúng thứ tự category như trong catalog cho dễ dò; món
+         nào không khớp catalog thì gom vào nhóm "Khác" ở cuối. */
+      function groupByCategory(items, nameOf) {
+        var buckets = {};
+        var other = [];
+        items.forEach(function (it) {
+          var c = catOfItem(nameOf(it));
+          if (c) {
+            if (!buckets[c]) buckets[c] = [];
+            buckets[c].push(it);
+          } else {
+            other.push(it);
+          }
+        });
+        var groups = [];
+        Object.keys(CATALOG).forEach(function (c) {
+          if (buckets[c]) groups.push({ cat: c, items: buckets[c] });
+        });
+        if (other.length) groups.push({ cat: "", items: other });
+        return groups;
+      }
+      /* Hàng tiêu đề của một nhóm category: tên category + số món.
+         small = dạng nhỏ dùng bên trong một đơn / một lượt chuyển. */
+      function catHeadEl(cat, count, small) {
+        var h = el("div", "cat-group-head" + (small ? " in-entry" : ""));
+        h.appendChild(el("span", "cat-group-name", cat || T("Khác", "Other")));
+        h.appendChild(el("span", "cat-group-count tnum",
+          lang === "en"
+            ? String(count) + (count === 1 ? " item" : " items")
+            : String(count) + " món"));
+        return h;
+      }
+
       function renderShortages() {
         var wrap = $("#shortageListWrap");
         wrap.innerHTML = "";
@@ -1580,8 +1653,14 @@
               "Nothing is low right now. When a new report comes in, the item will appear here.")));
           return;
         }
-        var ul = el("ul", "shortage-list" + (shortageCompact ? " compact" : ""));
-        serverData.shortages.forEach(function (s) {
+        /* Chia theo category cho dễ nhìn: mỗi category một khối
+           riêng, mở đầu bằng tiêu đề category + số món trong nhóm. */
+        var groupsWrap = el("div", "shortage-groups");
+        groupByCategory(serverData.shortages, function (s) { return s.item; }).forEach(function (g) {
+          var groupBox = el("div", "shortage-cat-group");
+          groupBox.appendChild(catHeadEl(g.cat, g.items.length, false));
+          var ul = el("ul", "shortage-list" + (shortageCompact ? " compact" : ""));
+          g.items.forEach(function (s) {
           var li = el("li");
           if (leavingItem === s.item) li.className = "row-exit";
           if (leavingItem === s.item) {
@@ -1629,8 +1708,11 @@
             li.appendChild(btn);
           }
           ul.appendChild(li);
+          });
+          groupBox.appendChild(ul);
+          groupsWrap.appendChild(groupBox);
         });
-        wrap.appendChild(ul);
+        wrap.appendChild(groupsWrap);
       }
 
       function confirmRestocked(s, okBtn, cancelBtn) {
@@ -3903,30 +3985,39 @@
             var items = orderItemsOf(o);
             var visibleItems = expanded ? items : items.slice(0, 4);
             if (items.length > 0) {
-              var bullets = el("ul", "order-bullets");
-              visibleItems.forEach(function (it) {
-                var li = el("li");
-                var main = el("span", "order-bullet-main");
-                main.appendChild(el("span", "order-bullet-name", it.name));
-                if (it.status) {
-                  main.appendChild(el("span",
-                    "badge badge-sm " + (it.status === "Sắp hết" ? "badge-low" : "badge-out"),
-                    statusLabel(it.status)));
-                }
-                if (it.quantity) main.appendChild(el("span", "order-bullet-extra", " × " + it.quantity));
-                if (it.note) main.appendChild(el("span", "order-bullet-note", it.note));
-                li.appendChild(main);
-                bullets.appendChild(li);
+              /* Món hiện ra được chia theo category: mỗi nhóm một
+                 tiêu đề category nhỏ rồi tới các gạch đầu dòng của
+                 nhóm đó. Dòng "… và X món nữa" (khi rút gọn) nằm ở
+                 cuối nhóm category cuối cùng đang hiện. */
+              var lastBullets = null;
+              groupByCategory(visibleItems, function (it) { return it.name; }).forEach(function (cg) {
+                entry.appendChild(catHeadEl(cg.cat, cg.items.length, true));
+                var bullets = el("ul", "order-bullets");
+                cg.items.forEach(function (it) {
+                  var li = el("li");
+                  var main = el("span", "order-bullet-main");
+                  main.appendChild(el("span", "order-bullet-name", it.name));
+                  if (it.status) {
+                    main.appendChild(el("span",
+                      "badge badge-sm " + (it.status === "Sắp hết" ? "badge-low" : "badge-out"),
+                      statusLabel(it.status)));
+                  }
+                  if (it.quantity) main.appendChild(el("span", "order-bullet-extra", " × " + it.quantity));
+                  if (it.note) main.appendChild(el("span", "order-bullet-note", it.note));
+                  li.appendChild(main);
+                  bullets.appendChild(li);
+                });
+                entry.appendChild(bullets);
+                lastBullets = bullets;
               });
               var cut = items.length - visibleItems.length;
-              if (cut > 0) {
+              if (cut > 0 && lastBullets) {
                 hiddenItems += cut;
                 var moreLi = el("li", "more-line");
                 moreLi.appendChild(el("span", "order-more-note",
                   T("… và " + cut + " món nữa trong đơn này", "… and " + cut + " more items in this order")));
-                bullets.appendChild(moreLi);
+                lastBullets.appendChild(moreLi);
               }
-              entry.appendChild(bullets);
             }
             if (o.note) entry.appendChild(el("p", "order-meta", String(o.note)));
 
@@ -4631,10 +4722,26 @@
           if (t.time) metaParts.push(fmtServerTime(t.time) || t.time);
           if (t.source === "session") metaParts.push(T("vừa ghi trong phiên này", "recorded this session"));
           if (metaParts.length) li.appendChild(el("p", "order-meta", metaParts.join(" · ")));
-          var itemsText = t.items.map(function (it) {
-            return it.item + (it.quantity ? " × " + it.quantity : "");
-          }).filter(function (x) { return x; }).join(", ");
-          if (itemsText) li.appendChild(el("p", "order-items", itemsText));
+          /* Món đã chuyển cũng chia theo category như các list
+             khác: mỗi nhóm một tiêu đề category nhỏ, món liệt kê
+             dạng gạch đầu dòng kèm số lượng. */
+          if (t.items.length > 0) {
+            var tWrap = el("div", "transfer-items");
+            groupByCategory(t.items, function (it) { return it.item; }).forEach(function (cg) {
+              tWrap.appendChild(catHeadEl(cg.cat, cg.items.length, true));
+              var tBullets = el("ul", "order-bullets");
+              cg.items.forEach(function (it) {
+                var tLi = el("li");
+                var tMain = el("span", "order-bullet-main");
+                tMain.appendChild(el("span", "order-bullet-name", it.item));
+                if (it.quantity) tMain.appendChild(el("span", "order-bullet-extra", " × " + it.quantity));
+                tLi.appendChild(tMain);
+                tBullets.appendChild(tLi);
+              });
+              tWrap.appendChild(tBullets);
+            });
+            li.appendChild(tWrap);
+          }
           if (t.note) li.appendChild(el("p", "order-meta", t.note));
           ul.appendChild(li);
         });
