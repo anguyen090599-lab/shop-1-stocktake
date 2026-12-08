@@ -561,6 +561,32 @@
       }
       .tool-btn.listening { border-color: var(--accent); background: var(--accent-tint); color: var(--accent-strong); }
       .tool-btn svg { flex-shrink: 0; }
+      /* Trạng thái đang nghe của nút giọng nói: vòng pulse quanh nút để
+         người dùng thấy rõ mic đang mở (trước đây chỉ đổi màu viền rất
+         khó nhận ra, bấm vào tưởng nút không phản ứng). */
+      @keyframes mic-pulse {
+        0% { box-shadow: 0 0 0 0 rgba(164, 38, 27, 0.35); }
+        70% { box-shadow: 0 0 0 10px rgba(164, 38, 27, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(164, 38, 27, 0); }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .tool-btn.listening { animation: mic-pulse 1.4s var(--ease-std) infinite; }
+      }
+      /* Hàng gõ tên món dự phòng trong mục Báo thiếu nhanh: khi trình
+         duyệt / webview trong app chặn mic hoặc không có nhận giọng
+         nói, người dùng vẫn tìm + tick món được ngay tại tab Lab. */
+      .voice-fallback { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
+      .voice-fallback input {
+        flex: 1; min-width: 0; border-radius: 0.75rem; border: 1px solid var(--border);
+        background: var(--bg); color: var(--text); padding: 0.625rem 0.75rem; font-size: 1rem;
+      }
+      .voice-fallback input:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
+      .voice-fallback button {
+        flex-shrink: 0; border: 1px solid var(--accent); border-radius: 0.75rem;
+        background: var(--accent-tint); color: var(--accent-strong);
+        padding: 0.625rem 0.875rem; font-size: 0.9375rem; font-weight: 700;
+      }
+      .voice-hint { font-size: 0.8125rem; color: var(--dim); margin: 0.5rem 0 0; }
       /* Điểm neo cho nút "Chụp invoice" ở góc truy cập nhanh: chừa
          khoảng trên để thanh tab dính không che mất tiêu đề khi cuộn tới. */
       #invoiceSection { scroll-margin-top: 6.5rem; }
@@ -3405,7 +3431,8 @@
         var micBtn = el("button", "tool-btn magnetic");
         micBtn.type = "button";
         micBtn.id = "voiceBtn";
-        micBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg><span>' + T("Nói tên món", "Say the item name") + "</span>";
+        micBtn.setAttribute("aria-pressed", "false");
+        micBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg><span id="voiceBtnLabel">' + escapeHtml(T("Nói tên món", "Say the item name")) + "</span>";
         micBtn.addEventListener("click", startVoiceReport);
         row.appendChild(micBtn);
         var invoiceBtn = el("button", "tool-btn magnetic");
@@ -3417,8 +3444,30 @@
         tools.appendChild(row);
         var vmsg = el("p", "lab-note");
         vmsg.id = "voiceMsg";
+        vmsg.setAttribute("aria-live", "polite");
         vmsg.textContent = labState.voiceMsg;
         tools.appendChild(vmsg);
+        tools.appendChild(el("p", "voice-hint", T(
+          "Bấm nút mic rồi nói tên món (tiếng Việt hoặc tiếng Anh đều được) — trang tự tick món đó ở tab Hàng đang thiếu. Lần đầu bấm, trình duyệt sẽ hỏi quyền micro: chọn Cho phép. Nếu mở trang ngay trong app mà mic bị chặn, hãy mở trang bằng Chrome/Safari rồi bấm lại, hoặc gõ tên món vào ô dưới đây.",
+          "Tap the mic button and say the item name (Vietnamese or English) — the item gets ticked for you on the Low stock tab. The first time, the browser asks for microphone access: choose Allow. If the mic is blocked inside the app, open this page in Chrome/Safari and try again, or type the item name below.")));
+        /* Gõ thay giọng nói: cùng một bộ máy khớp món với nút mic,
+           dùng khi thiết bị không cho dùng giọng nói. */
+        var vfb = el("div", "voice-fallback");
+        var vInput = document.createElement("input");
+        vInput.type = "text";
+        vInput.id = "voiceTextInput";
+        vInput.placeholder = T("…hoặc gõ tên món tại đây", "…or type the item name here");
+        vInput.setAttribute("aria-label", T("Gõ tên món thay cho giọng nói", "Type the item name instead of speaking"));
+        vInput.addEventListener("keydown", function (ev) {
+          if (ev.key === "Enter") { ev.preventDefault(); applyVoiceText(); }
+        });
+        vfb.appendChild(vInput);
+        var vGo = el("button", null, T("Tìm & tick món", "Find & tick item"));
+        vGo.type = "button";
+        vGo.id = "voiceTextBtn";
+        vGo.addEventListener("click", applyVoiceText);
+        vfb.appendChild(vGo);
+        tools.appendChild(vfb);
         var inv = el("div", "invoice-block");
         var fileInput = document.createElement("input");
         fileInput.type = "file";
@@ -3912,55 +3961,389 @@
         }
       }
 
-      /* --- Voice report: nói tên món, tự tìm trong catalog --- */
-      function startVoiceReport() {
-        var msg = document.getElementById("voiceMsg");
+      /* --- Voice report: nói tên món, tự tìm + tick trong catalog ---
+         Bản cũ gần như bấm vào là im lặng, vì 4 lỗi cộng dồn:
+         1) Chỉ khớp chuỗi con đúng nguyên văn: nói “gạo” không ra món
+            nào (catalog ghi “COMBODIA JASMINE RICE 20KG”), nói kèm
+            “hết hàng” hay dấu câu là trượt.
+         2) Tên món đa số là tiếng Anh nhưng máy nghe luôn đặt vi-VN
+            khi giao diện tiếng Việt, và chỉ lấy 1 phương án nghe —
+            nghe lệch một chữ là bỏ.
+         3) Mọi lỗi (mic bị chặn, không có mạng cho dịch vụ giọng nói,
+            webview trong app không cấp mic…) bị nuốt thành một câu
+            chung chung; nút chỉ đổi màu viền nên tưởng nút chết.
+         4) Nghe trúng cũng chỉ điền ô tìm kiếm chứ không tick món,
+            và dòng báo kết quả nằm ở panel Lab vừa bị chuyển tab che
+            mất nên người dùng không thấy gì xảy ra.
+         Bản này: khớp theo từng từ (bỏ từ đệm, bỏ dấu, chấp nhận nghe
+         lệch một phần), nghe thử cả vi-VN lẫn en-AU, hiện chữ đang
+         nghe trực tiếp, báo lỗi theo đúng mã lỗi, tick thật món khớp
+         rồi mới chuyển tab, và có ô gõ tên món dự phòng ngay tại chỗ
+         cho thiết bị chặn mic.
+         Vòng sửa tiếp theo (bản trên đã chạy mà máy thật vẫn im lặng):
+         webview trong app trên iOS và vài trình duyệt Android có
+         webkitSpeechRecognition nhưng start() không bao giờ gọi
+         onstart/onerror — không hộp thoại xin quyền, không mã lỗi,
+         chỉ im lặng; còn khi quyền micro chưa từng được cấp, SR cũng
+         tự nuốt luôn hộp thoại xin quyền nên người dùng tưởng nút
+         chết. Bản này thêm: 1) xin quyền micro bằng getUserMedia ngay
+         trong cú chạm — hộp thoại quyền của hệ thống luôn hiện và lỗi
+         trả về có tên rõ ràng (NotAllowedError / NotFoundError…) để
+         báo đúng trường hợp; chỉ khi chắc chắn có micro mới khởi
+         động SR; 2) watchdog khởi động: sau 4 giây từ lúc start() mà
+         onstart vẫn chưa chạy thì hủy phiên và báo rõ khả năng bị
+         chặn ở tầng app kèm lối thoát gõ tay, thay vì treo ở dòng
+         “Đang mở micro…” suốt 15 giây như trước. */
+      var voiceRec = null;      /* recognition đang chạy, nếu có */
+      var voiceTimer = null;    /* timeout an toàn khi máy nghe treo */
+      var voiceWatchdog = null; /* timeout phát hiện SR không khởi động */
+      var voiceStarting = false;/* đang chờ hộp thoại quyền micro (getUserMedia) */
+
+      function setVoiceMsg(text) {
+        labState.voiceMsg = text;
+        var m = document.getElementById("voiceMsg");
+        if (m) m.textContent = text;
+      }
+      function setVoiceListening(on) {
         var btn = document.getElementById("voiceBtn");
-        var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (!SR) {
-          labState.voiceMsg = T("Trình duyệt này không hỗ trợ nhận giọng nói — mở trang bằng Chrome trên Android hoặc Safari/Chrome bản mới rồi thử lại, hoặc gõ tìm món ở tab Hàng đang thiếu.", "This browser doesn't support voice recognition — try Chrome on Android or a recent Safari/Chrome, or type the item in the Low stock tab.");
-          if (msg) msg.textContent = labState.voiceMsg;
+        if (!btn) return;
+        btn.classList.toggle("listening", !!on);
+        btn.setAttribute("aria-pressed", on ? "true" : "false");
+        var lbl = document.getElementById("voiceBtnLabel");
+        if (lbl) lbl.textContent = on
+          ? T("Đang nghe… bấm để dừng", "Listening… tap to stop")
+          : T("Nói tên món", "Say the item name");
+      }
+      function clearVoiceTimer() {
+        if (voiceTimer) { clearTimeout(voiceTimer); voiceTimer = null; }
+      }
+      function clearVoiceWatchdog() {
+        if (voiceWatchdog) { clearTimeout(voiceWatchdog); voiceWatchdog = null; }
+      }
+      /* SR có mặt nhưng không khởi động được (không onstart, không
+         onerror): gần như luôn do trang bị nhúng trong app/webview
+         chặn micro ở tầng app. Báo rõ nguyên nhân + lối thoát thay
+         vì để người dùng tưởng nút chết. */
+      function voiceStartFailedMessage() {
+        return T("Đã bấm mà bộ nhận giọng nói không khởi động được và cũng không báo lỗi nào — thường là do trang đang mở bên trong app (Messenger, Zalo hoặc khung app) nên micro bị chặn ở tầng app, trang không tự mở lên được. Hãy mở trang này trực tiếp bằng Safari (iPhone) hoặc Chrome (Android) rồi bấm lại — hoặc gõ tên món vào ô ngay dưới nút mic, trang vẫn tick món như thường.", "The mic button was tapped but voice recognition never started and reported no error — this usually means the page is open inside an app (Messenger, Zalo or an in-app frame) that blocks the microphone at app level, which the page can't override. Open this page directly in Safari (iPhone) or Chrome (Android) and tap again — or type the item name in the box right under the mic button and it will be ticked just the same.");
+      }
+
+      /* Từ đệm thường dính vào câu nói, không thuộc tên món. */
+      var VOICE_FILLERS = ["het hang", "sap het", "bao thieu", "bao hang thieu", "can them", "toi can", "minh can", "cho toi", "cho minh", "mon", "hang", "da nhap lai", "nhap lai", "out of stock", "low stock", "report", "please", "pls"];
+      function voiceTokens(text) {
+        var q = norm(String(text || "")).replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+        VOICE_FILLERS.forEach(function (f) {
+          q = (" " + q + " ").split(" " + f + " ").join(" ").trim();
+        });
+        return q.split(" ").filter(function (w) { return w.length > 0; });
+      }
+      /* Khớp một câu nghe được với catalog: đúng chuỗi con thì lấy
+         ngay; không thì chấm điểm theo số từ trùng (từ dài ≥2 ký tự),
+         món nào phủ được ≥60% số từ đã nói và có ít nhất 1 từ khóa
+         đủ dài thì coi là khớp, ưu tiên món phủ nhiều từ hơn rồi đến
+         tên ngắn hơn (tên càng sát câu nói càng đúng). */
+      function matchCatalogItem(text) {
+        var tokens = voiceTokens(text);
+        if (!tokens.length) return null;
+        var q = tokens.join(" ");
+        var names = [];
+        Object.keys(CATALOG).forEach(function (c) {
+          CATALOG[c].forEach(function (n) { names.push(n); });
+        });
+        /* Chuỗi con chỉ tin khi câu nói đủ dài (≥3 ký tự): nói “gà”
+           (ga) mà khớp “Garlic” thì sai hẳn món. Nhiều món cùng chứa
+           chuỗi (rice, coke…) thì lấy tên ngắn nhất — sát nghĩa nhất. */
+        var exact = null;
+        if (q.length >= 3) {
+          names.forEach(function (n) {
+            var nn = norm(n);
+            if (nn.indexOf(q) !== -1 || q.indexOf(nn) !== -1) {
+              if (!exact || n.length < exact.length) exact = n;
+            }
+          });
+        }
+        if (exact) return exact;
+        var best = null, bestHit = 0, bestCover = 0;
+        names.forEach(function (n) {
+          var nTokens = norm(n).split(/[^a-z0-9]+/).filter(function (w) { return w.length > 0; });
+          var hit = 0;
+          tokens.forEach(function (t) {
+            if (t.length < 2) return;
+            for (var i = 0; i < nTokens.length; i++) {
+              var nt = nTokens[i];
+              if (nt === t) { hit++; return; }
+              /* Nghe lệch một phần (vd “cleaners”): chỉ chấp nhận khi
+                 cả hai từ đều ≥3 ký tự và độ dài không chênh quá xa,
+                 tránh “sua” khớp “su” hay “xyzabc” khớp “abc”. */
+              if (t.length >= 3 && nt.length >= 3 &&
+                  (nt.indexOf(t) !== -1 || t.indexOf(nt) !== -1) &&
+                  Math.min(t.length, nt.length) / Math.max(t.length, nt.length) >= 0.6) { hit++; return; }
+            }
+          });
+          if (!hit) return;
+          var cover = hit / tokens.length;
+          if (cover > bestCover || (cover === bestCover && hit > bestHit) ||
+              (cover === bestCover && hit === bestHit && best && n.length < best.length)) {
+            best = n; bestHit = hit; bestCover = cover;
+          }
+        });
+        return bestCover >= 0.6 ? best : null;
+      }
+      function matchFromAlternatives(alts) {
+        for (var i = 0; i < alts.length; i++) {
+          var m = matchCatalogItem(alts[i]);
+          if (m) return { match: m, said: alts[i] };
+        }
+        return { match: null, said: alts[0] || "" };
+      }
+
+      /* Áp kết quả khớp dùng chung cho cả giọng nói và ô gõ dự phòng:
+         tick thật món (nếu chưa tick), lọc danh sách tới đúng món đó,
+         chuyển sang tab Hàng đang thiếu rồi cuộn tới món đã tick. */
+      function applyVoiceMatch(match, said) {
+        var already = !!selectedEntry(match);
+        if (!already) toggleSelect(match);
+        formState.sent = null;
+        formState.search = match;
+        formState.cat = "Tất cả";
+        formState.listExpanded = false;
+        if (formState.errors) formState.errors.item = "";
+        setVoiceMsg(T(
+          "Nghe được “" + said + "” → đã tick món: " + match + " ở tab Hàng đang thiếu. Kiểm tra tình trạng + số lượng rồi bấm Gửi báo cáo.",
+          "Heard “" + said + "” → ticked item: " + match + " on the Low stock tab. Check its status + quantity, then tap Send report."));
+        var tabBtn = document.querySelector('.tab-btn[data-tab="shortage"]');
+        if (tabBtn) tabBtn.click();
+        renderReportForm();
+        showToast(already
+          ? T("Món đã tick sẵn: ", "Already ticked: ") + match
+          : T("Đã tick theo giọng nói: ", "Ticked by voice: ") + match);
+        setTimeout(function () {
+          var row = document.querySelector('[data-item-name="' + match.replace(/"/g, "") + '"]');
+          var target = row || document.getElementById("reportWrap");
+          if (target && target.scrollIntoView) {
+            target.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "center" });
+          }
+        }, 80);
+      }
+
+      /* Ô gõ dự phòng: gõ tên món rồi bấm Tìm & tick — dùng đúng bộ
+         khớp ở trên, cho thiết bị chặn mic / không có nhận giọng nói. */
+      function applyVoiceText() {
+        var input = document.getElementById("voiceTextInput");
+        var text = input ? input.value.trim() : "";
+        if (!text) {
+          setVoiceMsg(T("Hãy gõ tên món vào ô bên dưới nút mic trước.", "Type the item name into the box under the mic button first."));
+          if (input) input.focus();
           return;
         }
-        var rec = new SR();
-        rec.lang = lang === "en" ? "en-AU" : "vi-VN";
-        rec.interimResults = false;
-        rec.maxAlternatives = 1;
-        if (btn) btn.classList.add("listening");
-        labState.voiceMsg = T("Đang nghe… hãy nói tên món, ví dụ “mayo” hoặc “gạo”.", "Listening… say an item name, e.g. “mayo” or “rice”.");
-        if (msg) msg.textContent = labState.voiceMsg;
-        rec.onresult = function (ev) {
-          var said = ev.results[0][0].transcript.trim();
-          var q = norm(said);
-          var match = null;
-          Object.keys(CATALOG).forEach(function (c) {
-            CATALOG[c].forEach(function (n) { if (!match && norm(n).indexOf(q) !== -1) match = n; });
+        var m = matchCatalogItem(text);
+        if (m) {
+          applyVoiceMatch(m, text);
+        } else {
+          setVoiceMsg(T("Chưa khớp món nào với “" + text + "” — thử gõ ngắn hơn, ví dụ chỉ từ chính trong tên món (mayo, rice, cleaner…).", "No catalog item matches “" + text + "” — try a shorter name, e.g. just the item's main word (mayo, rice, cleaner…)."));
+        }
+      }
+
+      function voiceErrorMessage(code) {
+        switch (code) {
+          case "not-allowed":
+          case "service-not-allowed":
+            return T("Micro đang bị chặn nên trang không nghe được. Hãy cho phép micro cho trang này (bấm biểu tượng ổ khóa / cài đặt trang của trình duyệt → Micro → Cho phép) rồi bấm lại. Nếu đang mở trang ngay trong app mà vẫn bị chặn, mở trang bằng Chrome (Android) hoặc Safari (iPhone) rồi thử lại — hoặc gõ tên món vào ô dưới nút mic.", "The microphone is blocked, so the page can't hear you. Allow microphone access for this site (browser lock icon / site settings → Microphone → Allow), then tap again. If it stays blocked inside the app, open this page in Chrome (Android) or Safari (iPhone) and retry — or type the item name in the box under the mic button.");
+          case "audio-capture":
+            return T("Không tìm thấy micro trên thiết bị này — gõ tên món vào ô dưới nút mic thay thế.", "No microphone was found on this device — type the item name in the box under the mic button instead.");
+          case "network":
+            return T("Dịch vụ nhận giọng nói cần kết nối mạng và hiện không nối được — kiểm tra Wi-Fi/4G rồi bấm lại, hoặc gõ tên món vào ô dưới nút mic.", "The voice service needs an internet connection and couldn't be reached — check Wi-Fi/4G and tap again, or type the item name in the box under the mic button.");
+          case "no-speech":
+            return T("Chưa nghe thấy tiếng nói nào — bấm lại nút mic, đưa máy gần miệng và nói rõ tên món.", "No speech was heard — tap the mic again, hold the phone closer and say the item name clearly.");
+          case "language-not-supported":
+            return T("Thiết bị không hỗ trợ ngôn ngữ nghe này — gõ tên món vào ô dưới nút mic thay thế.", "This device doesn't support that listening language — type the item name in the box under the mic button instead.");
+          default:
+            return T("Nhận giọng nói bị lỗi" + (code ? " (" + code + ")" : "") + " — bấm lại để thử, hoặc gõ tên món vào ô dưới nút mic.", "Voice recognition failed" + (code ? " (" + code + ")" : "") + " — tap to retry, or type the item name in the box under the mic button.");
+        }
+      }
+
+      function startVoiceReport() {
+        /* Đang nghe mà bấm nữa = dừng nghe (nút thành nút bật/tắt rõ
+           ràng thay vì bấm lần hai là lỗi im lặng như trước). */
+        if (voiceRec) {
+          var r = voiceRec;
+          voiceRec = null;
+          clearVoiceTimer();
+          clearVoiceWatchdog();
+          try { r.stop(); } catch (e) { /* đã dừng rồi */ }
+          setVoiceListening(false);
+          setVoiceMsg(T("Đã dừng nghe. Bấm nút mic để nói lại.", "Stopped listening. Tap the mic button to speak again."));
+          return;
+        }
+        /* Đang chờ hộp thoại quyền micro mà bấm nữa = hủy lần bấm này,
+           tránh hai phiên nghe chồng nhau khi hộp thoại hiện chậm. */
+        if (voiceStarting) {
+          voiceStarting = false;
+          setVoiceListening(false);
+          setVoiceMsg(T("Đã hủy mở micro. Bấm nút mic khi sẵn sàng nói.", "Microphone start cancelled. Tap the mic button when you're ready to speak."));
+          return;
+        }
+        var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) {
+          setVoiceMsg(T("Thiết bị / trình duyệt này không có nhận giọng nói (thường gặp khi mở trang trong app hoặc trình duyệt cũ). Mở trang bằng Chrome trên Android hoặc Safari/Chrome bản mới trên iPhone rồi bấm lại — hoặc gõ tên món vào ô ngay dưới nút mic, trang vẫn tick món như thường.", "This device/browser has no voice recognition (common inside in-app browsers or older browsers). Open this page in Chrome on Android or a recent Safari/Chrome on iPhone and tap again — or type the item name in the box right under the mic button and it will be ticked just the same."));
+          var inp = document.getElementById("voiceTextInput");
+          if (inp) inp.focus();
+          return;
+        }
+        var begin = function () { runVoice(lang === "en" ? "en-AU" : "vi-VN", false); };
+        /* Xin quyền micro bằng getUserMedia TRƯỚC khi khởi động SR:
+           hộp thoại quyền của hệ thống luôn hiện (SR tự xin quyền thì
+           webview hay nuốt mất), lỗi trả về có tên rõ ràng để báo đúng
+           trường hợp, và chỉ khi chắc chắn có micro thật mới chạy SR.
+           Lời gọi nằm ngay trong trình xử lý cú chạm nên trình duyệt
+           không chặn vì thiếu thao tác người dùng. Trình duyệt cũ
+           không có getUserMedia thì bỏ qua bước này, chạy SR như cũ. */
+        var md = navigator.mediaDevices;
+        if (md && md.getUserMedia) {
+          voiceStarting = true;
+          setVoiceListening(true);
+          setVoiceMsg(T("Đang xin quyền micro… nếu máy hỏi, chọn Cho phép.", "Requesting microphone access… if asked, choose Allow."));
+          md.getUserMedia({ audio: true }).then(function (stream) {
+            stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) { /* bỏ qua */ } });
+            if (!voiceStarting) return; /* người dùng đã bấm hủy trong lúc chờ */
+            voiceStarting = false;
+            begin();
+          }, function (err) {
+            if (!voiceStarting) return; /* đã hủy */
+            voiceStarting = false;
+            setVoiceListening(false);
+            var name = (err && err.name) || "";
+            if (name === "NotAllowedError" || name === "SecurityError") {
+              setVoiceMsg(voiceErrorMessage("not-allowed"));
+            } else if (name === "NotFoundError" || name === "OverconstrainedError") {
+              setVoiceMsg(voiceErrorMessage("audio-capture"));
+            } else {
+              /* Lỗi xin quyền lạ (vd thiết bị đang bận micro): vẫn thử
+                 SR — biết đâu nó chạy được — watchdog sẽ bắt nếu nó
+                 lại im lặng. */
+              begin();
+            }
           });
-          if (!match) {
-            Object.keys(CATALOG).forEach(function (c) {
-              CATALOG[c].forEach(function (n) { if (!match && q.indexOf(norm(n)) !== -1) match = n; });
-            });
+          return;
+        }
+        begin();
+      }
+
+      function runVoice(langCode, isRetry) {
+        var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        var rec;
+        try { rec = new SR(); } catch (e) {
+          setVoiceMsg(voiceErrorMessage(""));
+          return;
+        }
+        voiceRec = rec;
+        rec.lang = langCode;
+        rec.interimResults = true;
+        rec.continuous = false;
+        rec.maxAlternatives = 3;
+        var gotFinal = false;
+        var lastError = "";
+        var retryWithEn = false;
+        var started = false; /* onstart đã chạy chưa — watchdog dựa vào đây */
+
+        rec.onstart = function () {
+          started = true;
+          clearVoiceWatchdog();
+          setVoiceListening(true);
+          setVoiceMsg(isRetry
+            ? T("Đang nghe lại bằng tiếng Anh… nói tên món, ví dụ “Kewpie mayo”.", "Listening again in English… say the item name, e.g. “Kewpie mayo”.")
+            : T("Đang nghe… hãy nói tên món, ví dụ “mayo”, “gạo” hoặc “floor cleaner”.", "Listening… say an item name, e.g. “mayo”, “rice” or “floor cleaner”."));
+        };
+        rec.onresult = function (ev) {
+          var interim = "";
+          var alts = [];
+          for (var i = ev.resultIndex; i < ev.results.length; i++) {
+            var res = ev.results[i];
+            for (var j = 0; j < res.length; j++) {
+              if (res[j] && res[j].transcript) alts.push(res[j].transcript.trim());
+            }
+            if (!res.isFinal && res[0]) interim = res[0].transcript;
+            if (res.isFinal) gotFinal = true;
           }
-          if (match) {
-            labState.voiceMsg = T("Nghe được “" + said + "” → khớp món: " + match + ". Đã điền sẵn vào ô tìm món ở tab Hàng đang thiếu.", "Heard “" + said + "” → matched item: " + match + ". It's filled into the item search on the Low stock tab.");
-            formState.search = said;
-            var tabBtn = document.querySelector('.tab-btn[data-tab="shortage"]');
-            if (tabBtn) tabBtn.click();
-            renderReportForm();
-            showToast(T("Đã chọn theo giọng nói: ", "Voice matched: ") + match);
+          if (!gotFinal) {
+            if (interim) setVoiceMsg(T("Đang nghe: “" + interim + "”…", "Hearing: “" + interim + "”…"));
+            return;
+          }
+          clearVoiceTimer();
+          clearVoiceWatchdog();
+          var found = matchFromAlternatives(alts);
+          if (found.match) {
+            voiceRec = null;
+            setVoiceListening(false);
+            applyVoiceMatch(found.match, found.said);
+          } else if (!isRetry && langCode === "vi-VN") {
+            /* Tên món phần lớn là tiếng Anh: nghe bằng vi-VN không
+               khớp thì tự nghe lại một lần bằng en-AU thay vì bỏ cuộc. */
+            retryWithEn = true;
+            setVoiceMsg(T("Nghe được “" + (found.said || "") + "” nhưng chưa khớp món — đang nghe lại bằng tiếng Anh, hãy nói lại tên món…", "Heard “" + (found.said || "") + "” but it didn't match — listening again in English, please say the item name again…"));
           } else {
-            labState.voiceMsg = T("Nghe được “" + said + "” nhưng chưa khớp món nào trong catalog — thử nói ngắn hơn, ví dụ chỉ tên chính của món.", "Heard “" + said + "” but it didn't match the catalog — try a shorter name, e.g. just the item's main word.");
+            setVoiceMsg(T("Nghe được “" + (found.said || "") + "” nhưng chưa khớp món nào trong catalog — thử nói chậm và ngắn hơn, chỉ tên chính của món (ví dụ “mayo” thay vì “kewpie mayo hết hàng”).", "Heard “" + (found.said || "") + "” but it didn't match the catalog — try speaking slower and shorter, just the item's main word (e.g. “mayo”)."));
           }
-          var m2 = document.getElementById("voiceMsg");
-          if (m2) m2.textContent = labState.voiceMsg;
         };
-        rec.onerror = function () {
-          labState.voiceMsg = T("Không nghe rõ hoặc mic bị chặn — kiểm tra quyền mic của trình duyệt rồi thử lại.", "Couldn't hear you or the mic is blocked — check the browser's mic permission and try again.");
-          var m3 = document.getElementById("voiceMsg");
-          if (m3) m3.textContent = labState.voiceMsg;
+        rec.onerror = function (ev) {
+          lastError = (ev && ev.error) || "";
+          clearVoiceTimer();
+          clearVoiceWatchdog();
+          if (lastError === "aborted") return; /* tự dừng do bấm nút dừng */
+          if (lastError === "language-not-supported" && !isRetry && langCode === "vi-VN") {
+            retryWithEn = true;
+            return;
+          }
+          setVoiceMsg(voiceErrorMessage(lastError));
         };
-        rec.onend = function () { if (btn) btn.classList.remove("listening"); };
-        try { rec.start(); } catch (e) { if (btn) btn.classList.remove("listening"); }
+        rec.onend = function () {
+          if (voiceRec === rec) voiceRec = null;
+          clearVoiceTimer();
+          clearVoiceWatchdog();
+          setVoiceListening(false);
+          if (retryWithEn) { runVoice("en-AU", true); return; }
+          if (!gotFinal && !lastError) {
+            setVoiceMsg(T("Chưa nghe được gì — bấm nút mic và nói tên món ngay khi thấy chữ “Đang nghe…”.", "Nothing was heard — tap the mic and say the item name as soon as “Listening…” appears."));
+          }
+        };
+        setVoiceListening(true);
+        setVoiceMsg(T("Đang mở micro… nếu trình duyệt hỏi quyền micro, chọn Cho phép.", "Opening the microphone… if the browser asks for mic access, choose Allow."));
+        try {
+          rec.start();
+        } catch (e) {
+          voiceRec = null;
+          clearVoiceTimer();
+          clearVoiceWatchdog();
+          setVoiceListening(false);
+          setVoiceMsg(voiceErrorMessage(""));
+          return;
+        }
+        /* Watchdog khởi động: webview trong app có SR nhưng start()
+           im lặng tuyệt đối (không onstart, không onerror) — sau 4
+           giây mà onstart chưa chạy thì hủy phiên và báo rõ nguyên
+           nhân, thay vì để dòng “Đang mở micro…” treo tới 15 giây. */
+        clearVoiceWatchdog();
+        voiceWatchdog = setTimeout(function () {
+          voiceWatchdog = null;
+          if (voiceRec === rec && !started) {
+            voiceRec = null;
+            clearVoiceTimer();
+            try { rec.abort(); } catch (e) { /* bỏ qua */ }
+            setVoiceListening(false);
+            setVoiceMsg(voiceStartFailedMessage());
+          }
+        }, 4000);
+        /* Máy nghe treo (không onstart/onend gì cả) thì tự nhả nút
+           sau 15 giây kèm hướng dẫn, tránh nút kẹt ở trạng thái nghe. */
+        clearVoiceTimer();
+        voiceTimer = setTimeout(function () {
+          if (voiceRec === rec) {
+            voiceRec = null;
+            try { rec.abort(); } catch (e) { /* bỏ qua */ }
+            setVoiceListening(false);
+            if (!gotFinal) setVoiceMsg(T("Chờ lâu mà chưa nghe được — kiểm tra micro/mạng rồi bấm lại, hoặc gõ tên món vào ô dưới nút mic.", "Waited too long with no speech — check the mic/connection and tap again, or type the item name in the box under the mic button."));
+          }
+        }, 15000);
       }
 
       /* --- Invoice photo: chụp invoice khi hàng tới, nén ảnh rồi gửi
