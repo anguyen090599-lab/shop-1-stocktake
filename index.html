@@ -277,6 +277,16 @@
       }
       .report-dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.75rem; }
       .report-dialog-head h2 { margin: 0; font-size: 1.125rem; font-weight: 800; letter-spacing: -0.01em; line-height: 1.3; }
+      /* Chọn 1 trong 3 loại report cho sếp ngay trong hộp xem trước:
+         hàng đang thiếu / order Sydney / order Packaging. */
+      .report-types { margin-bottom: 0.875rem; }
+      .report-types-label { margin: 0 0 0.5rem; font-size: 0.8125rem; font-weight: 700; color: var(--dim); }
+      .report-types-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+      .rtype-btn {
+        border: 1px solid var(--border); border-radius: 0.75rem; background: var(--surface-alt); color: var(--text);
+        padding: 0.625rem 0.375rem; font-size: 0.875rem; font-weight: 700; line-height: 1.25; min-height: 2.75rem;
+      }
+      .rtype-btn.active { border-color: var(--accent); background: var(--accent); color: #fff; }
       .report-close-x {
         flex-shrink: 0; border: none; border-radius: 9999px; background: var(--surface-alt); color: var(--text);
         width: 2.25rem; height: 2.25rem; min-height: 2.25rem; font-size: 1.125rem; line-height: 1; font-weight: 700;
@@ -332,6 +342,19 @@
       .r-demand { display: block; margin-top: 0.25rem; font-size: 0.8125rem; font-weight: 600; color: var(--text); }
       .r-demand.hot { color: var(--accent); font-weight: 800; }
       .r-demand-none { display: block; margin-top: 0.25rem; font-size: 0.75rem; font-weight: 500; color: var(--dim); }
+      /* Dòng đối chiếu chéo dưới tên món (đơn web của shop phụ, tốc
+         độ sử dụng, trùng danh sách báo thiếu…) và mục đối chiếu ở
+         cuối report: dùng chung cho cả 3 loại report. */
+      .r-xref { display: block; margin-top: 0.25rem; font-size: 0.8125rem; font-weight: 600; color: var(--text); }
+      .r-xref.warn { color: var(--accent); font-weight: 800; }
+      .r-check-list { margin: 0.25rem 0 0; padding-left: 1.125rem; font-size: 0.875rem; }
+      .r-check-list li { margin-top: 0.375rem; }
+      .r-list { margin: 0.25rem 0 0; padding-left: 1.125rem; font-size: 0.9375rem; }
+      .r-list li { margin-top: 0.375rem; }
+      .r-list .r-xref { font-size: 0.8125rem; }
+      .r-table td.r-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .r-table td.r-amount { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--accent-strong); }
+      .r-table tr.r-total-row td { border-top: 2px solid var(--border); font-weight: 800; background: var(--surface-alt); }
       .r-section-title { margin: 1.25rem 0 0.5rem; font-size: 1rem; font-weight: 800; letter-spacing: -0.01em; font-family: var(--font-display); }
       .r-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
       .r-table th { background: var(--surface-alt); text-align: left; padding: 0.5rem 0.625rem; font-size: 0.75rem; font-weight: 800; font-family: var(--font-display); }
@@ -354,7 +377,7 @@
         .r-table td { border-top: none; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.4375rem 0.75rem; text-align: right; }
         .r-table td::before { content: attr(data-label); font-size: 0.75rem; font-weight: 700; color: var(--dim); text-align: left; flex-shrink: 0; }
         .r-table td.r-item { font-size: 0.9375rem; flex-wrap: wrap; }
-        .r-table td.r-item .r-demand, .r-table td.r-item .r-demand-none { flex: 0 0 100%; text-align: left; }
+        .r-table td.r-item .r-demand, .r-table td.r-item .r-demand-none, .r-table td.r-item .r-xref { flex: 0 0 100%; text-align: left; }
         .r-table td.r-time { white-space: normal; }
       }
 
@@ -1089,7 +1112,7 @@
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6"/><path d="M9 17h6"/></svg>
               <span id="exportReportBtnText">Xuất report cho sếp</span>
             </button>
-            <p class="report-export-hint" id="exportReportHint">Tóm tắt các món đang thiếu trong ngày, sẵn sàng gửi cho sếp để order hàng.</p>
+            <p class="report-export-hint" id="exportReportHint">Chọn 1 trong 3 report cho sếp: hàng đang thiếu, order Sydney, order Packaging — đều đối chiếu với đơn của shop phụ (web + email), invoice và tốc độ sử dụng hàng.</p>
           </div>
         </section>
 
@@ -1125,6 +1148,14 @@
         <div class="report-dialog-head">
           <h2 id="reportDialogTitle">Xem trước report</h2>
           <button type="button" class="report-close-x" id="reportCloseX" aria-label="Đóng">×</button>
+        </div>
+        <div class="report-types">
+          <p class="report-types-label" id="reportTypesLabel">Chọn loại report cho sếp</p>
+          <div class="report-types-row" role="group" aria-labelledby="reportTypesLabel">
+            <button type="button" class="rtype-btn active" data-rtype="shortage" aria-pressed="true" id="rtypeShortage">Hàng đang thiếu</button>
+            <button type="button" class="rtype-btn" data-rtype="sydney" aria-pressed="false" id="rtypeSydney">Order Sydney</button>
+            <button type="button" class="rtype-btn" data-rtype="packaging" aria-pressed="false" id="rtypePackaging">Order Packaging</button>
+          </div>
         </div>
         <div id="reportPreview"></div>
         <div class="report-actions">
@@ -1459,8 +1490,12 @@
         set("topMsgText", T("Nhắn tin cho trợ lí", "Message the assistant"));
         var qbar = document.getElementById("quickBar");
         if (qbar) qbar.setAttribute("aria-label", T("Truy cập nhanh", "Quick access"));
-        set("exportReportHint", T("Tóm tắt các món đang thiếu trong ngày, sẵn sàng gửi cho sếp để order hàng.", "A summary of today's low items, ready to send to the boss for ordering."));
+        set("exportReportHint", T("Chọn 1 trong 3 report cho sếp: hàng đang thiếu, order Sydney, order Packaging — đều đối chiếu với đơn của shop phụ (web + email), invoice và tốc độ sử dụng hàng.", "Pick 1 of 3 reports for the boss: low stock, Sydney order, Packaging order — each cross-checked against sub-shop orders (web + email), invoices and usage speed."));
         set("reportDialogTitle", T("Xem trước report", "Report preview"));
+        set("reportTypesLabel", T("Chọn loại report cho sếp", "Choose a report type for the boss"));
+        set("rtypeShortage", T("Hàng đang thiếu", "Low stock"));
+        set("rtypeSydney", T("Order Sydney", "Sydney order"));
+        set("rtypePackaging", T("Order Packaging", "Packaging order"));
         set("reportDownloadBtn", T("Tải file report", "Download report file"));
         set("reportImageBtn", T("Tải ảnh report", "Download report image"));
         set("reportCopyBtn", T("Sao chép tóm tắt", "Copy summary"));
@@ -1506,8 +1541,8 @@
         renderReportForm();
         var rModal = document.getElementById("reportModal");
         var rPrev = document.getElementById("reportPreview");
-        if (rModal && rPrev && !rModal.hidden && typeof buildBossReportHTML === "function") {
-          rPrev.innerHTML = buildBossReportHTML();
+        if (rModal && rPrev && !rModal.hidden && typeof buildCurrentReportHTML === "function") {
+          rPrev.innerHTML = buildCurrentReportHTML();
         }
         if (typeof renderedTabs !== "undefined" && renderedTabs) {
           if (renderedTabs.sydney) renderStocktake("sydney");
@@ -2059,6 +2094,192 @@
       function demandNoOrderText() {
         return T("Chưa có shop nào đặt gần đây", "No shop has ordered this recently");
       }
+
+      /* ===== 3 loại report cho sếp + đối chiếu chéo =====
+         Hộp xem trước report cho chọn 1 trong 3 loại riêng biệt:
+         "shortage" (hàng đang thiếu), "sydney" (order Sydney) và
+         "packaging" (order Packaging). Cả 3 đều đối chiếu với các
+         dữ liệu khác mà trang đang có:
+         - Đơn web của shop phụ (serverData.orders): shop nào đã
+           đặt món này qua web, mấy lượt, tổng số lượng đã ghi.
+         - Đơn email của shop phụ (serverData.demand): nhu cầu email
+           72 giờ gần nhất do máy chủ tổng hợp (như dòng nhu cầu cũ).
+         - Invoice: các invoice đã lưu trong phiên mở trang này
+           (labState.invoiceArchive ở Kho 3D & Lab — máy chủ chưa
+           trả danh sách invoice về qua action=list, nên report chỉ
+           đối chiếu được các invoice đã lưu trong phiên; chưa có
+           thì ghi rõ thay vì bịa).
+         - Tốc độ sử dụng: tính từ exchangeEvents() (đơn web +
+           lượt chuyển giữa các shop): tổng số lượng đã trao đổi
+           của món chia cho số ngày có dữ liệu -> lượng dùng/ngày,
+           kèm số ngày tồn kho hiện tại đủ dùng. Món chỉ có lượt
+           trao đổi mà không ghi số lượng thì ghi số lượt.
+         Khớp món giữa các nguồn bằng tên đã chuẩn hoá (norm, bỏ
+         dấu + thường hoá) để lệch hoa/thường vẫn khớp nhau. */
+      var reportType = "shortage";
+      function xrefKey(name) { return norm(String(name == null ? "" : name).trim()); }
+      function buildXrefIndex() {
+        var web = {}, usage = {}, shortage = {}, demand = {};
+        (serverData.orders || []).forEach(function (o) {
+          var shop = o.shop ? String(o.shop) : "";
+          orderItemsOf(o).forEach(function (it) {
+            var k = xrefKey(it.name);
+            if (!web[k]) web[k] = { shops: {}, orders: 0, qty: 0 };
+            if (shop) web[k].shops[shop] = true;
+            web[k].orders++;
+            var q = parseNum(it.quantity);
+            if (q != null) web[k].qty += q;
+          });
+        });
+        var events = exchangeEvents();
+        var minD = null, maxD = null;
+        events.forEach(function (ev) {
+          var k = xrefKey(ev.item);
+          if (!usage[k]) usage[k] = { qty: 0, lines: 0, perDay: null };
+          usage[k].lines++;
+          var q = parseNum(ev.qty);
+          if (q != null) usage[k].qty += q;
+          if (ev.date) {
+            if (!minD || ev.date < minD) minD = ev.date;
+            if (!maxD || ev.date > maxD) maxD = ev.date;
+          }
+        });
+        var spanDays = 1;
+        if (minD && maxD) {
+          var da = new Date(minD.getFullYear(), minD.getMonth(), minD.getDate());
+          var db = new Date(maxD.getFullYear(), maxD.getMonth(), maxD.getDate());
+          spanDays = Math.max(1, Math.round((db - da) / 86400000) + 1);
+        }
+        Object.keys(usage).forEach(function (k) {
+          if (usage[k].qty > 0) usage[k].perDay = usage[k].qty / spanDays;
+        });
+        (serverData.shortages || []).forEach(function (s) { shortage[xrefKey(s.item)] = s; });
+        if (hasDemandData()) {
+          Object.keys(serverData.demand).forEach(function (name) { demand[xrefKey(name)] = serverData.demand[name]; });
+        }
+        return { web: web, usage: usage, shortage: shortage, demand: demand, spanDays: spanDays, eventCount: events.length };
+      }
+      function xrefForCatalog(name, xi) {
+        var k = xrefKey(name);
+        return {
+          web: xi.web[k] || null,
+          usage: xi.usage[k] || null,
+          shortage: xi.shortage[k] || null,
+          demand: xi.demand[k] || null
+        };
+      }
+      function sessionInvoices() {
+        if (typeof labState === "undefined" || !labState || !Array.isArray(labState.invoiceArchive)) return [];
+        return labState.invoiceArchive;
+      }
+      function xrefWebLine(w) {
+        var shops = Object.keys(w.shops);
+        var t = T("Đơn web: ", "Web orders: ")
+          + (shops.length ? shops.join(", ") : T("shop phụ", "sub-shops"))
+          + " — " + w.orders + T(" lượt món", " item lines");
+        if (w.qty > 0) t += T(", tổng số lượng ", ", total qty ") + numStr(w.qty);
+        return t;
+      }
+      function xrefDemandLine(dv) {
+        var shops = parseInt(dv.shops, 10);
+        if (isNaN(shops) || shops < 0) shops = 0;
+        var t = String(dv.detail == null ? "" : dv.detail) + " — " + shops + " "
+          + (lang === "en" ? (shops === 1 ? "shop waiting" : "shops waiting") : "shop đang chờ");
+        if (dv.total != null && String(dv.total) !== "") t += " · " + T("Tổng cần: ", "Total needed: ") + dv.total;
+        return T("Đơn email: ", "Email orders: ") + t;
+      }
+      function xrefUsageLine(u, spanDays, stock, order) {
+        if (u.perDay != null) {
+          var t = T("Tốc độ dùng: ~", "Usage rate: ~") + numStr(Math.round(u.perDay * 10) / 10) + T("/ngày", "/day");
+          if (stock != null && stock > 0) t += T(" · tồn đủ ~", " · stock covers ~") + Math.max(1, Math.round(stock / u.perDay)) + T(" ngày", " days");
+          if (order != null && order > 0) t += T(" · số đặt đủ ~", " · order covers ~") + Math.max(1, Math.round(order / u.perDay)) + T(" ngày", " days");
+          t += " (" + T("tổng ", "total ") + numStr(u.qty) + T(" trong ", " over ") + spanDays + T(" ngày)", " days)");
+          return t;
+        }
+        return T("Đã trao đổi ", "Exchanged ") + u.lines + T(" lượt (không ghi số lượng)", " times (no quantities recorded)");
+      }
+      /* Các dòng đối chiếu của MỘT món, dạng [{text, warn}] để cả
+         bản HTML (bọc span r-xref) và bản chữ (thụt đầu dòng) dùng
+         chung. opts: { shortageWarn, demand, stock, order } —
+         report hàng thiếu không bật demand vì đã có dòng nhu cầu
+         email riêng ngay trên; report order bật cả hai. */
+      function itemXrefEntries(name, xi, opts) {
+        opts = opts || {};
+        var xr = xrefForCatalog(name, xi);
+        var out = [];
+        if (opts.shortageWarn && xr.shortage) {
+          out.push({ warn: true, text: T("Cũng đang báo thiếu ở Shop 1: ", "Also on Shop 1's shortage board: ")
+            + statusLabel(xr.shortage.status)
+            + (xr.shortage.quantity ? " · " + T("Còn lại: ", "Left: ") + xr.shortage.quantity : "") });
+        }
+        if (opts.demand && xr.demand) out.push({ text: xrefDemandLine(xr.demand) });
+        if (xr.web) out.push({ text: xrefWebLine(xr.web) });
+        if (xr.usage) out.push({ text: xrefUsageLine(xr.usage, xi.spanDays, opts.stock, opts.order) });
+        return out;
+      }
+      function itemXrefHTML(name, xi, opts) {
+        return itemXrefEntries(name, xi, opts).map(function (e) {
+          return '<span class="r-xref' + (e.warn ? " warn" : "") + '">' + escapeHtml(e.text) + "</span>";
+        }).join("");
+      }
+      /* Mục "Đối chiếu với dữ liệu khác" ở cuối mỗi report: nhu
+         cầu shop phụ (chỉ report order), invoice đã lưu trong
+         phiên, và căn cứ tính tốc độ sử dụng. scope = "shortage"
+         hoặc listId ("sydney" / "packaging"); data là dữ liệu của
+         đúng report đó (bossReportData / stocktakeReportData). */
+      function xrefSummaryLines(scope, data, xi) {
+        var lines = [];
+        if (scope === "shortage") {
+          var webCount = 0;
+          data.sorted.forEach(function (s) { if (xi.web[xrefKey(s.item)]) webCount++; });
+          lines.push(T("Đơn web của shop phụ: " + webCount + "/" + data.total + " món đang thiếu cũng đang có đơn web chờ Shop 1 giao.",
+                       "Sub-shop web orders: " + webCount + " of " + data.total + " low items also have web orders waiting for Shop 1 to supply."));
+        } else if (data.rows.length > 0) {
+          lines.push(T("Nhu cầu shop phụ: " + data.wantedCount + "/" + data.rows.length + " món trong đơn cũng đang được các shop phụ chờ (đơn web + đơn email).",
+                       "Sub-shop demand: " + data.wantedCount + " of " + data.rows.length + " ordered items are also being waited on by sub-shops (web + email orders)."));
+          var shortCount = 0;
+          data.rows.forEach(function (x) { if (x.xref.shortage) shortCount++; });
+          lines.push(shortCount > 0
+            ? T("Trong đơn có " + shortCount + " món cũng đang nằm trong danh sách báo thiếu hiện tại của Shop 1.",
+                shortCount + " item(s) in this order also appear on Shop 1's current shortage board.")
+            : T("Không món nào trong đơn trùng với danh sách báo thiếu hiện tại của Shop 1.",
+                "No item in this order overlaps with Shop 1's current shortage board."));
+        } else {
+          lines.push(T("Chưa có món nào nhập số đặt trong đơn này nên chưa đối chiếu được nhu cầu shop phụ.",
+                       "No item has an order quantity in this report yet, so sub-shop demand can't be cross-checked."));
+        }
+        var inv = sessionInvoices();
+        if (inv.length) {
+          var parts = inv.map(function (a) {
+            return invoiceDeliveryLabel(a.delivery) + (a.reporter ? " (" + a.reporter + ")" : "") + " · " + a.timeText;
+          });
+          lines.push(T("Invoice đã lưu trong phiên này: ", "Invoices saved this session: ") + parts.join("; ") + ".");
+          if (scope === "sydney") {
+            var hasFri = inv.some(function (a) { return a.delivery === "Thứ 6 — Hàng Sydney"; });
+            lines.push(hasFri
+              ? T("Đã có invoice đợt Thứ 6 — Hàng Sydney trong phiên để đối chiếu với đơn này.", "The Fri — Sydney goods invoice is on file this session to check against this order.")
+              : T("Chưa thấy invoice đợt Thứ 6 — Hàng Sydney trong phiên này — kiểm tra lại khi hàng Sydney tới.", "No Fri — Sydney goods invoice in this session yet — check again when the Sydney delivery arrives."));
+          }
+        } else {
+          lines.push(T("Invoice: chưa có invoice nào được lưu trong phiên mở trang này. Chụp invoice ở mục Kho 3D & Lab mỗi khi hàng tới, report sẽ đối chiếu tại đây.",
+                       "Invoices: none saved in this page session yet. Photo invoices in the 3D Store & Lab when goods arrive and reports will cross-check them here."));
+        }
+        if (xi.eventCount > 0) {
+          lines.push(T("Tốc độ sử dụng tính từ " + xi.eventCount + " lượt món trao đổi (đơn web của shop phụ + lượt chuyển giữa các shop) trong " + xi.spanDays + " ngày gần nhất có dữ liệu.",
+                       "Usage speed is computed from " + xi.eventCount + " item exchanges (sub-shop web orders + transfers between shops) over the last " + xi.spanDays + " day(s) with data."));
+        } else {
+          lines.push(T("Tốc độ sử dụng: chưa có dữ liệu đơn web / chuyển hàng để tính.", "Usage speed: no web-order / transfer data to compute from yet."));
+        }
+        return lines;
+      }
+      function xrefSectionHTML(scope, data, xi) {
+        var h = '<h4 class="r-section-title">' + escapeHtml(T("Đối chiếu với dữ liệu khác", "Cross-checks against other data")) + "</h4>";
+        h += '<ul class="r-check-list">';
+        xrefSummaryLines(scope, data, xi).forEach(function (ln) { h += "<li>" + escapeHtml(ln) + "</li>"; });
+        h += "</ul>";
+        return h;
+      }
+
       function bossReportData() {
         var order = { "Hết hàng": 0, "Sắp hết": 1 };
         var hasDemand = hasDemandData();
@@ -2104,6 +2325,7 @@
       }
       function buildBossReportHTML() {
         var d = bossReportData();
+        var xi = buildXrefIndex();
         var L = {
           item: T("Mặt hàng", "Item"), status: T("Tình trạng", "Status"),
           left: T("Còn lại", "Left"), reporter: T("Người báo", "Reporter"),
@@ -2136,7 +2358,8 @@
             + "</tr></thead><tbody>";
           d.sorted.forEach(function (s) {
             h += '<tr' + (s.status === "Hết hàng" ? ' class="is-out"' : "") + ">"
-              + '<td class="r-item" data-label="' + escapeHtml(L.item) + '">' + escapeHtml(s.item) + demandLineHTML(s.item, d.hasDemand) + "</td>"
+              + '<td class="r-item" data-label="' + escapeHtml(L.item) + '">' + escapeHtml(s.item) + demandLineHTML(s.item, d.hasDemand)
+              + itemXrefHTML(s.item, xi, { stock: parseNum(s.quantity) }) + "</td>"
               + '<td data-label="' + escapeHtml(L.status) + '">' + reportBadgeHTML(s.status) + "</td>"
               + '<td data-label="' + escapeHtml(L.left) + '">' + escapeHtml(s.quantity || "—") + "</td>"
               + '<td data-label="' + escapeHtml(L.reporter) + '">' + escapeHtml(s.reporter || "—") + "</td>"
@@ -2146,6 +2369,7 @@
           });
           h += "</tbody></table>";
         }
+        h += xrefSectionHTML("shortage", d, xi);
         h += '<p class="r-foot">' + escapeHtml(T(
           "Món “Hết hàng” (đỏ) được xếp lên đầu và cần order trước; món “Sắp hết” (vàng cam) order bổ sung sau. Report tạo từ bảng hàng thiếu của Shop 1.",
           "“Out of stock” items (red) are listed first and should be ordered first; “Low stock” items (amber) follow. Generated from Shop 1's shortage board.")) + "</p>";
@@ -2154,6 +2378,7 @@
       }
       function buildBossReportText() {
         var d = bossReportData();
+        var xi = buildXrefIndex();
         var lines = [];
         lines.push(T("BÁO CÁO HÀNG THIẾU — PHO HOME SHOP 1", "SHORTAGE REPORT — PHO HOME SHOP 1"));
         lines.push(T("Tạo lúc: ", "Generated: ") + d.generatedAt
@@ -2172,10 +2397,200 @@
               var p = demandLineParts(s.item);
               lines.push("    " + (p ? p.text : demandNoOrderText()));
             }
+            itemXrefEntries(s.item, xi, { stock: parseNum(s.quantity) }).forEach(function (e) {
+              lines.push("    " + e.text);
+            });
           });
         }
+        lines.push("");
+        lines.push(T("ĐỐI CHIẾU DỮ LIỆU:", "CROSS-CHECKS:"));
+        xrefSummaryLines("shortage", d, xi).forEach(function (ln) { lines.push("- " + ln); });
         return lines.join("\n");
       }
+      /* ===== Report order Sydney / Packaging cho sếp =====
+         Lấy đúng số đang nhập trong bảng stocktake của tab đó (chung
+         nguồn với ảnh report của tab): món có số đặt > 0 vào bảng
+         chính kèm đơn giá + thành tiền + tổng tiền; món tồn = 0 mà
+         chưa nhập số đặt tách vào mục riêng để sếp thấy chỗ còn
+         thiếu số. Mỗi món đối chiếu qua tên catalog của nó: trùng
+         danh sách báo thiếu không, shop phụ đang chờ qua đơn web /
+         đơn email không, tốc độ sử dụng và số ngày tồn + số đặt đủ
+         dùng. Chưa nhập số nào thì report ghi rõ trạng thái trống. */
+      function stocktakeReportData(listId) {
+        var list = listById(listId);
+        var xi = buildXrefIndex();
+        var rows = stocktakeImageRows(listId).map(function (x) {
+          return { r: x.r, c: x.c, xref: xrefForCatalog(x.r.catalog || x.r.name, xi) };
+        });
+        var zeroNoOrder = [];
+        rowsOf(listId).forEach(function (r) {
+          var c = calcOf(listId, r.key);
+          if (c.stock === 0 && !(c.order != null && c.order > 0)) {
+            zeroNoOrder.push({ r: r, c: c, xref: xrefForCatalog(r.catalog || r.name, xi) });
+          }
+        });
+        var totalCents = 0, outCount = 0, wantedCount = 0;
+        rows.forEach(function (x) {
+          totalCents += x.c.costCents;
+          if (x.c.stock === 0) outCount++;
+          if (x.xref.web || x.xref.demand) wantedCount++;
+        });
+        return {
+          list: list, rows: rows, zeroNoOrder: zeroNoOrder,
+          totalCents: totalCents, outCount: outCount, wantedCount: wantedCount,
+          counted: totalsOf(listId).counted, xi: xi, generatedAt: reportNowText()
+        };
+      }
+      function stocktakeReportTitle(listId) {
+        var tabName = listId === "sydney" ? "Sydney" : "Packaging";
+        return T("Báo cáo order " + tabName + " — PHO HOME Shop 1", tabName + " order report — PHO HOME Shop 1");
+      }
+      function stocktakeXrefOpts(x) {
+        return { shortageWarn: true, demand: true, stock: x.c.stock, order: x.c.order };
+      }
+      function buildStocktakeReportHTML(listId) {
+        var d = stocktakeReportData(listId);
+        var tabName = listId === "sydney" ? "Sydney" : "Packaging";
+        var L = {
+          item: T("Mặt hàng", "Item"), stock: T("Còn", "On hand"), order: T("Đặt", "Order"),
+          price: T("Đơn giá", "Unit price"), amount: T("Thành tiền", "Amount")
+        };
+        var h = '<div class="boss-report">';
+        h += '<div class="r-head"><p class="r-brand">PHO HOME · SHOP 1</p>'
+          + '<h3 class="r-title">' + escapeHtml(stocktakeReportTitle(listId)) + "</h3>"
+          + '<p class="r-generated">' + escapeHtml(T("Tạo lúc: ", "Generated: ")) + escapeHtml(d.generatedAt)
+          + escapeHtml(" · " + T("Người làm stocktake: ", "Stocktake by: ") + (state.person || "—"))
+          + escapeHtml(" · " + T("Đã đếm ", "Counted ") + d.counted + "/" + d.list.total + T(" món", " items"))
+          + "</p></div>";
+        h += '<div class="r-summary">'
+          + '<div class="r-stat"><span class="r-stat-num">' + d.rows.length + '</span><span class="r-stat-label">' + escapeHtml(T("Món trong đơn đặt", "Items in this order")) + "</span></div>"
+          + '<div class="r-stat"><span class="r-stat-num">' + escapeHtml(money(d.totalCents)) + '</span><span class="r-stat-label">' + escapeHtml(T("Tổng tiền đặt", "Order total")) + "</span></div>"
+          + '<div class="r-stat' + (d.outCount > 0 ? " r-stat-out" : "") + '"><span class="r-stat-num">' + d.outCount + '</span><span class="r-stat-label">' + escapeHtml(T("Món đã hết hàng", "Items out of stock")) + "</span></div>"
+          + "</div>";
+        h += '<p class="r-summary-line">' + escapeHtml(
+          T("Đơn " + tabName + " gồm " + d.rows.length + " món, tổng " + money(d.totalCents) + " — số liệu lấy từ bảng stocktake " + tabName + " đang nhập trên trang.",
+            "The " + tabName + " order has " + d.rows.length + " items totalling " + money(d.totalCents) + " — figures come from the " + tabName + " stocktake table currently entered on this page.")) + "</p>";
+        if (d.rows.length === 0 && d.zeroNoOrder.length === 0) {
+          h += '<p class="r-empty">' + escapeHtml(T(
+            "Chưa nhập số nào trong bảng " + tabName + ". Mở tab " + tabName + ", đếm tồn và nhập số đặt rồi xuất lại report.",
+            "Nothing has been entered in the " + tabName + " table yet. Open the " + tabName + " tab, count stock and enter order quantities, then export again.")) + "</p>";
+        }
+        if (d.rows.length > 0) {
+          h += '<h4 class="r-section-title">' + escapeHtml(T("Danh sách món đặt", "Order list")) + "</h4>";
+          h += '<table class="r-table"><thead><tr>'
+            + "<th>" + escapeHtml(L.item) + "</th><th>" + escapeHtml(L.stock) + "</th><th>" + escapeHtml(L.order) + "</th>"
+            + "<th>" + escapeHtml(L.price) + "</th><th>" + escapeHtml(L.amount) + "</th>"
+            + "</tr></thead><tbody>";
+          d.rows.forEach(function (x) {
+            h += '<tr' + (x.c.stock === 0 ? ' class="is-out"' : "") + ">"
+              + '<td class="r-item" data-label="' + escapeHtml(L.item) + '">' + escapeHtml(x.r.name)
+              + itemXrefHTML(x.r.catalog || x.r.name, d.xi, stocktakeXrefOpts(x)) + "</td>"
+              + '<td class="r-num" data-label="' + escapeHtml(L.stock) + '">' + escapeHtml(x.c.stock != null ? numStr(x.c.stock) + (x.r.unit ? " " + x.r.unit : "") : "—") + "</td>"
+              + '<td class="r-num" data-label="' + escapeHtml(L.order) + '">' + escapeHtml(numStr(x.c.order)) + "</td>"
+              + '<td class="r-num" data-label="' + escapeHtml(L.price) + '">' + escapeHtml(x.r.price != null ? money(Math.round(x.r.price * 100)) : "—") + "</td>"
+              + '<td class="r-amount" data-label="' + escapeHtml(L.amount) + '">' + escapeHtml(x.c.costCents > 0 ? money(x.c.costCents) : "—") + "</td>"
+              + "</tr>";
+          });
+          h += '<tr class="r-total-row"><td colspan="4">' + escapeHtml(T("Tổng tiền đặt", "Order total")) + '</td>'
+            + '<td class="r-amount">' + escapeHtml(money(d.totalCents)) + "</td></tr>";
+          h += "</tbody></table>";
+        }
+        if (d.zeroNoOrder.length > 0) {
+          h += '<h4 class="r-section-title">' + escapeHtml(T("Hết hàng — chưa nhập số đặt", "Out of stock — no order quantity yet")) + "</h4>";
+          if (d.rows.length === 0) {
+            h += '<p class="r-summary-line">' + escapeHtml(T(
+              "Chưa có món nào được nhập số đặt — nhập số ở tab " + tabName + " rồi xuất lại report để có số lượng và tổng tiền.",
+              "No item has an order quantity yet — enter quantities in the " + tabName + " tab and export again for quantities and totals.")) + "</p>";
+          }
+          h += '<ul class="r-list">';
+          d.zeroNoOrder.forEach(function (x) {
+            h += "<li>" + escapeHtml(x.r.name)
+              + itemXrefHTML(x.r.catalog || x.r.name, d.xi, { shortageWarn: true, demand: true }) + "</li>";
+          });
+          h += "</ul>";
+        }
+        h += xrefSectionHTML(listId, d, d.xi);
+        h += '<p class="r-foot">' + escapeHtml(T(
+          "Report lấy số đang nhập trong bảng stocktake " + tabName + " trên trang này, đối chiếu với danh sách báo thiếu, đơn web và đơn email của các shop phụ, invoice đã lưu trong phiên và tốc độ sử dụng tính từ dữ liệu trao đổi.",
+          "Built from the " + tabName + " stocktake table currently entered on this page, cross-checked against the shortage board, sub-shop web and email orders, invoices saved this session and usage speed from exchange data.")) + "</p>";
+        h += "</div>";
+        return h;
+      }
+      function buildStocktakeReportText(listId) {
+        var d = stocktakeReportData(listId);
+        var tabName = listId === "sydney" ? "Sydney" : "Packaging";
+        var lines = [];
+        lines.push(T("BÁO CÁO ORDER " + tabName.toUpperCase() + " — PHO HOME SHOP 1", tabName.toUpperCase() + " ORDER REPORT — PHO HOME SHOP 1"));
+        lines.push(T("Tạo lúc: ", "Generated: ") + d.generatedAt
+          + " · " + T("Người làm stocktake: ", "Stocktake by: ") + (state.person || "—")
+          + " · " + T("Đã đếm ", "Counted ") + d.counted + "/" + d.list.total + T(" món", " items"));
+        lines.push(T(
+          "Tổng: " + d.rows.length + " món đặt · " + money(d.totalCents) + " · " + d.outCount + " món đã hết hàng",
+          "Total: " + d.rows.length + " items ordered · " + money(d.totalCents) + " · " + d.outCount + " out of stock"));
+        lines.push("");
+        if (d.rows.length === 0 && d.zeroNoOrder.length === 0) {
+          lines.push(T("Chưa nhập số nào trong bảng " + tabName + " — mở tab " + tabName + " nhập số rồi xuất lại report.",
+                       "Nothing entered in the " + tabName + " table yet — open the " + tabName + " tab, enter figures and export again."));
+        }
+        d.rows.forEach(function (x) {
+          lines.push("- " + x.r.name + " — " + T("Còn: ", "On hand: ") + (x.c.stock != null ? numStr(x.c.stock) + (x.r.unit ? " " + x.r.unit : "") : "—")
+            + " · " + T("Đặt: ", "Order: ") + numStr(x.c.order)
+            + (x.r.price != null ? " × " + money(Math.round(x.r.price * 100)) : "")
+            + " = " + (x.c.costCents > 0 ? money(x.c.costCents) : "—"));
+          itemXrefEntries(x.r.catalog || x.r.name, d.xi, stocktakeXrefOpts(x)).forEach(function (e) {
+            lines.push("    " + e.text);
+          });
+        });
+        if (d.zeroNoOrder.length > 0) {
+          lines.push("");
+          lines.push(T("HẾT HÀNG — CHƯA NHẬP SỐ ĐẶT:", "OUT OF STOCK — NO ORDER QUANTITY YET:"));
+          d.zeroNoOrder.forEach(function (x) {
+            lines.push("- " + x.r.name);
+            itemXrefEntries(x.r.catalog || x.r.name, d.xi, { shortageWarn: true, demand: true }).forEach(function (e) {
+              lines.push("    " + e.text);
+            });
+          });
+        }
+        lines.push("");
+        lines.push(T("ĐỐI CHIẾU DỮ LIỆU:", "CROSS-CHECKS:"));
+        xrefSummaryLines(listId, d, d.xi).forEach(function (ln) { lines.push("- " + ln); });
+        return lines.join("\n");
+      }
+
+      /* Điều phối theo loại report đang chọn trong hộp xem trước:
+         bản HTML, bản chữ, tiêu đề và tên file đều đi qua đây để 3
+         nút tải file / tải ảnh / sao chép luôn đúng loại đã chọn. */
+      function buildCurrentReportHTML() {
+        return reportType === "shortage" ? buildBossReportHTML() : buildStocktakeReportHTML(reportType);
+      }
+      function buildCurrentReportText() {
+        return reportType === "shortage" ? buildBossReportText() : buildStocktakeReportText(reportType);
+      }
+      function reportDocTitle() {
+        if (reportType === "shortage") return T("Báo cáo hàng thiếu — PHO HOME Shop 1", "Shortage report — PHO HOME Shop 1");
+        return stocktakeReportTitle(reportType);
+      }
+      function reportFileSlug() {
+        if (reportType === "sydney") return lang === "en" ? "sydney-order-report-shop1-" : "bao-cao-order-sydney-shop1-";
+        if (reportType === "packaging") return lang === "en" ? "packaging-order-report-shop1-" : "bao-cao-order-packaging-shop1-";
+        return lang === "en" ? "shortage-report-shop1-" : "bao-cao-hang-thieu-shop1-";
+      }
+      function syncReportTypeButtons() {
+        document.querySelectorAll(".rtype-btn").forEach(function (b) {
+          var on = b.getAttribute("data-rtype") === reportType;
+          b.classList.toggle("active", on);
+          b.setAttribute("aria-pressed", on ? "true" : "false");
+        });
+      }
+      function setReportType(t) {
+        if (t !== "shortage" && t !== "sydney" && t !== "packaging") return;
+        reportType = t;
+        syncReportTypeButtons();
+        var modal = document.getElementById("reportModal");
+        var preview = document.getElementById("reportPreview");
+        if (modal && preview && !modal.hidden) preview.innerHTML = buildCurrentReportHTML();
+      }
+
       /* CSS tự chứa cho file .html tải xuống: giữ đúng các lớp r-* và
          màu phân biệt của bản xem trước, dùng palette sáng cố định để
          sếp mở trên máy/điện thoại nào cũng đọc rõ. */
@@ -2203,6 +2618,16 @@
         ".r-demand{display:block;margin-top:0.25rem;font-size:0.8125rem;font-weight:600;color:#2a2724}",
         ".r-demand.hot{color:#a4261b;font-weight:800}",
         ".r-demand-none{display:block;margin-top:0.25rem;font-size:0.75rem;font-weight:500;color:#8b8680}",
+        ".r-xref{display:block;margin-top:0.25rem;font-size:0.8125rem;font-weight:600;color:#2a2724}",
+        ".r-xref.warn{color:#a4261b;font-weight:800}",
+        ".r-check-list{margin:0.25rem 0 0;padding-left:1.125rem;font-size:0.875rem}",
+        ".r-check-list li{margin-top:0.375rem}",
+        ".r-list{margin:0.25rem 0 0;padding-left:1.125rem;font-size:0.9375rem}",
+        ".r-list li{margin-top:0.375rem}",
+        ".r-list .r-xref{font-size:0.8125rem}",
+        ".r-table td.r-num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}",
+        ".r-table td.r-amount{text-align:right;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;color:#7e1a10}",
+        ".r-table tr.r-total-row td{border-top:2px solid #e3e1dc;font-weight:800;background:#ececea}",
         ".r-section-title{margin:1.25rem 0 0.5rem;font-size:1rem;font-weight:800;letter-spacing:-0.01em}",
         ".r-table{width:100%;border-collapse:collapse;font-size:0.875rem}",
         ".r-table th{background:#ececea;text-align:left;padding:0.5rem 0.625rem;font-size:0.75rem;font-weight:800}",
@@ -2225,23 +2650,30 @@
         ".r-table td{border-top:none;display:flex;align-items:center;justify-content:space-between;gap:0.75rem;padding:0.4375rem 0.75rem;text-align:right}",
         ".r-table td::before{content:attr(data-label);font-size:0.75rem;font-weight:700;color:#8b8680;text-align:left;flex-shrink:0}",
         ".r-table td.r-item{font-size:0.9375rem;flex-wrap:wrap}",
-        ".r-table td.r-item .r-demand,.r-table td.r-item .r-demand-none{flex:0 0 100%;text-align:left}",
+        ".r-table td.r-item .r-demand,.r-table td.r-item .r-demand-none,.r-table td.r-item .r-xref{flex:0 0 100%;text-align:left}",
         ".r-table td.r-time{white-space:normal}",
         "}"
       ].join("\n");
       function buildStandaloneReportHTML() {
-        var title = T("Báo cáo hàng thiếu — PHO HOME Shop 1", "Shortage report — PHO HOME Shop 1");
+        var title = reportDocTitle();
         return "<!doctype html>\n"
           + '<html lang="' + (lang === "en" ? "en" : "vi") + '">\n<head>\n<meta charset="utf-8">\n'
           + '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
           + "<title>" + escapeHtml(title) + "</title>\n<style>\n" + REPORT_EXPORT_CSS + "\n</style>\n</head>\n<body>\n"
-          + '<main class="r-page">' + buildBossReportHTML() + "</main>\n</body>\n</html>";
+          + '<main class="r-page">' + buildCurrentReportHTML() + "</main>\n</body>\n</html>";
       }
-      function openReportPreview() {
+      /* Mở hộp xem trước report; truyền type ("shortage" / "sydney"
+         / "packaging") để chọn sẵn loại — các nút mở từ tab
+         stocktake dùng cách này. Gọi không đối số (nút ở tab Hàng
+         đang thiếu, nút góc nhanh, hoặc chính sự kiện click) thì
+         giữ nguyên loại đang chọn. */
+      function openReportPreview(type) {
+        if (type === "shortage" || type === "sydney" || type === "packaging") reportType = type;
         var modal = document.getElementById("reportModal");
         var preview = document.getElementById("reportPreview");
         if (!modal || !preview) return;
-        preview.innerHTML = buildBossReportHTML();
+        syncReportTypeButtons();
+        preview.innerHTML = buildCurrentReportHTML();
         modal.hidden = false;
         document.body.style.overflow = "hidden";
         var x = document.getElementById("reportCloseX");
@@ -2261,14 +2693,14 @@
         var a = document.createElement("a");
         a.href = URL.createObjectURL(blob);
         var day = new Date().toLocaleDateString("en-CA", { timeZone: "Australia/Sydney" });
-        a.download = (lang === "en" ? "shortage-report-shop1-" : "bao-cao-hang-thieu-shop1-") + day + ".html";
+        a.download = reportFileSlug() + day + ".html";
         document.body.appendChild(a);
         a.click();
         setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
         showToast(T("Đã tải file report — gửi file này cho sếp để order hàng.", "Report file downloaded — send it to the boss for ordering."));
       }
       function copyReportSummary() {
-        var text = buildBossReportText();
+        var text = buildCurrentReportText();
         function done() { showToast(T("Đã sao chép tóm tắt report — dán vào tin nhắn để gửi cho sếp.", "Report summary copied — paste it into a message for the boss.")); }
         function fail() { showToast(T("Không sao chép được — dùng nút “Tải file report” thay thế.", "Couldn't copy — use “Download report file” instead.")); }
         if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -2443,6 +2875,17 @@
         mc.font = imgFont(700, 26);
         var waitLines = d.hasDemand ? imgWrapLines(mc, demandWaitingText(d.waitingCount), contentW) : [];
         var WAIT_H = waitLines.length ? waitLines.length * 34 + 12 : 0;
+        /* Khối đối chiếu chéo dạng chữ nhỏ ngay dưới phần tổng kết:
+           đơn web của shop phụ, invoice đã lưu trong phiên và căn
+           cứ tốc độ sử dụng — cùng nội dung với mục đối chiếu trong
+           bản xem trước / file tải xuống. */
+        var xiImg = buildXrefIndex();
+        mc.font = imgFont(500, 24);
+        var xLines = [];
+        xrefSummaryLines("shortage", d, xiImg).forEach(function (ln) {
+          imgWrapLines(mc, ln, contentW).forEach(function (w) { xLines.push(w); });
+        });
+        var XREF_H = xLines.length ? xLines.length * 32 + 14 : 0;
         var rows = d.sorted.map(function (s) {
           var pillText = statusLabel(s.status);
           mc.font = F.pill;
@@ -2481,7 +2924,7 @@
         var emptyH = d.total === 0 ? 96 + 12 : 0;
         mc.font = F.foot;
         var footerH = 16 + imgWrapLines(mc, imgFooterText(), contentW).length * 30;
-        var totalH = MARGIN * 2 + 40 + headerH + STAT_H + 20 + WAIT_H + rowsH + emptyH + 10 + footerH + 36;
+        var totalH = MARGIN * 2 + 40 + headerH + STAT_H + 20 + WAIT_H + XREF_H + rowsH + emptyH + 10 + footerH + 36;
 
         var canvas = document.createElement("canvas");
         canvas.width = W * SCALE;
@@ -2529,6 +2972,15 @@
           ctx.textAlign = "left";
           waitLines.forEach(function (ln) { ctx.fillText(ln, contentX, y); y += 34; });
           y += 12;
+        }
+
+        if (xLines.length) {
+          ctx.fillStyle = IMG_DIM;
+          ctx.font = imgFont(500, 24);
+          ctx.textBaseline = "top";
+          ctx.textAlign = "left";
+          xLines.forEach(function (ln) { ctx.fillText(ln, contentX, y); y += 32; });
+          y += 14;
         }
 
         if (d.total === 0) {
@@ -2686,9 +3138,20 @@
         var rowsH = 0;
         rows.forEach(function (r) { rowsH += r.h + 12; });
         var TOTAL_H = 94;
+        /* Khối đối chiếu chéo dưới dòng tổng tiền: nhu cầu shop phụ
+           (web + email), invoice đã lưu trong phiên, tốc độ sử dụng
+           — cùng nội dung với mục đối chiếu của report trong hộp
+           xem trước. */
+        var repData = stocktakeReportData(listId);
+        mc.font = imgFont(500, 24);
+        var xLines = [];
+        xrefSummaryLines(listId, repData, repData.xi).forEach(function (ln) {
+          imgWrapLines(mc, ln, contentW).forEach(function (w) { xLines.push(w); });
+        });
+        var XREF_H = xLines.length ? xLines.length * 32 + 16 : 0;
         mc.font = F.foot;
         var footerH = 16 + imgWrapLines(mc, imgFooterText(), contentW).length * 30;
-        var totalH = MARGIN * 2 + 40 + headerH + rowsH + 8 + TOTAL_H + 14 + footerH + 36;
+        var totalH = MARGIN * 2 + 40 + headerH + rowsH + 8 + TOTAL_H + 14 + XREF_H + footerH + 36;
 
         var canvas = document.createElement("canvas");
         canvas.width = W * SCALE;
@@ -2751,6 +3214,14 @@
         ctx.fillText(money(totalCents), contentX + contentW, y);
         ctx.textAlign = "left";
         y += TOTAL_H + 14;
+        if (xLines.length) {
+          ctx.fillStyle = IMG_DIM;
+          ctx.font = imgFont(500, 24);
+          ctx.textBaseline = "top";
+          ctx.textAlign = "left";
+          xLines.forEach(function (ln) { ctx.fillText(ln, contentX, y); y += 32; });
+          y += 16;
+        }
         imgDrawFooter(ctx, contentX, contentW, y);
         imgSaveCanvas(canvas,
           "report-stocktake-" + listId + "-" + imgReportDay() + ".png",
@@ -2765,7 +3236,13 @@
         var dl = document.getElementById("reportDownloadBtn");
         if (dl) dl.addEventListener("click", downloadReportFile);
         var ib = document.getElementById("reportImageBtn");
-        if (ib) ib.addEventListener("click", downloadBossReportImage);
+        if (ib) ib.addEventListener("click", function () {
+          if (reportType === "shortage") downloadBossReportImage();
+          else downloadStocktakeImage(reportType);
+        });
+        document.querySelectorAll(".rtype-btn").forEach(function (b) {
+          b.addEventListener("click", function () { setReportType(b.getAttribute("data-rtype")); });
+        });
         var cp = document.getElementById("reportCopyBtn");
         if (cp) cp.addEventListener("click", copyReportSummary);
         var cx = document.getElementById("reportCloseX");
@@ -5107,6 +5584,13 @@
         imgBtn.setAttribute("aria-label", T("Xuất report dạng ảnh cho bảng " + list.label, "Export an image report for the " + list.label + " list"));
         imgBtn.addEventListener("click", function () { downloadStocktakeImage(listId); });
         actions.appendChild(imgBtn);
+        /* Mở hộp report cho sếp với loại order của đúng tab này
+           được chọn sẵn (vẫn đổi sang 2 loại còn lại được). */
+        var bossBtn = el("button", "ghost-btn", T("Report cho sếp — mở & chọn loại", "Boss report — open & pick a type"));
+        bossBtn.type = "button";
+        bossBtn.setAttribute("aria-label", T("Mở report cho sếp với loại order " + (listId === "sydney" ? "Sydney" : "Packaging") + " được chọn sẵn", "Open the boss report with the " + (listId === "sydney" ? "Sydney" : "Packaging") + " order type preselected"));
+        bossBtn.addEventListener("click", function () { openReportPreview(listId); });
+        actions.appendChild(bossBtn);
         var sendBtn = el("button", "send-btn");
         sendBtn.type = "button";
         sendBtn.id = "sendBtn-" + listId;
