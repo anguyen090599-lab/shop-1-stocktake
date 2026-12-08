@@ -697,6 +697,45 @@
       .invoice-block { margin-top: 0.75rem; border-top: 1px solid var(--border); padding-top: 0.75rem; display: flex; flex-direction: column; gap: 0.75rem; }
       .invoice-block .notice-ok { margin: 0; }
       .invoice-block .notice-ok a { color: inherit; font-weight: 700; }
+      /* Kho ảnh invoice đã lưu trong phiên (Lab) */
+      .invoice-archive-list { list-style: none; margin: 0.5rem 0 0; padding: 0; }
+      .invoice-archive-list li { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; padding: 0.5rem 0; font-size: 0.875rem; }
+      .invoice-archive-list li + li { border-top: 1px solid var(--border); }
+      .invoice-archive-list .ia-main { min-width: 0; overflow-wrap: anywhere; }
+      .invoice-archive-list .ia-time { color: var(--dim); white-space: nowrap; font-size: 0.8125rem; }
+
+      /* ---------- Biểu đồ lưu chuyển hàng (Lab) ---------- */
+      .chart-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.25rem; }
+      .seg-toggle { display: flex; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 9999px; padding: 0.25rem; gap: 0.25rem; }
+      .seg-btn { border: none; background: transparent; border-radius: 9999px; padding: 0.375rem 0.875rem; font-size: 0.8125rem; font-weight: 700; color: var(--dim); min-height: 2rem; }
+      .seg-btn.active { background: var(--accent); color: #fff; }
+      .chart-total { font-size: 0.875rem; color: var(--dim); }
+      .chart-total strong { color: var(--accent); font-family: var(--font-display); }
+      .bar-chart { display: flex; align-items: flex-end; gap: 0.5rem; height: 11rem; margin-top: 1rem; padding: 0 0.25rem; border-bottom: 2px solid var(--border); }
+      .bar-col { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; background: none; border: none; padding: 0; cursor: pointer; }
+      .bar-val { font-size: 0.8125rem; font-weight: 800; font-family: var(--font-display); color: var(--text); margin-bottom: 0.375rem; font-variant-numeric: tabular-nums; }
+      .bar-fill { width: min(2.5rem, 78%); min-height: 3px; border-radius: 0.375rem 0.375rem 0 0; background: var(--accent); opacity: 0.55; transition: height 650ms var(--ease-out), opacity var(--dur-fast) var(--ease-std); }
+      .bar-col:hover .bar-fill, .bar-col:focus-visible .bar-fill { opacity: 0.85; }
+      .bar-col.selected .bar-fill { opacity: 1; box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+      .bar-labels { display: flex; gap: 0.5rem; padding: 0.375rem 0.25rem 0; }
+      .bar-labels span { flex: 1; min-width: 0; text-align: center; font-size: 0.6875rem; font-weight: 600; color: var(--dim); overflow-wrap: anywhere; }
+      .bar-labels span.selected { color: var(--accent-strong); font-weight: 800; }
+      .chart-detail { margin-top: 0.75rem; border: 1px solid var(--border); border-radius: 0.75rem; background: var(--bg); padding: 0.75rem; font-size: 0.875rem; }
+      .chart-detail .cd-title { margin: 0; font-weight: 800; font-family: var(--font-display); font-size: 0.9375rem; }
+      .chart-detail ul { margin: 0.375rem 0 0; padding-left: 1.125rem; }
+      .hbar-row { display: grid; grid-template-columns: minmax(6.5rem, 9rem) 1fr 2.75rem; align-items: center; gap: 0.625rem; width: 100%; background: none; border: none; padding: 0.4375rem 0; text-align: left; cursor: pointer; }
+      .hbar-name { font-size: 0.8125rem; font-weight: 600; overflow-wrap: anywhere; }
+      .hbar-track { height: 0.875rem; border-radius: 9999px; background: var(--surface-alt); overflow: hidden; }
+      .hbar-fill { height: 100%; width: 0; border-radius: 9999px; background: var(--accent); opacity: 0.75; transition: width 650ms var(--ease-out); }
+      .hbar-row.selected .hbar-fill { opacity: 1; }
+      .hbar-row.selected .hbar-name { color: var(--accent-strong); font-weight: 800; }
+      .hbar-count { font-size: 0.875rem; font-weight: 800; font-family: var(--font-display); text-align: right; font-variant-numeric: tabular-nums; }
+      .flow-row { display: grid; grid-template-columns: minmax(7.5rem, 10rem) 1fr 2.75rem; align-items: center; gap: 0.625rem; padding: 0.4375rem 0; }
+      .flow-row + .flow-row { border-top: 1px solid var(--border); }
+      .flow-name { font-size: 0.8125rem; font-weight: 700; overflow-wrap: anywhere; }
+      @media (prefers-reduced-motion: reduce) {
+        .bar-fill, .hbar-fill { transition: none; }
+      }
       .story-steps { position: relative; margin-top: 0.5rem; padding-left: 1.5rem; }
       .story-steps::before { content: ""; position: absolute; left: 0.4375rem; top: 0.5rem; bottom: 0.5rem; width: 3px; border-radius: 9999px; background: var(--surface-alt); }
       .story-line-fill { position: absolute; left: 0.4375rem; top: 0.5rem; width: 3px; border-radius: 9999px; background: var(--accent); height: 0%; }
@@ -832,6 +871,11 @@
             <span class="t-sub" id="tabOrderSub">Cho Shop 2, 3, 4, 5</span>
             <span class="tab-badge tnum" id="orderBadge" hidden></span>
           </button>
+          <button type="button" role="tab" class="tab-btn" data-tab="transfer" aria-selected="false">
+            <span class="t-label" id="tabTransferLabel">Chuyển hàng</span>
+            <span class="t-sub" id="tabTransferSub">Giữa các shop phụ</span>
+            <span class="tab-badge tnum" id="transferBadge" hidden></span>
+          </button>
         </div>
       </nav>
 
@@ -870,6 +914,9 @@
 
       <!-- ===== Tab: Đặt hàng (Shop 2, 3, 4, 5) ===== -->
       <div id="panel-order" role="tabpanel" aria-label="Đặt hàng cho Shop 2, 3, 4, 5" class="panel-anim" hidden></div>
+
+      <!-- ===== Tab: Chuyển hàng giữa các shop phụ ===== -->
+      <div id="panel-transfer" role="tabpanel" aria-label="Ghi nhận chuyển hàng giữa các shop phụ" class="panel-anim" hidden></div>
 
       <!-- ===== Panel: Nhắn tin cho trợ lí (mở từ nút pill ở góc trên) ===== -->
       <div id="panel-messages" role="tabpanel" aria-label="Nhắn tin cho trợ lí của Andy" class="panel-anim" hidden></div>
@@ -912,9 +959,15 @@
          POST JSON (Content-Type: text/plain) với các action
          reportShortage / sendStocktake / sendMessage / saveInvoice /
          placeOrder (placeOrder: { shop, reporter, items:[{item,
-         quantity}], note } — backend ghi vào tab Đơn hàng của cùng
-         Sheet; GET ?action=list có thể trả thêm orders: danh sách
-         đơn web gần đây để tab Đặt hàng hiện lại).
+         quantity, status, note}], note } — status là "Hết hàng" /
+         "Sắp hết" của shop đặt; backend ghi vào tab Đơn hàng của
+         cùng Sheet; GET ?action=list có thể trả thêm orders: danh
+         sách đơn web gần đây để tab Đặt hàng hiện lại) /
+         recordTransfer (recordTransfer: { fromShop, toShop,
+         reporter, items:[{item, quantity}], note } — ghi nhận stock
+         chuyển thẳng giữa hai shop phụ, không qua Shop 1; GET
+         ?action=list có thể trả thêm transfers để tab Chuyển hàng
+         và biểu đồ trong Lab hiện lại).
          Dữ liệu lưu vào Sheet "Shop 1 — Dữ liệu stocktake". */
       var SERVER_URL = "https://script.google.com/macros/s/AKfycbycDbLAi5Ou8OV8mwVZQ2MLoY8LqJGvKe6QbwRB-WqVoVDh2CemOS9wTRGEaqVIouRJtg/exec";
 
@@ -926,7 +979,7 @@
                     máy chủ cũ không trả trường này thì để null và
                     report giữ nguyên như trước.
          demandUpdated: giờ cập nhật nhu cầu (chuỗi, có thể rỗng). */
-      var serverData = { loaded: false, error: false, shortages: [], messages: [], demand: null, demandUpdated: "", orders: [] };
+      var serverData = { loaded: false, error: false, shortages: [], messages: [], demand: null, demandUpdated: "", orders: [], transfers: [] };
 
       /* Mọi request đều có hạn giờ: nếu máy chủ Google treo hoặc mạng
          chập chờn, request tự hủy sau hạn giờ thay vì treo vô hạn,
@@ -993,7 +1046,7 @@
       function liveDataSig() {
         return (serverData.loaded ? "1" : "0") + "|" + (serverData.error ? "1" : "0") + "|" +
           JSON.stringify(serverData.shortages) + "|" + JSON.stringify(serverData.messages) + "|" +
-          JSON.stringify(serverData.orders);
+          JSON.stringify(serverData.orders) + "|" + JSON.stringify(serverData.transfers);
       }
       function refreshData() {
         if (refreshInFlight) return;
@@ -1009,6 +1062,7 @@
           serverData.demand = (data.demand && typeof data.demand === "object" && !Array.isArray(data.demand)) ? data.demand : null;
           serverData.demandUpdated = typeof data.demandUpdated === "string" ? data.demandUpdated : "";
           serverData.orders = Array.isArray(data.orders) ? data.orders : [];
+          serverData.transfers = Array.isArray(data.transfers) ? data.transfers : [];
           var sig = liveDataSig();
           var changed = sig !== lastRenderSig;
           lastRenderSig = sig;
@@ -1016,6 +1070,7 @@
             if (confirmItem === null && !leavingItem) renderShortages();
             renderMessageBoard();
             if (typeof renderOrderRecent === "function") renderOrderRecent();
+            if (typeof renderTransferRecent === "function") renderTransferRecent();
           }
           updateStoryFill();
           updateLabLive();
@@ -1199,6 +1254,8 @@
         set("tabShortageSub", T("Báo thiếu & đang thiếu", "Report & current shortages"));
         set("tabOrderLabel", T("Đặt hàng", "Order stock"));
         set("tabOrderSub", T("Cho Shop 2, 3, 4, 5", "For Shops 2, 3, 4, 5"));
+        set("tabTransferLabel", T("Chuyển hàng", "Transfers"));
+        set("tabTransferSub", T("Giữa các shop phụ", "Between sub-shops"));
         set("storyFillLabel", T("Tiến độ kiểm kê", "Stocktake progress"));
         set("currentShortagesTitle", T("Đang thiếu hiện tại", "Currently low / out"));
         set("reportTitle", T("Báo hàng thiếu", "Report low stock"));
@@ -1236,6 +1293,8 @@
         if (ppk) ppk.setAttribute("aria-label", T("Danh mục stocktake Packaging", "Packaging stocktake section"));
         var pod = document.getElementById("panel-order");
         if (pod) pod.setAttribute("aria-label", T("Đặt hàng cho Shop 2, 3, 4, 5", "Order stock for Shops 2, 3, 4, 5"));
+        var ptr = document.getElementById("panel-transfer");
+        if (ptr) ptr.setAttribute("aria-label", T("Ghi nhận chuyển hàng giữa các shop phụ", "Record transfers between sub-shops"));
         var pms = document.getElementById("panel-messages");
         if (pms) pms.setAttribute("aria-label", T("Nhắn tin cho trợ lí của Andy", "Message Andy's assistant"));
         var plab = document.getElementById("panel-lab");
@@ -1261,6 +1320,7 @@
           if (renderedTabs.sydney) renderStocktake("sydney");
           if (renderedTabs.packaging) renderStocktake("packaging");
           if (renderedTabs.order) renderOrderTab();
+          if (renderedTabs.transfer) renderTransferTab();
           if (renderedTabs.lab) renderLab();
           if (renderedTabs.messages) renderMessagesTab();
           else renderMessageBoard();
@@ -2686,7 +2746,9 @@
       var orderState = {
         shop: "", personName: "",
         search: "", cat: "Tất cả", listExpanded: false,
-        selected: [], /* [{name, qty, note}] — qty và note đều không bắt buộc */
+        selected: [], /* [{name, qty, note, status}] — qty và note không bắt buộc;
+                         status là "Hết hàng" / "Sắp hết" tại shop đặt,
+                         mặc định "Hết hàng" như form báo thiếu */
         note: "", errors: {}, sendError: "", sent: null,
         sentFallback: null, sending: false,
         /* Đặt hàng bằng ảnh: scanAsk là các dòng OCR chưa khớp chắc
@@ -2705,7 +2767,7 @@
         if (orderSelectedEntry(name)) {
           orderState.selected = orderState.selected.filter(function (x) { return x.name !== name; });
         } else {
-          orderState.selected.push({ name: name, qty: "", note: "" });
+          orderState.selected.push({ name: name, qty: "", note: "", status: "Hết hàng" });
         }
         if (orderState.selected.length > 0) orderState.errors.item = "";
       }
@@ -2737,6 +2799,7 @@
         lines.push("");
         sent.items.forEach(function (it) {
           var line = "- " + it.item;
+          if (it.status) line += " [" + statusLabel(it.status) + "]";
           if (it.quantity) line += " × " + it.quantity;
           if (it.note) line += " — " + it.note;
           lines.push(line);
@@ -2755,8 +2818,8 @@
         head.appendChild(el("h2", null, T("Đặt hàng từ Shop 1", "Order stock from Shop 1")));
         section.appendChild(head);
         section.appendChild(el("p", "lab-note", T(
-          "Dành cho nhân viên Shop 2, 3, 4, 5 không đặt qua email được. Chọn shop của bạn, điền tên, tick các món cần — số lượng ghi cũng được, bỏ trống cũng gửi được, và mỗi món có ô ghi chú riêng. Cũng có thể chụp ảnh danh sách viết tay để trang tự điền món. Đơn gửi thẳng về hệ thống của Shop 1, không cần đăng nhập, và được tính là yêu cầu mới nhất của shop bạn khi đối chiếu với Shop 1.",
-          "For staff at Shops 2, 3, 4, 5 who can't order by email. Pick your shop, enter your name and tick the items you need — quantities are optional, and each item has its own note field. You can also photograph a handwritten list and the page fills the items in for you. The order goes straight into Shop 1's system, no sign-in needed, and counts as your shop's newest request when checked against Shop 1.")));
+          "Dành cho nhân viên Shop 2, 3, 4, 5 không đặt qua email được. Chọn shop của bạn, điền tên, tick các món cần — với mỗi món, chọn thêm tình trạng ở shop bạn: “Hết hàng” nếu đã hết sạch, “Sắp hết” nếu còn ít. Số lượng ghi cũng được, bỏ trống cũng gửi được, và mỗi món có ô ghi chú riêng. Cũng có thể chụp ảnh danh sách viết tay để trang tự điền món. Đơn gửi thẳng về hệ thống của Shop 1, không cần đăng nhập, và được tính là yêu cầu mới nhất của shop bạn khi đối chiếu với Shop 1.",
+          "For staff at Shops 2, 3, 4, 5 who can't order by email. Pick your shop, enter your name and tick the items you need — for each item, also pick your shop's status: “Out of stock” if it's completely gone, “Low stock” if only a little is left. Quantities are optional, and each item has its own note field. You can also photograph a handwritten list and the page fills the items in for you. The order goes straight into Shop 1's system, no sign-in needed, and counts as your shop's newest request when checked against Shop 1.")));
         panel.appendChild(section);
 
         var formSection = el("section", "block");
@@ -2798,7 +2861,8 @@
           orderState.sent.items.forEach(function (it) {
             var row = el("div", "row");
             row.appendChild(el("dt", null, it.item));
-            var ddText = it.quantity ? "× " + it.quantity : T("chưa ghi số lượng", "no quantity given");
+            var ddText = it.status ? statusLabel(it.status) + " · " : "";
+            ddText += it.quantity ? "× " + it.quantity : T("chưa ghi số lượng", "no quantity given");
             if (it.note) ddText += " · " + it.note;
             row.appendChild(el("dd", null, ddText));
             dl.appendChild(row);
@@ -3141,8 +3205,34 @@
       }
       function buildOrderOptDetail(entry) {
         var det = el("div", "opt-detail");
+        /* Tình trạng tại shop đặt: Hết hàng / Sắp hết — chọn ngay
+           trong hàng của món, giống nút tình trạng ở form báo thiếu,
+           để Shop 1 biết món nào cần ưu tiên khi soạn hàng. */
+        if (!entry.status) entry.status = "Hết hàng";
+        var stLabel = el("span", "opt-qty-label", T("Tình trạng ở shop bạn", "Status at your shop"));
+        stLabel.style.marginTop = "0.25rem";
+        det.appendChild(stLabel);
+        var sg = el("div", "status-grid");
+        sg.setAttribute("role", "radiogroup");
+        sg.setAttribute("aria-label", T("Tình trạng của ", "Status of ") + entry.name);
+        ["Hết hàng", "Sắp hết"].forEach(function (s) {
+          var b = el("button", "status-btn" + (entry.status === s ? " selected" : ""), statusLabel(s));
+          b.type = "button";
+          b.setAttribute("role", "radio");
+          b.setAttribute("data-order-status", s);
+          b.setAttribute("aria-checked", entry.status === s ? "true" : "false");
+          b.addEventListener("click", function () {
+            entry.status = s;
+            sg.querySelectorAll(".status-btn").forEach(function (x) {
+              var on = x.getAttribute("data-order-status") === s;
+              x.classList.toggle("selected", on);
+              x.setAttribute("aria-checked", on ? "true" : "false");
+            });
+          });
+          sg.appendChild(b);
+        });
+        det.appendChild(sg);
         var ql = el("span", "opt-qty-label", T("Số lượng cần đặt (không bắt buộc)", "Quantity needed (optional)"));
-        ql.style.marginTop = "0.25rem";
         det.appendChild(ql);
         var q = document.createElement("input");
         q.type = "text"; q.className = "text-input";
@@ -3285,7 +3375,7 @@
           if (match) {
             var entry = orderSelectedEntry(match);
             if (!entry) {
-              orderState.selected.push({ name: match, qty: parsed.qty || "", note: "" });
+              orderState.selected.push({ name: match, qty: parsed.qty || "", note: "", status: "Hết hàng" });
               added++;
             } else if (parsed.qty && !entry.qty) { entry.qty = parsed.qty; }
           } else {
@@ -3374,7 +3464,7 @@
         if (!ask) return;
         if (chosenName) {
           var entry = orderSelectedEntry(chosenName);
-          if (!entry) orderState.selected.push({ name: chosenName, qty: ask.qty || "", note: "" });
+          if (!entry) orderState.selected.push({ name: chosenName, qty: ask.qty || "", note: "", status: "Hết hàng" });
           else if (ask.qty && !entry.qty) entry.qty = ask.qty;
           if (orderState.selected.length > 0) orderState.errors.item = "";
           showToast(T("Đã thêm món: ", "Added item: ") + chosenName);
@@ -3401,7 +3491,7 @@
           action: "placeOrder",
           shop: orderState.shop,
           reporter: orderState.personName.trim(),
-          items: orderState.selected.map(function (en) { return { item: en.name, quantity: en.qty.trim(), note: (en.note || "").trim() }; }),
+          items: orderState.selected.map(function (en) { return { item: en.name, quantity: en.qty.trim(), status: en.status || "Hết hàng", note: (en.note || "").trim() }; }),
           note: orderState.note.trim()
         };
         orderState.sending = true;
@@ -3476,13 +3566,573 @@
           if (Array.isArray(o.items)) {
             itemsText = o.items.map(function (it) {
               if (typeof it === "string") return it;
-              if (it && typeof it === "object") return (it.item || "") + (it.quantity ? " × " + it.quantity : "") + (it.note ? " (" + it.note + ")" : "");
+              if (it && typeof it === "object") return (it.item || "") + (it.status ? " [" + statusLabel(String(it.status)) + "]" : "") + (it.quantity ? " × " + it.quantity : "") + (it.note ? " (" + it.note + ")" : "");
               return "";
             }).filter(function (x) { return x; }).join(", ");
           } else if (typeof o.items === "string") { itemsText = o.items; }
           else if (o.item) { itemsText = String(o.item) + (o.quantity ? " × " + o.quantity : ""); }
           if (itemsText) li.appendChild(el("p", "order-items", itemsText));
           if (o.note) li.appendChild(el("p", "order-meta", String(o.note)));
+          ul.appendChild(li);
+        });
+        section.appendChild(ul);
+      }
+
+      /* ================= Chuyển hàng giữa các shop phụ =================
+         Trường hợp đặc biệt: stock đôi khi chuyển thẳng giữa hai
+         shop phụ (Shop 2–5) với nhau, không qua Shop 1 — ví dụ Shop 5
+         dư món mà Shop 3 đang hết thì chuyển trực tiếp cho nhau. Mục
+         này để thành viên ghi lại mỗi lần như vậy: shop chuyển, shop
+         nhận, món + số lượng, người ghi. Gửi một POST recordTransfer
+         về cùng máy chủ Apps Script; máy chủ trả transfers kèm
+         action=list thì danh sách "Lượt chuyển gần đây" hiện lại từ
+         máy chủ. Lượt vừa ghi trong phiên này cũng được giữ trong
+         transferState.session để hiện ngay và để biểu đồ trong Lab
+         tính luôn, kể cả khi máy chủ chưa trả transfers. Nếu máy chủ
+         chưa nhận action này, trang báo rõ và đưa nút sao chép bản
+         chữ để gửi qua kênh khác, không mất thông tin. */
+      var ALL_SHOPS = ["Shop 1", "Shop 2", "Shop 3", "Shop 4", "Shop 5"];
+      var SUB_SHOPS = ["Shop 2", "Shop 3", "Shop 4", "Shop 5"];
+      var transferState = {
+        fromShop: "", toShop: "", personName: "",
+        search: "", cat: "Tất cả", listExpanded: false,
+        selected: [], /* [{name, qty}] */
+        note: "", errors: {}, sendError: "", sent: null,
+        sentFallback: null, sending: false,
+        session: [] /* [{fromShop, toShop, reporter, time, items:[{item, quantity}], note}] */
+      };
+
+      function transferSelectedEntry(name) {
+        for (var i = 0; i < transferState.selected.length; i++) {
+          if (transferState.selected[i].name === name) return transferState.selected[i];
+        }
+        return null;
+      }
+      function transferToggleSelect(name) {
+        if (transferSelectedEntry(name)) {
+          transferState.selected = transferState.selected.filter(function (x) { return x.name !== name; });
+        } else {
+          transferState.selected.push({ name: name, qty: "" });
+        }
+        if (transferState.selected.length > 0) transferState.errors.item = "";
+      }
+      function filteredTransferItems() {
+        var q = norm(transferState.search.trim());
+        var out = [];
+        Object.keys(CATALOG).forEach(function (c) {
+          if (transferState.cat !== "Tất cả" && c !== transferState.cat) return;
+          CATALOG[c].forEach(function (n) {
+            if (!q || norm(n).indexOf(q) !== -1) out.push({ name: n, cat: c });
+          });
+        });
+        return out;
+      }
+      /* Danh sách lượt chuyển hợp nhất: máy chủ (nếu có) + lượt ghi
+         trong phiên này chưa thấy trên máy chủ. Mỗi lượt chuẩn hoá
+         về {fromShop, toShop, reporter, time, items, note}. */
+      function transfersData() {
+        var out = [];
+        var seen = {};
+        function keyOf(t) {
+          var items = (t.items || []).map(function (it) {
+            return typeof it === "string" ? it : (it.item || "");
+          }).join(",");
+          return [t.fromShop || t.from || "", t.toShop || t.to || "", t.time || "", items].join("|");
+        }
+        function normTransfer(t, source) {
+          var items = [];
+          if (Array.isArray(t.items)) {
+            t.items.forEach(function (it) {
+              if (typeof it === "string") items.push({ item: it, quantity: "" });
+              else if (it && typeof it === "object" && it.item) items.push({ item: String(it.item), quantity: it.quantity ? String(it.quantity) : "" });
+            });
+          } else if (t.item) {
+            items.push({ item: String(t.item), quantity: t.quantity ? String(t.quantity) : "" });
+          }
+          return {
+            fromShop: String(t.fromShop || t.from || ""),
+            toShop: String(t.toShop || t.to || ""),
+            reporter: String(t.reporter || ""),
+            time: String(t.time || ""),
+            items: items,
+            note: String(t.note || ""),
+            source: source
+          };
+        }
+        (serverData.transfers || []).forEach(function (t) {
+          var n = normTransfer(t, "server");
+          seen[keyOf(n)] = true;
+          out.push(n);
+        });
+        transferState.session.forEach(function (t) {
+          var n = normTransfer(t, "session");
+          if (!seen[keyOf(n)]) out.push(n);
+        });
+        return out;
+      }
+      function buildTransferText(sent) {
+        var lines = [];
+        lines.push(T("CHUYỂN HÀNG GIỮA CÁC SHOP PHỤ", "TRANSFER BETWEEN SUB-SHOPS"));
+        lines.push(sent.fromShop + " → " + sent.toShop);
+        lines.push(T("Người ghi: ", "Recorded by: ") + sent.reporter);
+        lines.push(T("Ngày giờ: ", "Date/time: ") + reportNowText());
+        lines.push("");
+        sent.items.forEach(function (it) {
+          lines.push("- " + it.item + (it.quantity ? " × " + it.quantity : ""));
+        });
+        if (sent.note) lines.push("", T("Ghi chú: ", "Note: ") + sent.note);
+        return lines.join("\n");
+      }
+
+      function renderTransferTab() {
+        var panel = $("#panel-transfer");
+        panel.innerHTML = "";
+        var section = el("section", "block");
+        section.setAttribute("aria-label", T("Chuyển hàng giữa các shop phụ", "Transfers between sub-shops"));
+        var head = el("div", "section-head");
+        head.appendChild(el("h2", null, T("Chuyển hàng giữa các shop phụ", "Transfers between sub-shops")));
+        section.appendChild(head);
+        section.appendChild(el("p", "lab-note", T(
+          "Trường hợp đặc biệt: khi stock chuyển thẳng từ shop phụ này sang shop phụ khác mà không qua Shop 1 (ví dụ shop này dư, shop kia đang hết), hãy ghi lại ở đây ngay khi chuyển — chọn shop chuyển, shop nhận, món và số lượng. Lượt chuyển được lưu vào hệ thống và tính vào biểu đồ lưu chuyển trong Kho 3D & Lab.",
+          "Special case: when stock moves directly from one sub-shop to another without going through Shop 1 (e.g. one shop has extra while another has run out), record it here as it happens — pick the sending shop, the receiving shop, the items and quantities. The transfer is saved to the system and counted in the flow charts in the 3D Store & Lab.")));
+        panel.appendChild(section);
+
+        var formSection = el("section", "block");
+        var formWrap = el("div");
+        formWrap.id = "transferFormWrap";
+        formSection.appendChild(formWrap);
+        panel.appendChild(formSection);
+
+        var recentSection = el("section", "block-loose");
+        recentSection.id = "transferRecentSection";
+        recentSection.setAttribute("aria-label", T("Lượt chuyển gần đây", "Recent transfers"));
+        panel.appendChild(recentSection);
+
+        renderTransferForm();
+        renderTransferRecent();
+      }
+
+      function buildShopPickGrid(kind, current, onPick) {
+        var grid = el("div", "shop-grid");
+        grid.setAttribute("role", "radiogroup");
+        grid.setAttribute("aria-label", kind === "from" ? T("Chọn shop chuyển", "Choose the sending shop") : T("Chọn shop nhận", "Choose the receiving shop"));
+        SUB_SHOPS.forEach(function (sid) {
+          var b = el("button", "shop-btn" + (current === sid ? " selected" : ""));
+          b.type = "button";
+          b.setAttribute("role", "radio");
+          b.setAttribute("aria-checked", current === sid ? "true" : "false");
+          b.setAttribute("data-tshop", sid);
+          b.appendChild(el("span", "shop-name", orderShopLabel(sid)));
+          b.addEventListener("click", function () { onPick(sid); });
+          grid.appendChild(b);
+        });
+        return grid;
+      }
+
+      function renderTransferForm() {
+        var wrap = $("#transferFormWrap");
+        if (!wrap) return;
+        wrap.innerHTML = "";
+        var badge = $("#transferBadge");
+        if (badge) {
+          var totalLogged = transfersData().length;
+          if (totalLogged > 0) { badge.hidden = false; badge.textContent = String(totalLogged); }
+          else { badge.hidden = true; }
+        }
+        if (transferState.sent) {
+          var card = el("div", "card rise-in");
+          var okP = el("p", null, T("Đã ghi lượt chuyển hàng.", "Transfer recorded."));
+          okP.style.cssText = "font-weight:600;color:var(--green);margin:0";
+          card.appendChild(okP);
+          var dl = el("dl", "sent-summary");
+          var rrow = el("div", "row");
+          rrow.appendChild(el("dt", null, T("Chuyển", "Route")));
+          rrow.appendChild(el("dd", null, transferState.sent.fromShop + " → " + transferState.sent.toShop));
+          dl.appendChild(rrow);
+          transferState.sent.items.forEach(function (it) {
+            var row = el("div", "row");
+            row.appendChild(el("dt", null, it.item));
+            row.appendChild(el("dd", null, it.quantity ? "× " + it.quantity : T("chưa ghi số lượng", "no quantity given")));
+            dl.appendChild(row);
+          });
+          var prow = el("div", "row");
+          prow.appendChild(el("dt", null, T("Người ghi", "Recorded by")));
+          prow.appendChild(el("dd", null, transferState.sent.reporter));
+          dl.appendChild(prow);
+          if (transferState.sent.note) {
+            var nrow = el("div", "row");
+            nrow.appendChild(el("dt", null, T("Ghi chú", "Note")));
+            nrow.appendChild(el("dd", null, transferState.sent.note));
+            dl.appendChild(nrow);
+          }
+          card.appendChild(dl);
+          var copyBtn = el("button", "ghost-btn", T("Sao chép lượt chuyển dạng chữ", "Copy transfer as text"));
+          copyBtn.type = "button";
+          copyBtn.style.marginTop = "0.75rem";
+          copyBtn.addEventListener("click", function () {
+            var text = buildTransferText(transferState.sent);
+            function done() { showToast(T("Đã sao chép lượt chuyển.", "Transfer copied.")); }
+            function fail() { showToast(T("Không sao chép được — chụp màn hình thay thế.", "Couldn't copy — screenshot it instead.")); }
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(text).then(done).catch(function () { fallbackCopy(text) ? done() : fail(); });
+            } else if (fallbackCopy(text)) { done(); } else { fail(); }
+          });
+          card.appendChild(copyBtn);
+          var again = el("button", "primary-btn", T("Ghi lượt chuyển mới", "Record another transfer"));
+          again.type = "button";
+          again.style.marginTop = "0.5rem";
+          again.addEventListener("click", function () {
+            transferState.selected = []; transferState.note = "";
+            transferState.search = ""; transferState.cat = "Tất cả"; transferState.listExpanded = false;
+            transferState.errors = {}; transferState.sent = null; transferState.sendError = "";
+            renderTransferForm();
+          });
+          card.appendChild(again);
+          wrap.appendChild(card);
+          return;
+        }
+
+        var form = el("form", "stack");
+        form.noValidate = true;
+
+        /* 1 · Shop chuyển → shop nhận */
+        var cRoute = el("div", "card");
+        cRoute.appendChild(el("span", "field-label", T("1 · Shop chuyển đi", "1 · Sending shop")));
+        var fromGrid = buildShopPickGrid("from", transferState.fromShop, function (sid) {
+          transferState.fromShop = sid;
+          transferState.errors.from = ""; transferState.errors.route = "";
+          renderTransferForm();
+        });
+        if (transferState.errors.from || transferState.errors.route) fromGrid.classList.add("invalid");
+        cRoute.appendChild(fromGrid);
+        if (transferState.errors.from) cRoute.appendChild(el("p", "err-text", transferState.errors.from));
+        var toLabel = el("span", "field-label", T("Shop nhận", "Receiving shop"));
+        toLabel.style.marginTop = "0.875rem";
+        cRoute.appendChild(toLabel);
+        var toGrid = buildShopPickGrid("to", transferState.toShop, function (sid) {
+          transferState.toShop = sid;
+          transferState.errors.to = ""; transferState.errors.route = "";
+          renderTransferForm();
+        });
+        if (transferState.errors.to || transferState.errors.route) toGrid.classList.add("invalid");
+        cRoute.appendChild(toGrid);
+        if (transferState.errors.to) cRoute.appendChild(el("p", "err-text", transferState.errors.to));
+        if (transferState.errors.route) cRoute.appendChild(el("p", "err-text", transferState.errors.route));
+        form.appendChild(cRoute);
+
+        /* 2 · Mặt hàng chuyển */
+        var cItems = el("div", "card");
+        var lItems = el("label", "field-label", T("2 · Mặt hàng được chuyển", "2 · Items transferred"));
+        lItems.setAttribute("for", "transferItemSearch");
+        cItems.appendChild(lItems);
+        var search = document.createElement("input");
+        search.id = "transferItemSearch"; search.type = "search"; search.className = "text-input";
+        search.value = transferState.search;
+        search.placeholder = T("Tìm món… (ví dụ: mayo, rice, gà)", "Search items… (e.g. mayo, rice, chicken)");
+        search.addEventListener("input", function () {
+          transferState.search = search.value;
+          transferState.listExpanded = false;
+          renderTransferItemList();
+        });
+        cItems.appendChild(search);
+        var chips = el("div", "chip-row");
+        chips.setAttribute("role", "group");
+        chips.setAttribute("aria-label", T("Nhóm hàng", "Item categories"));
+        CATEGORIES.forEach(function (c) {
+          var b = el("button", "chip" + (transferState.cat === c ? " selected" : ""), c === "Tất cả" ? T("Tất cả", "All") : c);
+          b.type = "button";
+          b.setAttribute("data-transfer-cat", c);
+          b.setAttribute("aria-pressed", transferState.cat === c ? "true" : "false");
+          b.addEventListener("click", function () {
+            transferState.cat = c;
+            transferState.listExpanded = false;
+            chips.querySelectorAll(".chip").forEach(function (x) {
+              var on = x.getAttribute("data-transfer-cat") === c;
+              x.classList.toggle("selected", on);
+              x.setAttribute("aria-pressed", on ? "true" : "false");
+            });
+            renderTransferItemList();
+          });
+          chips.appendChild(b);
+        });
+        cItems.appendChild(chips);
+        var listBox = el("div", "item-list");
+        listBox.id = "transferItemListBox";
+        listBox.setAttribute("role", "listbox");
+        listBox.setAttribute("aria-multiselectable", "true");
+        listBox.setAttribute("aria-label", T("Danh sách mặt hàng", "Item list"));
+        cItems.appendChild(listBox);
+        var listToggle = el("div");
+        listToggle.id = "transferItemListToggle";
+        cItems.appendChild(listToggle);
+        var errItem = el("p", "err-text", transferState.errors.item || "");
+        errItem.id = "transferErrItem";
+        errItem.hidden = !transferState.errors.item;
+        cItems.appendChild(errItem);
+        form.appendChild(cItems);
+
+        /* 3 · Người ghi + ghi chú */
+        var cWho = el("div", "card");
+        var lName = el("label", "field-label", T("3 · Tên người ghi", "3 · Your name"));
+        lName.setAttribute("for", "transferPersonInput");
+        cWho.appendChild(lName);
+        var nameInput = document.createElement("input");
+        nameInput.id = "transferPersonInput"; nameInput.type = "text"; nameInput.className = "text-input";
+        nameInput.value = transferState.personName;
+        nameInput.placeholder = T("Gõ tên của bạn…", "Type your name…");
+        nameInput.setAttribute("autocomplete", "name");
+        nameInput.addEventListener("input", function () {
+          transferState.personName = nameInput.value;
+          if (nameInput.value.trim()) transferState.errors.person = "";
+        });
+        cWho.appendChild(nameInput);
+        if (transferState.errors.person) cWho.appendChild(el("p", "err-text", transferState.errors.person));
+        var lNote = el("label", "field-label", T("Ghi chú (không bắt buộc)", "Note (optional)"));
+        lNote.setAttribute("for", "transferNoteInput");
+        lNote.style.marginTop = "0.875rem";
+        cWho.appendChild(lNote);
+        var note = document.createElement("input");
+        note.id = "transferNoteInput"; note.type = "text"; note.className = "text-input";
+        note.value = transferState.note;
+        note.placeholder = T("Ví dụ: Shop 3 hết gấp, Shop 5 còn dư nên chuyển qua", "E.g. Shop 3 ran out, Shop 5 had extra so it was sent over");
+        note.addEventListener("input", function () { transferState.note = note.value; });
+        cWho.appendChild(note);
+        form.appendChild(cWho);
+
+        if (transferState.sendError) {
+          var se = el("p", "notice-err", transferState.sendError);
+          se.style.margin = "0";
+          form.appendChild(se);
+          if (transferState.sentFallback) {
+            var fbBtn = el("button", "ghost-btn", T("Sao chép lượt chuyển dạng chữ để gửi qua kênh khác", "Copy the transfer as text to send another way"));
+            fbBtn.type = "button";
+            fbBtn.addEventListener("click", function () {
+              var text = buildTransferText(transferState.sentFallback);
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(function () {
+                  showToast(T("Đã sao chép lượt chuyển.", "Transfer copied."));
+                }).catch(function () {
+                  showToast(fallbackCopy(text) ? T("Đã sao chép lượt chuyển.", "Transfer copied.") : T("Không sao chép được.", "Couldn't copy."));
+                });
+              } else {
+                showToast(fallbackCopy(text) ? T("Đã sao chép lượt chuyển.", "Transfer copied.") : T("Không sao chép được.", "Couldn't copy."));
+              }
+            });
+            form.appendChild(fbBtn);
+          }
+        }
+
+        var submitBar = el("div", "report-submit-bar");
+        var chosen = el("p");
+        chosen.id = "transferChosenLine";
+        submitBar.appendChild(chosen);
+        var submit = el("button", "primary-btn", transferSubmitLabelText());
+        submit.type = "submit";
+        submit.id = "transferSubmitBtn";
+        submit.disabled = transferState.sending;
+        submitBar.appendChild(submit);
+        form.appendChild(submitBar);
+
+        form.addEventListener("submit", submitTransfer);
+        wrap.appendChild(form);
+        renderTransferItemList();
+      }
+
+      function transferSubmitLabelText() {
+        if (transferState.sending) return T("Đang ghi…", "Saving…");
+        var n = transferState.selected.length;
+        return T("Ghi lượt chuyển (" + n + " món)", "Save transfer (" + n + (n === 1 ? " item" : " items") + ")");
+      }
+      function updateTransferSubmitLabel() {
+        var b = $("#transferSubmitBtn");
+        if (b) { b.textContent = transferSubmitLabelText(); b.disabled = transferState.sending; }
+      }
+      function renderTransferSelectedCount() {
+        var c = $("#transferChosenLine");
+        if (!c) return;
+        c.innerHTML = "";
+        var n = transferState.selected.length;
+        if (lang === "en") {
+          c.appendChild(el("strong", "tnum", String(n)));
+          c.appendChild(document.createTextNode(n === 1 ? " item selected" : " items selected"));
+        } else {
+          c.appendChild(document.createTextNode("Đã chọn "));
+          c.appendChild(el("strong", "tnum", String(n)));
+          c.appendChild(document.createTextNode(" món"));
+        }
+      }
+      function renderTransferItemList() {
+        var box = $("#transferItemListBox");
+        if (!box) return;
+        box.innerHTML = "";
+        var items = filteredTransferItems();
+        if (items.length === 0) {
+          box.appendChild(el("p", "item-none", T("Không tìm thấy món nào khớp.", "No matching items found.")));
+        } else {
+          var visible = transferState.listExpanded ? items : items.slice(0, LIST_LIMIT);
+          visible.forEach(function (it) { box.appendChild(buildTransferItemRow(it)); });
+        }
+        renderTransferListToggle(items.length);
+        renderTransferSelectedCount();
+      }
+      function renderTransferListToggle(total) {
+        var t = $("#transferItemListToggle");
+        if (!t) return;
+        t.innerHTML = "";
+        if (total <= LIST_LIMIT) return;
+        var b = el("button", "list-toggle-btn");
+        b.type = "button";
+        b.setAttribute("aria-expanded", transferState.listExpanded ? "true" : "false");
+        b.textContent = transferState.listExpanded
+          ? T("Rút gọn", "Show less")
+          : T("Xem thêm (" + (total - LIST_LIMIT) + " món nữa)", "Show more (" + (total - LIST_LIMIT) + " more items)");
+        b.addEventListener("click", function () {
+          transferState.listExpanded = !transferState.listExpanded;
+          renderTransferItemList();
+        });
+        t.appendChild(b);
+      }
+      function buildTransferItemRow(it) {
+        var entry = transferSelectedEntry(it.name);
+        var row = el("div", "item-opt" + (entry ? " selected" : ""));
+        var head = el("button", "opt-head");
+        head.type = "button";
+        head.setAttribute("role", "option");
+        head.setAttribute("data-transfer-item-name", it.name);
+        head.setAttribute("aria-selected", entry ? "true" : "false");
+        var check = el("span", "opt-check", "✓");
+        check.setAttribute("aria-hidden", "true");
+        head.appendChild(check);
+        head.appendChild(el("span", "opt-name", it.name));
+        head.appendChild(el("span", "opt-cat", it.cat));
+        head.addEventListener("click", function () {
+          transferToggleSelect(it.name);
+          var now = transferSelectedEntry(it.name);
+          row.classList.toggle("selected", !!now);
+          head.setAttribute("aria-selected", now ? "true" : "false");
+          var det = row.querySelector(".opt-detail");
+          if (now && !det) row.appendChild(buildTransferOptDetail(now));
+          if (!now && det) det.remove();
+          renderTransferSelectedCount();
+          updateTransferSubmitLabel();
+          var e = $("#transferErrItem");
+          if (e && transferState.selected.length > 0) e.hidden = true;
+        });
+        row.appendChild(head);
+        if (entry) row.appendChild(buildTransferOptDetail(entry));
+        return row;
+      }
+      function buildTransferOptDetail(entry) {
+        var det = el("div", "opt-detail");
+        var ql = el("span", "opt-qty-label", T("Số lượng chuyển (không bắt buộc)", "Quantity transferred (optional)"));
+        ql.style.marginTop = "0.25rem";
+        det.appendChild(ql);
+        var q = document.createElement("input");
+        q.type = "text"; q.className = "text-input";
+        q.style.marginTop = "0.375rem";
+        q.value = entry.qty;
+        q.placeholder = T("Ví dụ: 1 thùng, 5kg, 10 chai…", "E.g. 1 box, 5kg, 10 bottles…");
+        q.setAttribute("aria-label", T("Số lượng chuyển của ", "Quantity transferred for ") + entry.name);
+        q.addEventListener("input", function () { entry.qty = q.value; });
+        det.appendChild(q);
+        return det;
+      }
+
+      function submitTransfer(e) {
+        e.preventDefault();
+        if (transferState.sending) return;
+        var errs = {};
+        if (!transferState.fromShop) errs.from = T("Chọn shop chuyển đi trước.", "Choose the sending shop first.");
+        if (!transferState.toShop) errs.to = T("Chọn shop nhận trước.", "Choose the receiving shop first.");
+        if (transferState.fromShop && transferState.toShop && transferState.fromShop === transferState.toShop) {
+          errs.route = T("Shop chuyển và shop nhận phải khác nhau.", "The sending and receiving shops must be different.");
+        }
+        if (!transferState.personName.trim()) errs.person = T("Điền tên người ghi trước khi lưu.", "Enter your name before saving.");
+        if (transferState.selected.length === 0) errs.item = T("Chọn ít nhất một mặt hàng đã chuyển.", "Choose at least one transferred item.");
+        transferState.errors = errs;
+        transferState.sendError = "";
+        transferState.sentFallback = null;
+        if (Object.keys(errs).length > 0) { renderTransferForm(); return; }
+
+        var payload = {
+          action: "recordTransfer",
+          fromShop: transferState.fromShop,
+          toShop: transferState.toShop,
+          reporter: transferState.personName.trim(),
+          items: transferState.selected.map(function (en) { return { item: en.name, quantity: en.qty.trim() }; }),
+          note: transferState.note.trim()
+        };
+        transferState.sending = true;
+        renderTransferForm();
+        apiPost(payload).then(function () {
+          transferState.sending = false;
+          var record = {
+            fromShop: payload.fromShop, toShop: payload.toShop,
+            reporter: payload.reporter, time: reportNowText(),
+            items: payload.items, note: payload.note
+          };
+          transferState.session.push(record);
+          transferState.sent = {
+            fromShop: payload.fromShop, toShop: payload.toShop,
+            reporter: payload.reporter, items: payload.items, note: payload.note
+          };
+          transferState.selected = [];
+          transferState.note = "";
+          renderTransferForm();
+          renderTransferRecent();
+          if (typeof renderLabCharts === "function") renderLabCharts();
+          refreshData();
+          burstAt();
+          showToast(T("Đã ghi lượt chuyển " + payload.fromShop + " → " + payload.toShop + ".", "Transfer " + payload.fromShop + " → " + payload.toShop + " recorded."));
+        }).catch(function () {
+          transferState.sending = false;
+          transferState.sentFallback = {
+            fromShop: payload.fromShop, toShop: payload.toShop,
+            reporter: payload.reporter, items: payload.items, note: payload.note
+          };
+          transferState.sendError = T(
+            "Ghi lượt chuyển chưa thành công — có thể máy chủ chưa nhận được mục chuyển hàng hoặc mạng đang chập chờn. Thông tin vẫn còn nguyên bên dưới: kiểm tra mạng rồi bấm ghi lại, hoặc sao chép dạng chữ để gửi qua kênh khác, đừng để mất lượt chuyển này.",
+            "The transfer couldn't be saved — the server may not accept transfers yet, or the connection dropped. Your entry is still intact below: check your connection and save again, or copy it as text to send another way so it isn't lost.");
+          renderTransferForm();
+        });
+      }
+
+      /* Lượt chuyển gần đây: hợp nhất dữ liệu máy chủ (nếu backend
+         đã trả transfers) với các lượt vừa ghi trong phiên này. */
+      function renderTransferRecent() {
+        var section = document.getElementById("transferRecentSection");
+        if (!section) return;
+        section.innerHTML = "";
+        var head = el("div", "section-head");
+        head.appendChild(el("h2", null, T("Lượt chuyển gần đây", "Recent transfers")));
+        var list = transfersData();
+        if (list.length > 0) head.appendChild(el("span", "count-pill tnum", String(list.length) + T(" lượt", " transfers")));
+        section.appendChild(head);
+        var badge = $("#transferBadge");
+        if (badge) {
+          if (list.length > 0) { badge.hidden = false; badge.textContent = String(list.length); }
+          else { badge.hidden = true; }
+        }
+        if (list.length === 0) {
+          section.appendChild(el("p", "empty-note", T(
+            "Chưa có lượt chuyển nào được ghi. Khi có stock chuyển thẳng giữa các shop phụ, ghi lại ở form bên trên — lượt chuyển sẽ hiện ở đây và được tính vào biểu đồ lưu chuyển trong Kho 3D & Lab.",
+            "No transfers recorded yet. When stock moves directly between sub-shops, record it in the form above — it will appear here and count toward the flow charts in the 3D Store & Lab.")));
+          return;
+        }
+        var ul = el("ul", "order-list");
+        list.slice().reverse().slice(0, 20).forEach(function (t) {
+          var li = el("li");
+          li.appendChild(el("p", "order-shop", (t.fromShop || "—") + " → " + (t.toShop || "—")));
+          var metaParts = [];
+          if (t.reporter) metaParts.push(t.reporter);
+          if (t.time) metaParts.push(fmtServerTime(t.time) || t.time);
+          if (t.source === "session") metaParts.push(T("vừa ghi trong phiên này", "recorded this session"));
+          if (metaParts.length) li.appendChild(el("p", "order-meta", metaParts.join(" · ")));
+          var itemsText = t.items.map(function (it) {
+            return it.item + (it.quantity ? " × " + it.quantity : "");
+          }).filter(function (x) { return x; }).join(", ");
+          if (itemsText) li.appendChild(el("p", "order-items", itemsText));
+          if (t.note) li.appendChild(el("p", "order-meta", t.note));
           ul.appendChild(li);
         });
         section.appendChild(ul);
@@ -4336,37 +4986,292 @@
         wrap.appendChild(tw);
       }
 
-      var labState = { swipeIndex: 0, basket: [], voiceMsg: "", whStarted: false, invoiceFile: null, invoicePreviewUrl: "", invoiceDelivery: "", invoiceMsg: "", invoiceSent: null, _shortageSig: null };
+      /* ================= Biểu đồ lưu chuyển hàng (Lab) =================
+         Biểu đồ dựng từ dữ liệu thật trên máy chủ: mỗi món trong một
+         đơn web (serverData.orders, shop phụ → Shop 1) và mỗi món
+         trong một lượt chuyển giữa các shop phụ (transfersData(),
+         shop phụ → shop phụ) tính là một "lượt món trao đổi" kèm
+         nhóm hàng (catOfItem), shop đi / shop đến và ngày giờ. Ba
+         biểu đồ tương tác, có animation:
+         1) Cột theo thời gian — chuyển qua lại "Theo ngày" (7 ngày
+            gần nhất) / "Theo tuần" (4 tuần gần nhất); chạm vào một
+            cột để xem chi tiết các món trong kỳ đó ở khung dưới.
+         2) Thanh ngang theo nhóm hàng — chạm vào một nhóm để lọc
+            biểu đồ thời gian theo đúng nhóm đó (chạm lại để bỏ lọc).
+         3) Lưu lượng theo cặp shop (Shop A → Shop B).
+         Chưa có dữ liệu trao đổi nào thì hiện trạng thái trống trung
+         thực, không vẽ số mẫu. Cột/thanh mọc lên bằng transition CSS
+         (tắt khi người dùng bật giảm chuyển động). */
+      var chartState = { range: "day", periodKey: null, cat: "" };
+      var chartSig = null;
+
+      function parseServerDate(str) {
+        if (!str) return null;
+        var s = String(str).trim();
+        var m = s.match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})(?:\D+(\d{1,2}):(\d{2}))?/);
+        if (m) {
+          var y = +m[3];
+          if (y < 100) y += 2000;
+          var d = new Date(y, (+m[2]) - 1, +m[1], +(m[4] || 0), +(m[5] || 0));
+          return isNaN(d.getTime()) ? null : d;
+        }
+        var d2 = new Date(s);
+        return isNaN(d2.getTime()) ? null : d2;
+      }
+      function dayKey(d) {
+        return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+      }
+      function weekStart(d) {
+        var x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+        var dow = (x.getDay() + 6) % 7; /* thứ 2 = 0 */
+        x.setDate(x.getDate() - dow);
+        return x;
+      }
+      /* Mọi lượt món trao đổi: đơn web về Shop 1 + chuyển giữa các
+         shop phụ. date có thể null khi máy chủ không trả giờ đọc
+         được — lượt đó vẫn tính vào biểu đồ nhóm hàng và cặp shop,
+         chỉ không vào được biểu đồ thời gian. */
+      function exchangeEvents() {
+        var events = [];
+        (serverData.orders || []).forEach(function (o) {
+          var d = parseServerDate(o.time);
+          var from = o.shop ? String(o.shop) : "";
+          var items = [];
+          if (Array.isArray(o.items)) {
+            o.items.forEach(function (it) {
+              if (typeof it === "string") items.push({ item: it, quantity: "" });
+              else if (it && typeof it === "object" && it.item) items.push({ item: String(it.item), quantity: it.quantity ? String(it.quantity) : "" });
+            });
+          } else if (o.item) {
+            items.push({ item: String(o.item), quantity: o.quantity ? String(o.quantity) : "" });
+          }
+          items.forEach(function (it) {
+            events.push({ date: d, from: from, to: "Shop 1", item: it.item, cat: catOfItem(it.item) || T("Khác", "Other"), qty: it.quantity });
+          });
+        });
+        transfersData().forEach(function (t) {
+          var d = parseServerDate(t.time);
+          t.items.forEach(function (it) {
+            events.push({ date: d, from: t.fromShop, to: t.toShop, item: it.item, cat: catOfItem(it.item) || T("Khác", "Other"), qty: it.quantity });
+          });
+        });
+        return events;
+      }
+      function exchangeSig() {
+        return JSON.stringify(serverData.orders) + "|" + JSON.stringify(serverData.transfers) + "|" +
+          transferState.session.map(function (t) { return [t.fromShop, t.toShop, t.time, (t.items || []).map(function (i) { return i.item; }).join(",")].join("~"); }).join("|");
+      }
+      function chartBuckets(events) {
+        var buckets = [];
+        var now = new Date();
+        var i, start, key, label;
+        if (chartState.range === "day") {
+          for (i = 6; i >= 0; i--) {
+            start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+            key = dayKey(start);
+            label = pad2(start.getDate()) + "/" + pad2(start.getMonth() + 1);
+            buckets.push({ key: key, label: label, events: [] });
+          }
+          events.forEach(function (ev) {
+            if (!ev.date) return;
+            var k = dayKey(ev.date);
+            buckets.forEach(function (b) { if (b.key === k) b.events.push(ev); });
+          });
+        } else {
+          var ws = weekStart(now);
+          for (i = 3; i >= 0; i--) {
+            start = new Date(ws.getFullYear(), ws.getMonth(), ws.getDate() - i * 7);
+            key = "W" + dayKey(start);
+            label = T("Tuần ", "Week ") + pad2(start.getDate()) + "/" + pad2(start.getMonth() + 1);
+            buckets.push({ key: key, label: label, events: [] });
+          }
+          events.forEach(function (ev) {
+            if (!ev.date) return;
+            var k = "W" + dayKey(weekStart(ev.date));
+            buckets.forEach(function (b) { if (b.key === k) b.events.push(ev); });
+          });
+        }
+        return buckets;
+      }
+
+      function renderLabCharts() {
+        var wrap = document.getElementById("labChartsWrap");
+        if (!wrap) return;
+        chartSig = exchangeSig();
+        wrap.innerHTML = "";
+        var allEvents = exchangeEvents();
+        var totalEl = document.getElementById("labChartTotal");
+        if (totalEl) {
+          totalEl.innerHTML = "";
+          totalEl.appendChild(document.createTextNode(T("Tổng lượt món đã trao đổi: ", "Total item exchanges: ")));
+          var strong = el("strong", "tnum");
+          totalEl.appendChild(strong);
+          animateNumber(strong, allEvents.length, function (v) { return String(v); });
+        }
+        if (allEvents.length === 0) {
+          wrap.appendChild(el("p", "empty-note", T(
+            "Chưa có dữ liệu trao đổi nào để vẽ biểu đồ. Biểu đồ sẽ tự hiện số thật khi có đơn web từ các shop phụ (tab Đặt hàng) hoặc lượt chuyển giữa các shop phụ (tab Chuyển hàng).",
+            "No exchange data to chart yet. The charts will show real numbers as soon as sub-shops place web orders (Order tab) or record transfers between sub-shops (Transfers tab).")));
+          return;
+        }
+        var events = chartState.cat
+          ? allEvents.filter(function (ev) { return ev.cat === chartState.cat; })
+          : allEvents;
+
+        /* --- 1 · Biểu đồ cột theo thời gian --- */
+        var card1 = el("div", "card");
+        card1.appendChild(el("span", "field-label", T("Lưu chuyển theo thời gian", "Exchanges over time") +
+          (chartState.cat ? T(" — nhóm: ", " — category: ") + chartState.cat : "")));
+        var buckets = chartBuckets(events);
+        var maxCount = 1;
+        buckets.forEach(function (b) { if (b.events.length > maxCount) maxCount = b.events.length; });
+        if (!chartState.periodKey || !buckets.some(function (b) { return b.key === chartState.periodKey; })) {
+          var lastWith = null;
+          buckets.forEach(function (b) { if (b.events.length > 0) lastWith = b; });
+          chartState.periodKey = lastWith ? lastWith.key : buckets[buckets.length - 1].key;
+        }
+        var chart = el("div", "bar-chart");
+        chart.setAttribute("role", "group");
+        chart.setAttribute("aria-label", T("Biểu đồ cột lượt trao đổi theo ", "Bar chart of exchanges by ") + (chartState.range === "day" ? T("ngày", "day") : T("tuần", "week")));
+        var fills = [];
+        buckets.forEach(function (b) {
+          var col = el("button", "bar-col" + (b.key === chartState.periodKey ? " selected" : ""));
+          col.type = "button";
+          col.setAttribute("aria-pressed", b.key === chartState.periodKey ? "true" : "false");
+          col.setAttribute("aria-label", b.label + ": " + b.events.length + T(" lượt món", " item exchanges"));
+          col.appendChild(el("span", "bar-val tnum", String(b.events.length)));
+          var fill = el("span", "bar-fill");
+          fill.style.height = "3px";
+          fill.setAttribute("data-h", Math.max(4, Math.round((b.events.length / maxCount) * 100)) + "%");
+          col.appendChild(fill);
+          col.addEventListener("click", function () {
+            chartState.periodKey = b.key;
+            renderLabCharts();
+          });
+          chart.appendChild(col);
+          fills.push(fill);
+        });
+        card1.appendChild(chart);
+        var labels = el("div", "bar-labels");
+        buckets.forEach(function (b) {
+          var s = el("span", b.key === chartState.periodKey ? "selected" : "", b.label);
+          labels.appendChild(s);
+        });
+        card1.appendChild(labels);
+        var sel = null;
+        buckets.forEach(function (b) { if (b.key === chartState.periodKey) sel = b; });
+        var detail = el("div", "chart-detail");
+        detail.id = "chartPeriodDetail";
+        if (sel) {
+          detail.appendChild(el("p", "cd-title", sel.label + " — " + sel.events.length + T(" lượt món", " item exchanges")));
+          if (sel.events.length === 0) {
+            detail.appendChild(el("p", "lab-note", T("Kỳ này chưa có lượt trao đổi nào.", "No exchanges in this period yet.")));
+          } else {
+            var byItem = {};
+            sel.events.forEach(function (ev) {
+              var k = ev.item + "|" + ev.from + "→" + ev.to;
+              if (!byItem[k]) byItem[k] = { item: ev.item, route: ev.from + " → " + ev.to, n: 0 };
+              byItem[k].n++;
+            });
+            var ul = el("ul");
+            Object.keys(byItem).sort(function (a, b) { return byItem[b].n - byItem[a].n; }).slice(0, 12).forEach(function (k) {
+              var r = byItem[k];
+              ul.appendChild(el("li", null, r.item + " — " + r.route + (r.n > 1 ? " × " + r.n : "")));
+            });
+            detail.appendChild(ul);
+          }
+        }
+        card1.appendChild(detail);
+        wrap.appendChild(card1);
+
+        /* --- 2 · Theo nhóm hàng --- */
+        var card2 = el("div", "card");
+        card2.style.marginTop = "0.75rem";
+        card2.appendChild(el("span", "field-label", T("Theo loại hàng (nhóm)", "By item type (category)")));
+        card2.appendChild(el("p", "lab-note", T("Chạm vào một nhóm để lọc biểu đồ thời gian theo nhóm đó; chạm lại để xem tất cả.", "Tap a category to filter the time chart to it; tap again to show everything.")));
+        var catCounts = {};
+        allEvents.forEach(function (ev) { catCounts[ev.cat] = (catCounts[ev.cat] || 0) + 1; });
+        var catNames = Object.keys(catCounts).sort(function (a, b) { return catCounts[b] - catCounts[a]; });
+        var maxCat = 1;
+        catNames.forEach(function (c) { if (catCounts[c] > maxCat) maxCat = catCounts[c]; });
+        var catFills = [];
+        catNames.forEach(function (c) {
+          var row = el("button", "hbar-row" + (chartState.cat === c ? " selected" : ""));
+          row.type = "button";
+          row.setAttribute("aria-pressed", chartState.cat === c ? "true" : "false");
+          row.appendChild(el("span", "hbar-name", c));
+          var track = el("span", "hbar-track");
+          var fill = el("span", "hbar-fill");
+          fill.style.display = "block";
+          fill.setAttribute("data-w", Math.max(3, Math.round((catCounts[c] / maxCat) * 100)) + "%");
+          track.appendChild(fill);
+          row.appendChild(track);
+          row.appendChild(el("span", "hbar-count tnum", String(catCounts[c])));
+          row.addEventListener("click", function () {
+            chartState.cat = chartState.cat === c ? "" : c;
+            renderLabCharts();
+          });
+          card2.appendChild(row);
+          catFills.push(fill);
+        });
+        wrap.appendChild(card2);
+
+        /* --- 3 · Theo cặp shop --- */
+        var card3 = el("div", "card");
+        card3.style.marginTop = "0.75rem";
+        card3.appendChild(el("span", "field-label", T("Theo cặp shop (nơi đi → nơi đến)", "By shop pair (from → to)")));
+        var pairCounts = {};
+        allEvents.forEach(function (ev) {
+          var k = (ev.from || "—") + " → " + (ev.to || "—");
+          pairCounts[k] = (pairCounts[k] || 0) + 1;
+        });
+        var pairNames = Object.keys(pairCounts).sort(function (a, b) { return pairCounts[b] - pairCounts[a]; });
+        var maxPair = 1;
+        pairNames.forEach(function (p) { if (pairCounts[p] > maxPair) maxPair = pairCounts[p]; });
+        var pairFills = [];
+        pairNames.forEach(function (p) {
+          var row = el("div", "flow-row");
+          row.appendChild(el("span", "flow-name", p));
+          var track = el("span", "hbar-track");
+          var fill = el("span", "hbar-fill");
+          fill.style.display = "block";
+          fill.setAttribute("data-w", Math.max(3, Math.round((pairCounts[p] / maxPair) * 100)) + "%");
+          track.appendChild(fill);
+          row.appendChild(track);
+          row.appendChild(el("span", "hbar-count tnum", String(pairCounts[p])));
+          card3.appendChild(row);
+          pairFills.push(fill);
+        });
+        wrap.appendChild(card3);
+
+        /* Animation: mọc cột / dãn thanh sau khi đã gắn vào trang.
+           Giảm chuyển động thì đặt thẳng kích thước cuối, không chạy. */
+        var grow = function () {
+          fills.forEach(function (f) { f.style.height = f.getAttribute("data-h"); });
+          catFills.concat(pairFills).forEach(function (f) { f.style.width = f.getAttribute("data-w"); });
+        };
+        if (reducedMotion()) { grow(); }
+        else { requestAnimationFrame(function () { requestAnimationFrame(grow); }); }
+      }
+
+      var labState = { whStarted: false, invoiceFile: null, invoicePreviewUrl: "", invoiceDelivery: "", invoiceMsg: "", invoiceSent: null, invoiceArchive: [], _shortageSig: null };
       var whPulse = { meshes: {}, raf: 0, renderer: null, scene: null, camera: null, group: null, running: false };
 
       function renderLab() {
         var panel = $("#panel-lab");
         panel.innerHTML = "";
 
-        /* --- Bảng tổng kết hàng thiếu: nguồn chung cho cả tab ---
-           Mọi phần bên dưới (bản đồ 3D, kéo-thả, thẻ vuốt) đều sinh ra
-           từ đúng danh sách này — serverData.shortages, cùng dữ liệu
-           với tab Hàng đang thiếu. Không có item mẫu trong tab này. */
-        var s0 = el("section", "block");
-        s0.setAttribute("aria-label", T("Bảng tổng kết hàng thiếu", "Shortage summary table"));
-        var h0 = el("div", "section-head");
-        h0.appendChild(el("h2", null, T("Bảng tổng kết hàng thiếu", "Shortage summary")));
-        var sumCount = el("span", "count-pill tnum");
-        sumCount.id = "labSummaryCount";
-        sumCount.hidden = true;
-        h0.appendChild(sumCount);
-        s0.appendChild(h0);
-        s0.appendChild(el("p", "lab-note", T(
-          "Bảng này là nguồn chung của cả tab: bản đồ 3D, phần kéo-thả và thẻ vuốt bên dưới đều lấy đúng các món trong bảng này, khớp với tab Hàng đang thiếu.",
-          "This table is the single source for the whole tab: the 3D map, drag & drop and swipe cards below all use exactly the items in this table, matching the Low stock tab.")));
-        var sumWrap = el("div");
-        sumWrap.id = "labSummaryWrap";
-        sumWrap.style.marginTop = "0.75rem";
-        s0.appendChild(sumWrap);
-        panel.appendChild(s0);
-        renderSummaryTable();
+        /* Thanh đầu Lab: Lab ẩn mặc định, chỉ mở từ nút trên tô phở —
+           nút này ẩn Lab lại (về tab Hàng đang thiếu). */
+        var topBar = el("section", "block");
+        var closeBtn = el("button", "ghost-btn", T("✕ Ẩn Kho 3D & Lab", "✕ Hide the 3D Store & Lab"));
+        closeBtn.type = "button";
+        closeBtn.id = "labCloseBtn";
+        closeBtn.addEventListener("click", function () { switchTab("shortage", false); });
+        topBar.appendChild(closeBtn);
+        panel.appendChild(topBar);
 
-        /* --- 3D warehouse --- */
+        /* --- 3D warehouse (giữ nguyên) --- */
         var s1 = el("section", "block");
         s1.setAttribute("aria-label", T("Bản đồ kho 3D", "3D store map"));
         var h1 = el("div", "section-head");
@@ -4385,20 +5290,20 @@
         renderWhLegend();
         startWarehouse(mount);
 
-        /* --- Voice + invoice tools --- */
+        /* --- Lưu ảnh invoice: chụp invoice khi hàng tới và lưu vào
+           kho dữ liệu để đối chiếu sau. Ảnh chỉ lưu làm dữ liệu —
+           không gửi thông báo cho Andy. Lưu qua đúng action
+           saveInvoice như trước (máy chủ lưu ảnh + ghi lại đợt hàng,
+           người lưu, giờ lưu), cộng nút lưu bản nén về máy. --- */
         var s2 = el("section", "block-loose");
-        /* Neo cuộn cho nút "Chụp invoice" ở góc truy cập nhanh. */
         s2.id = "invoiceSection";
-        s2.appendChild(el("div", "section-head")).appendChild(el("h2", null, T("Báo thiếu nhanh", "Quick report")));
+        s2.appendChild(el("div", "section-head")).appendChild(el("h2", null, T("Lưu ảnh invoice", "Invoice photo archive")));
+        s2.appendChild(el("p", "lab-note", T(
+          "Chụp invoice mỗi khi hàng tới rồi lưu vào kho dữ liệu để sau này đối chiếu với đơn và lượt chuyển. Ảnh chỉ được lưu làm dữ liệu — không gửi thông báo cho Andy.",
+          "Photo each invoice when goods arrive and save it to the data archive for later cross-checking against orders and transfers. Photos are kept as data only — no notification is sent to Andy.")));
         var tools = el("div", "card spot-card");
         var row = el("div", "tool-row");
-        var micBtn = el("button", "tool-btn magnetic");
-        micBtn.type = "button";
-        micBtn.id = "voiceBtn";
-        micBtn.setAttribute("aria-pressed", "false");
-        micBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg><span id="voiceBtnLabel">' + escapeHtml(T("Nói tên món", "Say the item name")) + "</span>";
-        micBtn.addEventListener("click", startVoiceReport);
-        row.appendChild(micBtn);
+        row.style.gridTemplateColumns = "1fr";
         var invoiceBtn = el("button", "tool-btn magnetic");
         invoiceBtn.type = "button";
         invoiceBtn.id = "invoiceBtn";
@@ -4406,33 +5311,9 @@
         invoiceBtn.addEventListener("click", openInvoiceCamera);
         row.appendChild(invoiceBtn);
         tools.appendChild(row);
-        var vmsg = el("p", "lab-note");
-        vmsg.id = "voiceMsg";
-        vmsg.setAttribute("aria-live", "polite");
-        vmsg.textContent = labState.voiceMsg;
-        tools.appendChild(vmsg);
-        tools.appendChild(el("p", "voice-hint", T(
-          "Bấm nút mic rồi nói tên món (tiếng Việt hoặc tiếng Anh đều được) — trang tự tick món đó ở tab Hàng đang thiếu. Lần đầu bấm, trình duyệt sẽ hỏi quyền micro: chọn Cho phép. Nếu mở trang ngay trong app mà mic bị chặn, hãy mở trang bằng Chrome/Safari rồi bấm lại, hoặc gõ tên món vào ô dưới đây.",
-          "Tap the mic button and say the item name (Vietnamese or English) — the item gets ticked for you on the Low stock tab. The first time, the browser asks for microphone access: choose Allow. If the mic is blocked inside the app, open this page in Chrome/Safari and try again, or type the item name below.")));
-        /* Gõ thay giọng nói: cùng một bộ máy khớp món với nút mic,
-           dùng khi thiết bị không cho dùng giọng nói. */
-        var vfb = el("div", "voice-fallback");
-        var vInput = document.createElement("input");
-        vInput.type = "text";
-        vInput.id = "voiceTextInput";
-        vInput.placeholder = T("…hoặc gõ tên món tại đây", "…or type the item name here");
-        vInput.setAttribute("aria-label", T("Gõ tên món thay cho giọng nói", "Type the item name instead of speaking"));
-        vInput.addEventListener("keydown", function (ev) {
-          if (ev.key === "Enter") { ev.preventDefault(); applyVoiceText(); }
-        });
-        vfb.appendChild(vInput);
-        var vGo = el("button", null, T("Tìm & tick món", "Find & tick item"));
-        vGo.type = "button";
-        vGo.id = "voiceTextBtn";
-        vGo.addEventListener("click", applyVoiceText);
-        vfb.appendChild(vGo);
-        tools.appendChild(vfb);
         var inv = el("div", "invoice-block");
+        inv.style.borderTop = "none";
+        inv.style.paddingTop = "0";
         var fileInput = document.createElement("input");
         fileInput.type = "file";
         fileInput.id = "invoiceFile";
@@ -4452,8 +5333,6 @@
           preview.hidden = true;
         }
         inv.appendChild(preview);
-        /* Lưu ảnh về máy: thành viên tự xuất file ảnh invoice (bản đã
-           nén như khi gửi) xuống thiết bị để gửi đi khi cần. */
         var savePhotoBtn = el("button", "ghost-btn");
         savePhotoBtn.type = "button";
         savePhotoBtn.id = "invoiceSaveBtn";
@@ -4475,7 +5354,7 @@
           dRow.appendChild(chip);
         });
         inv.appendChild(dRow);
-        inv.appendChild(el("span", "field-label", T("Người gửi", "Sent by")));
+        inv.appendChild(el("span", "field-label", T("Người lưu", "Saved by")));
         var pWrap = el("div");
         buildPersonPicker(pWrap, function () {
           if (labState.invoiceMsg) {
@@ -4491,89 +5370,75 @@
         imsg.textContent = labState.invoiceMsg;
         inv.appendChild(imsg);
         if (labState.invoiceSent) inv.appendChild(invoiceDoneNote());
-        var sendBtn = el("button", "primary-btn magnetic", T("Gửi invoice cho Andy", "Send invoice to Andy"));
+        var sendBtn = el("button", "primary-btn magnetic", T("Lưu invoice vào kho dữ liệu", "Save invoice to the archive"));
         sendBtn.type = "button";
         sendBtn.id = "invoiceSendBtn";
         sendBtn.addEventListener("click", sendInvoice);
         inv.appendChild(sendBtn);
+        /* Các invoice đã lưu trong phiên mở trang này. */
+        if (labState.invoiceArchive.length > 0) {
+          var archTitle = el("span", "field-label", T("Đã lưu trong phiên này", "Saved this session"));
+          archTitle.style.marginTop = "0.25rem";
+          inv.appendChild(archTitle);
+          var archList = el("ul", "invoice-archive-list");
+          labState.invoiceArchive.slice().reverse().forEach(function (a) {
+            var li = el("li");
+            var main = el("span", "ia-main");
+            main.textContent = invoiceDeliveryLabel(a.delivery) + " · " + a.reporter;
+            if (a.url) {
+              main.appendChild(document.createTextNode(" · "));
+              var link = el("a", null, T("Xem ảnh", "View photo"));
+              link.href = a.url;
+              link.target = "_blank";
+              link.rel = "noopener";
+              main.appendChild(link);
+            }
+            li.appendChild(main);
+            li.appendChild(el("span", "ia-time tnum", a.timeText || ""));
+            archList.appendChild(li);
+          });
+          inv.appendChild(archList);
+        }
         tools.appendChild(inv);
         s2.appendChild(tools);
         panel.appendChild(s2);
 
-        /* --- Drag & drop physics --- */
+        /* --- Biểu đồ lưu chuyển hàng giữa các shop --- */
         var s3 = el("section", "block-loose");
-        s3.appendChild(el("div", "section-head")).appendChild(el("h2", null, T("Kéo-thả: món đã nhập đủ (thử nghiệm)", "Drag & drop: restocked items (trial)")));
+        s3.setAttribute("aria-label", T("Biểu đồ lưu chuyển hàng", "Stock flow charts"));
+        s3.appendChild(el("div", "section-head")).appendChild(el("h2", null, T("Biểu đồ lưu chuyển hàng", "Stock flow charts")));
         s3.appendChild(el("p", "lab-note", T(
-          "Các món bên dưới là đúng các món trong bảng tổng kết ở trên. Kéo từng món thả vào giỏ — món rơi xuống và nảy lên như có trọng lượng. Thả vào giỏ chỉ là thao tác thử (thử nghiệm); muốn xóa thật khỏi danh sách, dùng nút “Đã nhập đủ” ở tab Hàng đang thiếu.",
-          "The items below are exactly the rows of the summary table above. Drag each one into the basket — it drops and bounces with weight. Dropping here is only a rehearsal (trial); to really remove an item, use the “Restocked” button on the Low stock tab.")));
-        var dragCard = el("div", "card");
-        var pool = el("div", "drag-pool");
-        pool.id = "dragPool";
-        dragCard.appendChild(pool);
-        var basket = el("div", "drop-basket");
-        basket.id = "dropBasket";
-        basket.appendChild(el("p", "basket-title", T("Giỏ “Đã nhập đủ” (thử nghiệm) — thả món vào đây", "“Restocked” basket (trial) — drop items here")));
-        var bl = el("p", "basket-list");
-        bl.id = "basketList";
-        basket.appendChild(bl);
-        dragCard.appendChild(basket);
-        s3.appendChild(dragCard);
-        panel.appendChild(s3);
-        renderDragPool();
-
-        /* --- Swipe cards --- */
-        var s4 = el("section", "block-loose");
-        s4.appendChild(el("div", "section-head")).appendChild(el("h2", null, T("Thẻ vuốt: duyệt nhanh món thiếu (thử nghiệm)", "Swipe cards: quick shortage review (trial)")));
-        s4.appendChild(el("p", "lab-note", T(
-          "Mỗi thẻ là một món trong bảng tổng kết ở trên. Vuốt chỉ là thao tác thử (thử nghiệm) — xóa thật vẫn ở tab Hàng đang thiếu.",
-          "Each card is one row of the summary table above. Swiping is only a rehearsal (trial) — real removal stays on the Low stock tab.")));
-        var swipeCard = el("div", "card");
-        var stage = el("div", "swipe-stage");
-        stage.id = "swipeStage";
-        swipeCard.appendChild(stage);
-        var hint = el("div", "swipe-hint");
-        hint.appendChild(el("span", "left", T("← Vuốt trái: vẫn thiếu", "← Swipe left: still low")));
-        hint.appendChild(el("span", "right", T("Vuốt phải: đã nhập đủ →", "Swipe right: restocked →")));
-        swipeCard.appendChild(hint);
-        var sActs = el("div", "swipe-actions");
-        var bLeft = el("button", "ghost-btn", T("Vẫn thiếu", "Still low"));
-        bLeft.type = "button";
-        bLeft.addEventListener("click", function () { swipeDecide(-1); });
-        var bRight = el("button", "ghost-btn", T("Đã nhập đủ", "Restocked"));
-        bRight.type = "button";
-        bRight.addEventListener("click", function () { swipeDecide(1); });
-        sActs.appendChild(bLeft); sActs.appendChild(bRight);
-        swipeCard.appendChild(sActs);
-        var sNote = el("p", "lab-note");
-        sNote.id = "swipeNote";
-        swipeCard.appendChild(sNote);
-        s4.appendChild(swipeCard);
-        panel.appendChild(s4);
-        renderSwipeCard();
-
-        /* --- Scroll story --- */
-        var s5 = el("section", "block-loose");
-        s5.id = "storySection";
-        s5.appendChild(el("div", "section-head")).appendChild(el("h2", null, T("Một vòng kiểm kê diễn ra thế nào", "How one stocktake round works")));
-        var steps = el("div", "story-steps");
-        steps.id = "storySteps";
-        var fill = el("div", "story-line-fill");
-        fill.id = "storyLineFill";
-        steps.appendChild(fill);
-        [
-          [T("1 · Đếm", "1 · Count"), T("Đếm số còn lại ở tab Sydney và Packaging — thanh nước dùng dưới tô phở đầy dần theo số món đã đếm.", "Count what's on hand in the Sydney and Packaging tabs — the broth bar under the phở bowl fills as you count.")],
-          [T("2 · Gắn cờ", "2 · Flag"), T("Món còn 0 tự gắn “Hết hàng”, món còn ít mà có đặt thêm gắn “Sắp hết” — kệ của nhóm đó trên bản đồ 3D nhấp nháy đỏ.", "An item at 0 is flagged “Out of stock”; a low item with an order is “Low stock” — its shelf blinks red on the 3D map.")],
-          [T("3 · Gửi", "3 · Send"), T("Gửi danh sách thiếu về Shop 1 hoặc gửi thẳng bảng cho Andy — xong là có pháo giấy ăn mừng.", "Send the shortage list to Shop 1 or the sheet straight to Andy — confetti marks it done.")]
-        ].forEach(function (pair) {
-          var stp = el("div", "story-step");
-          stp.appendChild(el("h3", null, pair[0]));
-          stp.appendChild(el("p", null, pair[1]));
-          steps.appendChild(stp);
+          "Số liệu từ đơn web của các shop phụ gửi về Shop 1 và các lượt chuyển thẳng giữa các shop phụ (tab Chuyển hàng). Đổi xem theo ngày / theo tuần, chạm vào cột để xem chi tiết, chạm vào nhóm hàng để lọc.",
+          "Figures come from sub-shop web orders to Shop 1 and direct transfers between sub-shops (Transfers tab). Switch between day and week views, tap a bar for details, tap a category to filter.")));
+        var controls = el("div", "chart-controls");
+        var seg = el("div", "seg-toggle");
+        seg.setAttribute("role", "group");
+        seg.setAttribute("aria-label", T("Xem theo ngày hoặc theo tuần", "View by day or by week"));
+        [["day", T("Theo ngày", "By day")], ["week", T("Theo tuần", "By week")]].forEach(function (pair) {
+          var b = el("button", "seg-btn" + (chartState.range === pair[0] ? " active" : ""), pair[1]);
+          b.type = "button";
+          b.setAttribute("aria-pressed", chartState.range === pair[0] ? "true" : "false");
+          b.addEventListener("click", function () {
+            if (chartState.range === pair[0]) return;
+            chartState.range = pair[0];
+            chartState.periodKey = null;
+            renderLab();
+          });
+          seg.appendChild(b);
         });
-        s5.appendChild(steps);
-        panel.appendChild(s5);
+        controls.appendChild(seg);
+        var total = el("span", "chart-total");
+        total.id = "labChartTotal";
+        controls.appendChild(total);
+        s3.appendChild(controls);
+        var chartsWrap = el("div");
+        chartsWrap.id = "labChartsWrap";
+        chartsWrap.style.marginTop = "0.75rem";
+        s3.appendChild(chartsWrap);
+        panel.appendChild(s3);
+        renderLabCharts();
+
         labState._shortageSig = shortageSig();
-        observeStorySteps();
         initMagnetic(panel);
         initSpotlight(panel);
       }
@@ -5472,7 +6337,7 @@
         labState.invoiceSent = null;
         var done = document.getElementById("invoiceDone");
         if (done) done.remove();
-        labState.invoiceMsg = T("Đã có ảnh invoice — chọn đợt hàng và người gửi, rồi bấm “Gửi invoice cho Andy”.", "Invoice photo ready — pick the delivery and your name, then tap “Send invoice to Andy”.");
+        labState.invoiceMsg = T("Đã có ảnh invoice — chọn đợt hàng và người lưu, rồi bấm “Lưu invoice vào kho dữ liệu”.", "Invoice photo ready — pick the delivery and your name, then tap “Save invoice to the archive”.");
         var img = document.getElementById("invoicePreview");
         if (img) {
           if (labState.invoicePreviewUrl) URL.revokeObjectURL(labState.invoicePreviewUrl);
@@ -5554,8 +6419,8 @@
         var box = el("div", "notice-ok");
         box.id = "invoiceDone";
         box.textContent = T(
-          "Đã gửi invoice đợt " + s.delivery + " (người gửi: " + s.reporter + "). Ảnh đã lưu trong Drive để Andy xem.",
-          "Invoice sent for the " + invoiceDeliveryLabel(s.delivery) + " delivery (sent by " + s.reporter + "). The photo is saved in Drive for Andy to view.");
+          "Đã lưu invoice đợt " + s.delivery + " (người lưu: " + s.reporter + ") vào kho dữ liệu để đối chiếu sau.",
+          "Invoice saved for the " + invoiceDeliveryLabel(s.delivery) + " delivery (saved by " + s.reporter + ") into the data archive for later cross-checking.");
         if (s.url) {
           box.appendChild(document.createTextNode(" "));
           var a = el("a", null, T("Xem ảnh", "View photo"));
@@ -5581,7 +6446,7 @@
           return;
         }
         if (!state.person) {
-          setMsg(T("Hãy chọn người gửi.", "Pick who is sending this."));
+          setMsg(T("Hãy chọn người lưu.", "Pick who is saving this."));
           return;
         }
         var reporter = state.person;
@@ -5591,7 +6456,7 @@
           btn.disabled = true;
           btn.textContent = T("Đang gửi…", "Sending…");
         }
-        setMsg(T("Đang nén ảnh và gửi invoice…", "Compressing and sending the invoice…"));
+        setMsg(T("Đang nén ảnh và lưu invoice…", "Compressing and saving the invoice…"));
         compressInvoiceImage(labState.invoiceFile).then(function (dataUrl) {
           return fetchTimeout(SERVER_URL, {
             method: "POST",
@@ -5610,21 +6475,22 @@
         }).then(function (j) {
           if (!j || j.ok !== true) throw new Error("Server error");
           labState.invoiceSent = { delivery: delivery, reporter: reporter, url: j.url || "" };
+          labState.invoiceArchive.push({ delivery: delivery, reporter: reporter, url: j.url || "", timeText: fmtServerTime(reportNowText()) || reportNowText() });
           labState.invoiceMsg = "";
           if (msgEl) msgEl.textContent = "";
           var old = document.getElementById("invoiceDone");
           if (old) old.remove();
           var sendBtn2 = document.getElementById("invoiceSendBtn");
           if (sendBtn2 && sendBtn2.parentNode) sendBtn2.parentNode.insertBefore(invoiceDoneNote(), sendBtn2);
-          showToast(T("Đã gửi invoice — ảnh đã lưu trong Drive cho Andy xem.", "Invoice sent — photo saved in Drive for Andy."));
+          showToast(T("Đã lưu invoice vào kho dữ liệu.", "Invoice saved to the data archive."));
           if (sendBtn2) burstAt(sendBtn2);
         }).catch(function () {
-          setMsg(T("Gửi chưa được — kiểm tra mạng rồi bấm Gửi lại.", "Couldn't send — check the connection and tap Send again."));
+          setMsg(T("Lưu chưa được — kiểm tra mạng rồi bấm Lưu lại.", "Couldn't save — check the connection and tap Save again."));
         }).then(function () {
           var b2 = document.getElementById("invoiceSendBtn");
           if (b2) {
             b2.disabled = false;
-            b2.textContent = T("Gửi invoice cho Andy", "Send invoice to Andy");
+            b2.textContent = T("Lưu invoice vào kho dữ liệu", "Save invoice to the archive");
           }
         });
       }
@@ -5705,31 +6571,27 @@
       function updateLabLive() {
         if (!renderedTabs.lab) return;
         if (whPulse.refreshAlerts) whPulse.refreshAlerts();
-        var sig = shortageSig();
-        if (labState._shortageSig !== null && sig !== labState._shortageSig) {
-          labState._shortageSig = sig;
-          renderSummaryTable();
-          var valid = {};
-          serverData.shortages.forEach(function (s) { valid[s.item] = true; });
-          labState.basket = labState.basket.filter(function (n) { return valid[n]; });
-          labState.swipeIndex = 0;
-          renderDragPool();
-          renderSwipeCard();
+        /* Biểu đồ lưu chuyển: dữ liệu đơn / lượt chuyển thay đổi thì
+           vẽ lại biểu đồ (chữ ký không đổi thì giữ nguyên để thao
+           tác chạm đang dở không bị gián đoạn). */
+        var sig = exchangeSig();
+        if (chartSig !== null && sig !== chartSig) {
+          renderLabCharts();
           return;
         }
-        labState._shortageSig = sig;
-        var stage = document.getElementById("swipeStage");
-        if (stage && !stage.querySelector(".swipe-card")) renderSwipeCard();
+        chartSig = sig;
+        labState._shortageSig = shortageSig();
       }
 
       /* ================= Tabs =================
-         Hàng tab chính chỉ còn 4 mục: Hàng đang thiếu, Sydney,
-         Packaging, Đặt hàng. Hai panel còn lại mở bằng lối vào riêng
-         tách hẳn khỏi hàng tab: Nhắn tin mở từ nút pill ở góc trên
-         cùng, Kho 3D & Lab mở từ nút icon trên tô phở (hoặc chạm
-         nhẹ vào tô). switchTab() là đường chuyển panel duy nhất
-         cho mọi lối vào. */
-      var renderedTabs = { sydney: false, packaging: false, order: false, messages: false, lab: false };
+         Hàng tab chính có 5 mục: Hàng đang thiếu, Sydney, Packaging,
+         Đặt hàng, Chuyển hàng. Hai panel còn lại mở bằng lối vào
+         riêng tách hẳn khỏi hàng tab: Nhắn tin mở từ nút pill ở góc
+         trên cùng; Kho 3D & Lab ẨN MẶC ĐỊNH — chỉ hiện khi bấm nút
+         / icon trên tô phở 3D (bấm lại, hoặc nút "Ẩn" ở đầu Lab,
+         thì ẩn đi). switchTab() là đường chuyển panel duy nhất cho
+         mọi lối vào. */
+      var renderedTabs = { sydney: false, packaging: false, order: false, transfer: false, messages: false, lab: false };
       function switchTab(id, scrollToPanel) {
         state.tab = id;
         document.querySelectorAll(".tab-btn").forEach(function (b) {
@@ -5739,7 +6601,7 @@
         });
         var labBtn = document.getElementById("bowlLabBtn");
         if (labBtn) labBtn.classList.toggle("active", id === "lab");
-        ["shortage", "sydney", "packaging", "order", "messages", "lab"].forEach(function (t) {
+        ["shortage", "sydney", "packaging", "order", "transfer", "messages", "lab"].forEach(function (t) {
           var p = $("#panel-" + t);
           if (!p) return;
           p.hidden = t !== id;
@@ -5759,6 +6621,10 @@
         }
         if (id === "order") {
           renderOrderTab();
+          renderedTabs[id] = true;
+        }
+        if (id === "transfer") {
+          renderTransferTab();
           renderedTabs[id] = true;
         }
         if (id === "messages") {
@@ -5801,9 +6667,14 @@
          hàng tab. Nút icon khối hộp ở góc tô là nút bấm chính; chạm
          nhẹ vào tô phở (không kéo xoay) cũng mở Lab — kéo để xoay
          thì không mở, nhờ đo quãng di chuyển của ngón tay/chuột. */
+      /* Nút / icon trên tô phở là công tắc bật-tắt của Lab: Lab ẩn
+         mặc định (panel-lab mang thuộc tính hidden ngay từ HTML và
+         không có nút tab nào cho Lab); bấm lần đầu để hiện Lab, bấm
+         lại khi Lab đang mở để ẩn đi (về tab Hàng đang thiếu). */
       var bowlLabBtnEl = document.getElementById("bowlLabBtn");
       if (bowlLabBtnEl) bowlLabBtnEl.addEventListener("click", function () {
-        switchTab("lab", true);
+        if (state.tab === "lab") switchTab("shortage", false);
+        else switchTab("lab", true);
       });
       var bowlMountEl = document.getElementById("bowlMount");
       if (bowlMountEl) {
@@ -5815,7 +6686,10 @@
           if (bowlTapX === null) return;
           var dx = e.clientX - bowlTapX, dy = e.clientY - bowlTapY;
           bowlTapX = null; bowlTapY = null;
-          if (Math.sqrt(dx * dx + dy * dy) < 10) switchTab("lab", true);
+          if (Math.sqrt(dx * dx + dy * dy) < 10) {
+            if (state.tab === "lab") switchTab("shortage", false);
+            else switchTab("lab", true);
+          }
         });
         bowlMountEl.addEventListener("pointercancel", function () {
           bowlTapX = null; bowlTapY = null;
