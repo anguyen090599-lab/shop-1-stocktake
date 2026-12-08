@@ -190,10 +190,19 @@
         width: 2.25rem; height: 2.25rem; min-height: 2.25rem; font-size: 1.125rem; line-height: 1; font-weight: 700;
       }
       .report-actions { display: grid; grid-template-columns: 1fr; gap: 0.5rem; margin-top: 1rem; }
-      @media (min-width: 640px) { .report-actions { grid-template-columns: 1fr 1fr auto; } }
+      @media (min-width: 640px) { .report-actions { grid-template-columns: 1fr 1fr 1fr auto; } }
       .report-download-btn {
         border: none; border-radius: 0.75rem; background: var(--accent); color: #fff;
         padding: 0.75rem 1rem; font-size: 0.9375rem; font-weight: 800; font-family: var(--font-display);
+      }
+      .report-image-btn {
+        border: 1px solid var(--accent); border-radius: 0.75rem; background: var(--accent-tint); color: var(--accent-strong);
+        padding: 0.75rem 1rem; font-size: 0.9375rem; font-weight: 800; font-family: var(--font-display);
+      }
+      .image-export-btn {
+        width: 100%; border-radius: 0.75rem; border: 1px solid var(--accent); background: var(--accent-tint);
+        padding: 0.75rem 1rem; font-size: 1rem; font-weight: 700; color: var(--accent-strong);
+        font-family: var(--font-display);
       }
       .report-copy-btn {
         border: 1px solid var(--accent); border-radius: 0.75rem; background: transparent; color: var(--accent);
@@ -638,6 +647,7 @@
         <div id="reportPreview"></div>
         <div class="report-actions">
           <button type="button" class="report-download-btn" id="reportDownloadBtn">Tải file report</button>
+          <button type="button" class="report-image-btn" id="reportImageBtn">Tải ảnh report</button>
           <button type="button" class="report-copy-btn" id="reportCopyBtn">Sao chép tóm tắt</button>
           <button type="button" class="report-close-btn" id="reportCloseBtn">Đóng</button>
         </div>
@@ -921,6 +931,7 @@
         set("exportReportHint", T("Tóm tắt các món đang thiếu trong ngày, sẵn sàng gửi cho sếp để order hàng.", "A summary of today's low items, ready to send to the boss for ordering."));
         set("reportDialogTitle", T("Xem trước report", "Report preview"));
         set("reportDownloadBtn", T("Tải file report", "Download report file"));
+        set("reportImageBtn", T("Tải ảnh report", "Download report image"));
         set("reportCopyBtn", T("Sao chép tóm tắt", "Copy summary"));
         set("reportCloseBtn", T("Đóng", "Close"));
         var rcx = document.getElementById("reportCloseX");
@@ -1381,11 +1392,429 @@
           return !!ok;
         } catch (e) { return false; }
       }
+      /* ================= Xuất report dạng ẢNH (Canvas PNG) =================
+         Vẽ report thành ảnh PNG khổ lớn ngay trong trang bằng Canvas
+         thuần, không dùng thư viện ngoài: bề rộng logic 1080px, vẽ ở
+         độ phân giải gấp đôi (canvas thật 2160px) cho chữ nét khi gửi
+         qua Messenger/Zalo. Bố cục dùng chung cho cả 3 report: nền xám
+         nhạt, thẻ trắng bo góc, chữ PHO HOME đỏ, tiêu đề, dòng thông
+         tin, từng món một hàng (tên đậm, dòng phụ, thành tiền căn
+         phải), món còn 0 nền đỏ nhạt + vạch đỏ bên trái, món sắp hết
+         vạch vàng cam, tổng tiền đỏ ở cuối và chân trang cố định.
+         Ngôn ngữ trên ảnh đi theo nút đổi ngôn ngữ của trang; tên món,
+         đơn giá và dữ liệu gốc giữ nguyên. */
+      var IMG_RED = "#a4261b";
+      var IMG_RED_DARK = "#7e1a10";
+      var IMG_RED_TINT = "#f8ecea";
+      var IMG_AMBER = "#e8930c";
+      var IMG_AMBER_DARK = "#96690e";
+      var IMG_AMBER_BG = "#fbf1d3";
+      var IMG_TEXT = "#2a2724";
+      var IMG_DIM = "#6f6a64";
+      var IMG_BORDER = "#e3e1dc";
+      var IMG_BG = "#f4f4f2";
+      var IMG_FONT_STACK = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+      function imgFont(weight, size) { return weight + " " + size + "px " + IMG_FONT_STACK; }
+      function imgRR(ctx, x, y, w, h, r) {
+        r = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+      function imgWrapLines(ctx, text, maxW) {
+        var words = String(text == null ? "" : text).split(/\s+/).filter(function (w) { return w.length > 0; });
+        if (!words.length) return [""];
+        var lines = [], cur = "";
+        function pushWord(word) {
+          /* Một từ dài hơn cả dòng thì cắt theo ký tự cho khỏi tràn. */
+          while (word.length > 1 && ctx.measureText(word).width > maxW) {
+            var cut = word.length - 1;
+            while (cut > 1 && ctx.measureText(word.slice(0, cut)).width > maxW) cut--;
+            lines.push(word.slice(0, cut));
+            word = word.slice(cut);
+          }
+          return word;
+        }
+        words.forEach(function (w) {
+          var test = cur ? cur + " " + w : w;
+          if (ctx.measureText(test).width <= maxW) { cur = test; return; }
+          if (cur) lines.push(cur);
+          cur = pushWord(w);
+        });
+        if (cur) lines.push(cur);
+        return lines;
+      }
+      function imgFooterText() {
+        return T("Báo cáo tự tạo từ trang Shop 1 — Stocktake công khai · PHO HOME",
+                 "Auto-generated report from Shop 1 — Public stocktake · PHO HOME");
+      }
+      function imgSaveCanvas(canvas, filename, toastMsg) {
+        function fail() {
+          showToast(T("Tạo ảnh report không thành công — thử lại sau.", "Couldn't create the report image — please try again."));
+        }
+        function deliver(href, revoke) {
+          var a = document.createElement("a");
+          a.href = href;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(function () { if (revoke) URL.revokeObjectURL(href); a.remove(); }, 400);
+          showToast(toastMsg);
+        }
+        if (canvas.toBlob) {
+          canvas.toBlob(function (blob) {
+            if (!blob) { fail(); return; }
+            deliver(URL.createObjectURL(blob), true);
+          }, "image/png");
+        } else {
+          try { deliver(canvas.toDataURL("image/png"), false); } catch (e) { fail(); }
+        }
+      }
+      function imgReportDay() {
+        return new Date().toLocaleDateString("en-CA", { timeZone: "Australia/Sydney" });
+      }
+      /* Vẽ phần đầu dùng chung: brand đỏ, tiêu đề, dòng thông tin.
+         Trả về y tiếp theo (đã gồm đường kẻ dưới header). */
+      function imgDrawHeader(ctx, x, w, y, title, meta) {
+        ctx.textBaseline = "top";
+        ctx.textAlign = "left";
+        ctx.fillStyle = IMG_RED;
+        ctx.font = imgFont(800, 24);
+        ctx.fillText("PHO HOME · SHOP 1", x, y);
+        y += 36;
+        ctx.fillStyle = IMG_TEXT;
+        ctx.font = imgFont(800, 40);
+        var titleLines = imgWrapLines(ctx, title, w);
+        titleLines.forEach(function (ln) { ctx.fillText(ln, x, y); y += 50; });
+        y += 2;
+        ctx.fillStyle = IMG_DIM;
+        ctx.font = imgFont(500, 26);
+        var metaLines = imgWrapLines(ctx, meta, w);
+        metaLines.forEach(function (ln) { ctx.fillText(ln, x, y); y += 34; });
+        y += 16;
+        ctx.fillStyle = IMG_RED;
+        ctx.fillRect(x, y, w, 4);
+        y += 24;
+        return y;
+      }
+      function imgDrawFooter(ctx, x, w, y) {
+        ctx.fillStyle = IMG_BORDER;
+        ctx.fillRect(x, y, w, 2);
+        y += 16;
+        ctx.fillStyle = IMG_DIM;
+        ctx.font = imgFont(500, 22);
+        ctx.textBaseline = "top";
+        ctx.textAlign = "left";
+        var lines = imgWrapLines(ctx, imgFooterText(), w);
+        lines.forEach(function (ln) { ctx.fillText(ln, x, y); y += 30; });
+        return y;
+      }
+      function imgMeasureCtx() {
+        return document.createElement("canvas").getContext("2d");
+      }
+
+      /* --- Ảnh report hàng thiếu cho sếp ---
+         Cùng dữ liệu với bản xem trước (serverData.shortages), sắp
+         "Hết hàng" trước "Sắp hết"; đầu ảnh có 3 ô tổng kết như bản
+         xem trước; mỗi món có pill tình trạng màu và dòng phụ gồm số
+         còn lại, người báo, giờ báo, ghi chú (nếu có). */
+      function downloadBossReportImage() {
+        var d = bossReportData();
+        var W = 1080, SCALE = 2, MARGIN = 36, PAD = 44;
+        var cardX = MARGIN, cardW = W - MARGIN * 2;
+        var contentX = cardX + PAD, contentW = cardW - PAD * 2;
+        var F = {
+          name: imgFont(700, 30), sub: imgFont(500, 25), pill: imgFont(800, 21),
+          statNum: imgFont(800, 46), statLabel: imgFont(600, 20),
+          title: imgFont(800, 40), meta: imgFont(500, 26), brand: imgFont(800, 24),
+          foot: imgFont(500, 22), empty: imgFont(600, 30)
+        };
+        var title = T("Báo cáo hàng thiếu — PHO HOME Shop 1", "Shortage report — PHO HOME Shop 1");
+        var meta = T("Tạo lúc: ", "Generated: ") + d.generatedAt;
+        var mc = imgMeasureCtx();
+        /* Đo chiều cao trước để biết canvas cao bao nhiêu. */
+        mc.font = F.title;
+        var headerH = 36 + imgWrapLines(mc, title, contentW).length * 50 + 2;
+        mc.font = F.meta;
+        headerH += imgWrapLines(mc, meta, contentW).length * 34 + 16 + 4 + 24;
+        var STAT_H = 118;
+        var rows = d.sorted.map(function (s) {
+          var pillText = statusLabel(s.status);
+          mc.font = F.pill;
+          var pillW = Math.ceil(mc.measureText(pillText).width) + 36;
+          mc.font = F.name;
+          var nameLines = imgWrapLines(mc, s.item, contentW - pillW - 24 - 24);
+          var subParts = [
+            T("Còn: ", "Left: ") + (s.quantity || "—"),
+            T("Người báo: ", "Reporter: ") + (s.reporter || "—")
+          ];
+          var t = fmtServerTime(s.time);
+          if (t) subParts.push(t);
+          mc.font = F.sub;
+          var subLines = imgWrapLines(mc, subParts.join(" · "), contentW - 48);
+          var noteLines = [];
+          if (s.note) noteLines = imgWrapLines(mc, T("Ghi chú: ", "Note: ") + s.note, contentW - 48);
+          var h = 20 + nameLines.length * 38 + 8 + subLines.length * 34 + (noteLines.length ? 4 + noteLines.length * 34 : 0) + 18;
+          return { s: s, pillText: pillText, pillW: pillW, nameLines: nameLines, subLines: subLines, noteLines: noteLines, h: h };
+        });
+        var rowsH = 0;
+        rows.forEach(function (r) { rowsH += r.h + 12; });
+        var emptyH = d.total === 0 ? 96 + 12 : 0;
+        mc.font = F.foot;
+        var footerH = 16 + imgWrapLines(mc, imgFooterText(), contentW).length * 30;
+        var totalH = MARGIN * 2 + 40 + headerH + STAT_H + 20 + rowsH + emptyH + 10 + footerH + 36;
+
+        var canvas = document.createElement("canvas");
+        canvas.width = W * SCALE;
+        canvas.height = Math.ceil(totalH) * SCALE;
+        var ctx = canvas.getContext("2d");
+        ctx.scale(SCALE, SCALE);
+        ctx.fillStyle = IMG_BG;
+        ctx.fillRect(0, 0, W, totalH);
+        imgRR(ctx, cardX, MARGIN, cardW, totalH - MARGIN * 2, 24);
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+        var y = MARGIN + 40;
+        y = imgDrawHeader(ctx, contentX, contentW, y, title, meta);
+
+        /* 3 ô tổng kết */
+        var gap = 16;
+        var boxW = (contentW - gap * 2) / 3;
+        var stats = [
+          { num: d.total, label: T("Tổng món đang thiếu", "Total items low / out"), bg: "#ffffff", border: IMG_BORDER, numColor: IMG_TEXT, labelColor: IMG_DIM },
+          { num: d.outCount, label: T("Hết hàng — order gấp", "Out of stock — order urgently"), bg: IMG_RED_TINT, border: IMG_RED, numColor: IMG_RED, labelColor: IMG_RED_DARK },
+          { num: d.lowCount, label: T("Sắp hết", "Low stock"), bg: IMG_AMBER_BG, border: IMG_AMBER_DARK, numColor: IMG_AMBER_DARK, labelColor: IMG_AMBER_DARK }
+        ];
+        stats.forEach(function (st, i) {
+          var bx = contentX + i * (boxW + gap);
+          imgRR(ctx, bx, y, boxW, STAT_H, 16);
+          ctx.fillStyle = st.bg; ctx.fill();
+          ctx.strokeStyle = st.border; ctx.lineWidth = 2; ctx.stroke();
+          ctx.textAlign = "center";
+          ctx.textBaseline = "top";
+          ctx.fillStyle = st.numColor;
+          ctx.font = F.statNum;
+          ctx.fillText(String(st.num), bx + boxW / 2, y + 14);
+          ctx.fillStyle = st.labelColor;
+          ctx.font = F.statLabel;
+          var lblLines = imgWrapLines(ctx, st.label, boxW - 20).slice(0, 2);
+          lblLines.forEach(function (ln, j) { ctx.fillText(ln, bx + boxW / 2, y + 70 + j * 24); });
+          ctx.textAlign = "left";
+        });
+        y += STAT_H + 20;
+
+        if (d.total === 0) {
+          imgRR(ctx, contentX, y, contentW, 96, 16);
+          ctx.fillStyle = "#ffffff"; ctx.fill();
+          ctx.strokeStyle = IMG_BORDER; ctx.lineWidth = 2; ctx.stroke();
+          ctx.fillStyle = IMG_DIM;
+          ctx.font = F.empty;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(T("Hiện không có món nào đang thiếu", "Nothing is low right now"), contentX + contentW / 2, y + 48);
+          ctx.textAlign = "left";
+          ctx.textBaseline = "top";
+          y += 96 + 12;
+        } else {
+          rows.forEach(function (r) {
+            var s = r.s;
+            var isOut = s.status === "Hết hàng";
+            var isLow = s.status === "Sắp hết";
+            imgRR(ctx, contentX, y, contentW, r.h, 16);
+            ctx.fillStyle = isOut ? IMG_RED_TINT : isLow ? IMG_AMBER_BG : "#ffffff";
+            ctx.fill();
+            ctx.strokeStyle = IMG_BORDER; ctx.lineWidth = 1; ctx.stroke();
+            if (isOut || isLow) {
+              ctx.save();
+              imgRR(ctx, contentX, y, contentW, r.h, 16);
+              ctx.clip();
+              ctx.fillStyle = isOut ? IMG_RED : IMG_AMBER;
+              ctx.fillRect(contentX, y, 9, r.h);
+              ctx.restore();
+            }
+            var tx = contentX + 24;
+            var ty = y + 20;
+            ctx.fillStyle = IMG_TEXT;
+            ctx.font = F.name;
+            ctx.textBaseline = "top";
+            ctx.textAlign = "left";
+            r.nameLines.forEach(function (ln) { ctx.fillText(ln, tx, ty); ty += 38; });
+            ty += 8;
+            ctx.fillStyle = IMG_DIM;
+            ctx.font = F.sub;
+            r.subLines.forEach(function (ln) { ctx.fillText(ln, tx, ty); ty += 34; });
+            if (r.noteLines.length) {
+              ty += 4;
+              r.noteLines.forEach(function (ln) { ctx.fillText(ln, tx, ty); ty += 34; });
+            }
+            /* Pill tình trạng ở góc phải trên của hàng */
+            var pillX = contentX + contentW - r.pillW - 18;
+            var pillY = y + 18;
+            imgRR(ctx, pillX, pillY, r.pillW, 36, 18);
+            ctx.fillStyle = isOut ? IMG_RED : isLow ? IMG_AMBER : "#ececea";
+            ctx.fill();
+            ctx.fillStyle = (isOut || isLow) ? "#ffffff" : IMG_TEXT;
+            ctx.font = F.pill;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(r.pillText, pillX + r.pillW / 2, pillY + 19);
+            ctx.textAlign = "left";
+            ctx.textBaseline = "top";
+            y += r.h + 12;
+          });
+        }
+        y += 10;
+        imgDrawFooter(ctx, contentX, contentW, y);
+        imgSaveCanvas(canvas,
+          (lang === "en" ? "shortage-report-shop1-" : "report-hang-thieu-shop1-") + imgReportDay() + ".png",
+          T("Đã tải ảnh report hàng thiếu — gửi ảnh này cho sếp để order hàng.", "Shortage report image downloaded — send it to the boss for ordering."));
+      }
+
+      /* --- Ảnh report stocktake (tab Sydney & Packaging) ---
+         Lấy đúng số đang nhập trên bảng: chỉ món có số đặt > 0, món
+         còn tồn = 0 xếp trước; thành tiền từng món và tổng tiền đặt
+         ở cuối; nhấn màu theo tồn kho (0 = đỏ, ít hơn số đặt = vàng
+         cam). Chưa có món nào được đặt thì báo toast, không tạo ảnh. */
+      function stocktakeImageRows(listId) {
+        var rows = [];
+        rowsOf(listId).forEach(function (r) {
+          var c = calcOf(listId, r.key);
+          if (c.order != null && c.order > 0) rows.push({ r: r, c: c });
+        });
+        rows.sort(function (a, b) {
+          var az = a.c.stock === 0 ? 0 : 1;
+          var bz = b.c.stock === 0 ? 0 : 1;
+          return az - bz;
+        });
+        return rows;
+      }
+      function downloadStocktakeImage(listId) {
+        var list = listById(listId);
+        var data = stocktakeImageRows(listId);
+        if (!data.length) {
+          showToast(T("Chưa có món nào được đặt — chưa có gì để xuất ảnh report.", "Nothing has been ordered yet — there is nothing to export as an image report."));
+          return;
+        }
+        var tabName = listId === "sydney" ? "Sydney" : "Packaging";
+        var W = 1080, SCALE = 2, MARGIN = 36, PAD = 44;
+        var cardX = MARGIN, cardW = W - MARGIN * 2;
+        var contentX = cardX + PAD, contentW = cardW - PAD * 2;
+        var F = {
+          name: imgFont(700, 30), sub: imgFont(500, 25), amount: imgFont(800, 30),
+          title: imgFont(800, 40), meta: imgFont(500, 26),
+          totalLabel: imgFont(800, 32), totalValue: imgFont(800, 38), foot: imgFont(500, 22)
+        };
+        var title = T("Report stocktake — ", "Stocktake report — ") + tabName;
+        var meta = T("Người gửi: ", "Sent by: ") + (state.person || "—") + " · " + reportNowText();
+        var mc = imgMeasureCtx();
+        mc.font = F.title;
+        var headerH = 36 + imgWrapLines(mc, title, contentW).length * 50 + 2;
+        mc.font = imgFont(500, 26);
+        headerH += imgWrapLines(mc, meta, contentW).length * 34 + 16 + 4 + 24;
+        var totalCents = 0;
+        var rows = data.map(function (d2) {
+          totalCents += d2.c.costCents;
+          var amountText = d2.c.costCents > 0 ? money(d2.c.costCents) : "—";
+          mc.font = F.amount;
+          var amountW = Math.ceil(mc.measureText(amountText).width);
+          mc.font = F.name;
+          var nameLines = imgWrapLines(mc, d2.r.name, contentW - amountW - 24 - 28);
+          var sub = T("Còn: ", "On hand: ") + (d2.c.stock != null ? numStr(d2.c.stock) : "—")
+            + (d2.r.unit ? " " + d2.r.unit : "")
+            + " · " + T("Đặt: ", "Order: ") + numStr(d2.c.order)
+            + (d2.r.price != null ? " × " + money(Math.round(d2.r.price * 100)) : "");
+          mc.font = F.sub;
+          var subLines = imgWrapLines(mc, sub, contentW - 48);
+          var h = 20 + nameLines.length * 38 + 8 + subLines.length * 34 + 18;
+          var accent = d2.c.stock === 0 ? "out"
+            : (d2.c.stock != null && d2.c.stock < d2.c.order ? "low" : "");
+          return { d: d2, amountText: amountText, amountW: amountW, nameLines: nameLines, subLines: subLines, h: h, accent: accent };
+        });
+        var rowsH = 0;
+        rows.forEach(function (r) { rowsH += r.h + 12; });
+        var TOTAL_H = 94;
+        mc.font = F.foot;
+        var footerH = 16 + imgWrapLines(mc, imgFooterText(), contentW).length * 30;
+        var totalH = MARGIN * 2 + 40 + headerH + rowsH + 8 + TOTAL_H + 14 + footerH + 36;
+
+        var canvas = document.createElement("canvas");
+        canvas.width = W * SCALE;
+        canvas.height = Math.ceil(totalH) * SCALE;
+        var ctx = canvas.getContext("2d");
+        ctx.scale(SCALE, SCALE);
+        ctx.fillStyle = IMG_BG;
+        ctx.fillRect(0, 0, W, totalH);
+        imgRR(ctx, cardX, MARGIN, cardW, totalH - MARGIN * 2, 24);
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+        var y = MARGIN + 40;
+        y = imgDrawHeader(ctx, contentX, contentW, y, title, meta);
+        rows.forEach(function (r) {
+          var isOut = r.accent === "out";
+          var isLow = r.accent === "low";
+          imgRR(ctx, contentX, y, contentW, r.h, 16);
+          ctx.fillStyle = isOut ? IMG_RED_TINT : "#ffffff";
+          ctx.fill();
+          ctx.strokeStyle = IMG_BORDER; ctx.lineWidth = 1; ctx.stroke();
+          if (isOut || isLow) {
+            ctx.save();
+            imgRR(ctx, contentX, y, contentW, r.h, 16);
+            ctx.clip();
+            ctx.fillStyle = isOut ? IMG_RED : IMG_AMBER;
+            ctx.fillRect(contentX, y, 9, r.h);
+            ctx.restore();
+          }
+          var tx = contentX + 24;
+          var ty = y + 20;
+          ctx.fillStyle = IMG_TEXT;
+          ctx.font = F.name;
+          ctx.textBaseline = "top";
+          ctx.textAlign = "left";
+          r.nameLines.forEach(function (ln) { ctx.fillText(ln, tx, ty); ty += 38; });
+          ty += 8;
+          ctx.fillStyle = IMG_DIM;
+          ctx.font = F.sub;
+          r.subLines.forEach(function (ln) { ctx.fillText(ln, tx, ty); ty += 34; });
+          /* Thành tiền căn phải, ngang dòng tên đầu tiên */
+          ctx.fillStyle = r.d.c.costCents > 0 ? IMG_RED : IMG_DIM;
+          ctx.font = F.amount;
+          ctx.textAlign = "right";
+          ctx.fillText(r.amountText, contentX + contentW - 20, y + 20);
+          ctx.textAlign = "left";
+          y += r.h + 12;
+        });
+        y += 8;
+        ctx.fillStyle = IMG_BORDER;
+        ctx.fillRect(contentX, y, contentW, 2);
+        y += 18;
+        ctx.fillStyle = IMG_TEXT;
+        ctx.font = F.totalLabel;
+        ctx.textBaseline = "top";
+        ctx.textAlign = "left";
+        ctx.fillText(T("Tổng tiền đặt (", "Order total (") + rows.length + T(" món)", " items)"), contentX, y + 4);
+        ctx.fillStyle = IMG_RED;
+        ctx.font = F.totalValue;
+        ctx.textAlign = "right";
+        ctx.fillText(money(totalCents), contentX + contentW, y);
+        ctx.textAlign = "left";
+        y += TOTAL_H + 14;
+        imgDrawFooter(ctx, contentX, contentW, y);
+        imgSaveCanvas(canvas,
+          "report-stocktake-" + listId + "-" + imgReportDay() + ".png",
+          T("Đã tải ảnh report " + tabName + " — gửi ảnh này qua Messenger/Zalo là đọc rõ.", tabName + " report image downloaded — forward it via Messenger/Zalo and it stays readable."));
+      }
+
       (function bindReportButtons() {
         var open = document.getElementById("exportReportBtn");
         if (open) open.addEventListener("click", openReportPreview);
         var dl = document.getElementById("reportDownloadBtn");
         if (dl) dl.addEventListener("click", downloadReportFile);
+        var ib = document.getElementById("reportImageBtn");
+        if (ib) ib.addEventListener("click", downloadBossReportImage);
         var cp = document.getElementById("reportCopyBtn");
         if (cp) cp.addEventListener("click", copyReportSummary);
         var cx = document.getElementById("reportCloseX");
@@ -1818,6 +2247,12 @@
         andyBtn.setAttribute("aria-label", T("Gửi thẳng bảng stocktake " + list.label + " cho Andy", "Send the " + list.label + " stocktake straight to Andy"));
         andyBtn.addEventListener("click", function () { doSendToAndy(listId); });
         actions.appendChild(andyBtn);
+        var imgBtn = el("button", "image-export-btn", T("Xuất report dạng ảnh", "Export report as image"));
+        imgBtn.type = "button";
+        imgBtn.id = "exportImageBtn-" + listId;
+        imgBtn.setAttribute("aria-label", T("Xuất report dạng ảnh cho bảng " + list.label, "Export an image report for the " + list.label + " list"));
+        imgBtn.addEventListener("click", function () { downloadStocktakeImage(listId); });
+        actions.appendChild(imgBtn);
         var sendBtn = el("button", "send-btn");
         sendBtn.type = "button";
         sendBtn.id = "sendBtn-" + listId;
