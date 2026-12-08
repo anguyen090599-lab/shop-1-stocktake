@@ -895,7 +895,7 @@
       .invoice-block { margin-top: 0.75rem; border-top: 1px solid var(--border); padding-top: 0.75rem; display: flex; flex-direction: column; gap: 0.75rem; }
       .invoice-block .notice-ok { margin: 0; }
       .invoice-block .notice-ok a { color: inherit; font-weight: 700; }
-      /* Kho ảnh invoice đã lưu trong phiên (Lab) */
+      /* Kho ảnh invoice đã lưu (Lab) */
       .invoice-archive-list { list-style: none; margin: 0.5rem 0 0; padding: 0; }
       .invoice-archive-list li { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; padding: 0.5rem 0; font-size: 0.875rem; }
       .invoice-archive-list li + li { border-top: 1px solid var(--border); }
@@ -1191,7 +1191,9 @@
          reporter, items:[{item, quantity}], note } — ghi nhận stock
          chuyển thẳng giữa hai shop phụ, không qua Shop 1; GET
          ?action=list có thể trả thêm transfers để tab Chuyển hàng
-         và biểu đồ trong Lab hiện lại).
+         và biểu đồ trong Lab hiện lại; GET ?action=list cũng trả
+         invoices: toàn bộ invoice đã lưu trong kho dữ liệu để các
+         report đối chiếu).
          Dữ liệu lưu vào Sheet "Shop 1 — Dữ liệu stocktake". */
       var SERVER_URL = "https://script.google.com/macros/s/AKfycbycDbLAi5Ou8OV8mwVZQ2MLoY8LqJGvKe6QbwRB-WqVoVDh2CemOS9wTRGEaqVIouRJtg/exec";
 
@@ -1202,8 +1204,12 @@
                     các shop khác lấy từ email order 72 giờ gần nhất;
                     máy chủ cũ không trả trường này thì để null và
                     report giữ nguyên như trước.
-         demandUpdated: giờ cập nhật nhu cầu (chuỗi, có thể rỗng). */
-      var serverData = { loaded: false, error: false, shortages: [], messages: [], demand: null, demandUpdated: "", orders: [], transfers: [] };
+         demandUpdated: giờ cập nhật nhu cầu (chuỗi, có thể rỗng).
+         invoices: [{delivery, reporter, time, url}] — toàn bộ
+                    invoice đã lưu trong kho dữ liệu trên máy chủ;
+                    máy chủ cũ không trả trường này thì để mảng rỗng
+                    và report chỉ đối chiếu invoice của phiên này. */
+      var serverData = { loaded: false, error: false, shortages: [], messages: [], demand: null, demandUpdated: "", orders: [], transfers: [], invoices: [] };
 
       /* Mọi request đều có hạn giờ: nếu máy chủ Google treo hoặc mạng
          chập chờn, request tự hủy sau hạn giờ thay vì treo vô hạn,
@@ -1270,7 +1276,8 @@
       function liveDataSig() {
         return (serverData.loaded ? "1" : "0") + "|" + (serverData.error ? "1" : "0") + "|" +
           JSON.stringify(serverData.shortages) + "|" + JSON.stringify(serverData.messages) + "|" +
-          JSON.stringify(serverData.orders) + "|" + JSON.stringify(serverData.transfers);
+          JSON.stringify(serverData.orders) + "|" + JSON.stringify(serverData.transfers) + "|" +
+          JSON.stringify(serverData.invoices);
       }
       function refreshData() {
         if (refreshInFlight) return;
@@ -1287,6 +1294,7 @@
           serverData.demandUpdated = typeof data.demandUpdated === "string" ? data.demandUpdated : "";
           serverData.orders = Array.isArray(data.orders) ? data.orders : [];
           serverData.transfers = Array.isArray(data.transfers) ? data.transfers : [];
+          serverData.invoices = Array.isArray(data.invoices) ? data.invoices : [];
           var sig = liveDataSig();
           var changed = sig !== lastRenderSig;
           lastRenderSig = sig;
@@ -2104,11 +2112,13 @@
            đặt món này qua web, mấy lượt, tổng số lượng đã ghi.
          - Đơn email của shop phụ (serverData.demand): nhu cầu email
            72 giờ gần nhất do máy chủ tổng hợp (như dòng nhu cầu cũ).
-         - Invoice: các invoice đã lưu trong phiên mở trang này
-           (labState.invoiceArchive ở Kho 3D & Lab — máy chủ chưa
-           trả danh sách invoice về qua action=list, nên report chỉ
-           đối chiếu được các invoice đã lưu trong phiên; chưa có
-           thì ghi rõ thay vì bịa).
+         - Invoice: toàn bộ invoice đã lưu trong kho dữ liệu —
+           máy chủ trả kèm action=list (serverData.invoices), gộp
+           với invoice vừa lưu trong phiên mở trang này mà máy chủ
+           chưa kịp trả lại (labState.invoiceArchive ở Kho 3D &
+           Lab) qua allInvoices(). Invoice lưu dạng ảnh nên chỉ
+           đối chiếu được theo đợt hàng + ngày giao, không đọc
+           được từng món trong ảnh; chưa có thì ghi rõ thay vì bịa.
          - Tốc độ sử dụng: tính từ exchangeEvents() (đơn web +
            lượt chuyển giữa các shop): tổng số lượng đã trao đổi
            của món chia cho số ngày có dữ liệu -> lượng dùng/ngày,
@@ -2168,9 +2178,41 @@
           demand: xi.demand[k] || null
         };
       }
-      function sessionInvoices() {
-        if (typeof labState === "undefined" || !labState || !Array.isArray(labState.invoiceArchive)) return [];
-        return labState.invoiceArchive;
+      /* Chuẩn hoá một invoice từ máy chủ về cùng dạng với invoice
+         lưu trong phiên: {delivery, reporter, url, timeText}. Máy
+         chủ có thể trả giờ thô (time) hoặc giờ đã định dạng sẵn
+         (timeText) — nhận cả hai. */
+      function normalizeServerInvoice(inv) {
+        if (!inv || typeof inv !== "object") return null;
+        var timeText = "";
+        if (inv.time) timeText = fmtServerTime(inv.time) || String(inv.time);
+        else if (inv.timeText) timeText = String(inv.timeText);
+        return {
+          delivery: inv.delivery ? String(inv.delivery) : "",
+          reporter: inv.reporter ? String(inv.reporter) : "",
+          url: inv.url ? String(inv.url) : (inv.link ? String(inv.link) : ""),
+          timeText: timeText
+        };
+      }
+      /* Toàn bộ invoice đã lưu: danh sách máy chủ trả về (kho dữ
+         liệu bền, còn sau khi đóng trang) gộp với invoice vừa lưu
+         trong phiên này mà lần tải gần nhất chưa thấy; khử trùng
+         theo link ảnh, hoặc theo đợt hàng + giờ khi không có link. */
+      function allInvoices() {
+        var out = [];
+        var seen = {};
+        function push(a) {
+          if (!a) return;
+          var key = a.url ? "u:" + a.url : "d:" + (a.delivery || "") + "|" + (a.timeText || "");
+          if (seen[key]) return;
+          seen[key] = true;
+          out.push(a);
+        }
+        (serverData.invoices || []).forEach(function (inv) { push(normalizeServerInvoice(inv)); });
+        if (typeof labState !== "undefined" && labState && Array.isArray(labState.invoiceArchive)) {
+          labState.invoiceArchive.forEach(push);
+        }
+        return out;
       }
       function xrefWebLine(w) {
         var shops = Object.keys(w.shops);
@@ -2223,8 +2265,8 @@
         }).join("");
       }
       /* Mục "Đối chiếu với dữ liệu khác" ở cuối mỗi report: nhu
-         cầu shop phụ (chỉ report order), invoice đã lưu trong
-         phiên, và căn cứ tính tốc độ sử dụng. scope = "shortage"
+         cầu shop phụ (chỉ report order), invoice trong kho dữ
+         liệu, và căn cứ tính tốc độ sử dụng. scope = "shortage"
          hoặc listId ("sydney" / "packaging"); data là dữ liệu của
          đúng report đó (bossReportData / stocktakeReportData). */
       function xrefSummaryLines(scope, data, xi) {
@@ -2248,21 +2290,34 @@
           lines.push(T("Chưa có món nào nhập số đặt trong đơn này nên chưa đối chiếu được nhu cầu shop phụ.",
                        "No item has an order quantity in this report yet, so sub-shop demand can't be cross-checked."));
         }
-        var inv = sessionInvoices();
+        var inv = allInvoices();
         if (inv.length) {
-          var parts = inv.map(function (a) {
-            return invoiceDeliveryLabel(a.delivery) + (a.reporter ? " (" + a.reporter + ")" : "") + " · " + a.timeText;
+          /* Gộp theo đợt hàng: mỗi đợt ghi số invoice kèm giờ của
+             invoice mới nhất trong đợt (danh sách đi theo thứ tự
+             thời gian nên invoice sau cùng của đợt là mới nhất),
+             để sếp thấy đợt hàng nào đã có chứng từ đối chiếu. */
+          var byDelivery = {};
+          inv.forEach(function (a) {
+            var key = a.delivery || "Khác";
+            if (!byDelivery[key]) byDelivery[key] = { count: 0, latest: "" };
+            byDelivery[key].count++;
+            if (a.timeText) byDelivery[key].latest = a.timeText;
           });
-          lines.push(T("Invoice đã lưu trong phiên này: ", "Invoices saved this session: ") + parts.join("; ") + ".");
+          var parts = Object.keys(byDelivery).map(function (key) {
+            var g = byDelivery[key];
+            return invoiceDeliveryLabel(key) + " ×" + g.count
+              + (g.latest ? T(" (mới nhất ", " (latest ") + g.latest + ")" : "");
+          });
+          lines.push(T("Invoice trong kho dữ liệu: ", "Invoices in the archive: ") + parts.join("; ") + ".");
           if (scope === "sydney") {
             var hasFri = inv.some(function (a) { return a.delivery === "Thứ 6 — Hàng Sydney"; });
             lines.push(hasFri
-              ? T("Đã có invoice đợt Thứ 6 — Hàng Sydney trong phiên để đối chiếu với đơn này.", "The Fri — Sydney goods invoice is on file this session to check against this order.")
-              : T("Chưa thấy invoice đợt Thứ 6 — Hàng Sydney trong phiên này — kiểm tra lại khi hàng Sydney tới.", "No Fri — Sydney goods invoice in this session yet — check again when the Sydney delivery arrives."));
+              ? T("Đã có invoice đợt Thứ 6 — Hàng Sydney trong kho để đối chiếu với đơn này.", "The Fri — Sydney goods invoice is in the archive to check against this order.")
+              : T("Chưa thấy invoice đợt Thứ 6 — Hàng Sydney trong kho — kiểm tra lại khi hàng Sydney tới.", "No Fri — Sydney goods invoice in the archive yet — check again when the Sydney delivery arrives."));
           }
         } else {
-          lines.push(T("Invoice: chưa có invoice nào được lưu trong phiên mở trang này. Chụp invoice ở mục Kho 3D & Lab mỗi khi hàng tới, report sẽ đối chiếu tại đây.",
-                       "Invoices: none saved in this page session yet. Photo invoices in the 3D Store & Lab when goods arrive and reports will cross-check them here."));
+          lines.push(T("Invoice: chưa có invoice nào trong kho dữ liệu. Chụp invoice ở mục Kho 3D & Lab mỗi khi hàng tới, report sẽ đối chiếu tại đây.",
+                       "Invoices: none in the archive yet. Photo invoices in the 3D Store & Lab when goods arrive and reports will cross-check them here."));
         }
         if (xi.eventCount > 0) {
           lines.push(T("Tốc độ sử dụng tính từ " + xi.eventCount + " lượt món trao đổi (đơn web của shop phụ + lượt chuyển giữa các shop) trong " + xi.spanDays + " ngày gần nhất có dữ liệu.",
@@ -2511,8 +2566,8 @@
         }
         h += xrefSectionHTML(listId, d, d.xi);
         h += '<p class="r-foot">' + escapeHtml(T(
-          "Report lấy số đang nhập trong bảng stocktake " + tabName + " trên trang này, đối chiếu với danh sách báo thiếu, đơn web và đơn email của các shop phụ, invoice đã lưu trong phiên và tốc độ sử dụng tính từ dữ liệu trao đổi.",
-          "Built from the " + tabName + " stocktake table currently entered on this page, cross-checked against the shortage board, sub-shop web and email orders, invoices saved this session and usage speed from exchange data.")) + "</p>";
+          "Report lấy số đang nhập trong bảng stocktake " + tabName + " trên trang này, đối chiếu với danh sách báo thiếu, đơn web và đơn email của các shop phụ, invoice trong kho dữ liệu và tốc độ sử dụng tính từ dữ liệu trao đổi.",
+          "Built from the " + tabName + " stocktake table currently entered on this page, cross-checked against the shortage board, sub-shop web and email orders, invoices in the archive and usage speed from exchange data.")) + "</p>";
         h += "</div>";
         return h;
       }
@@ -2876,7 +2931,7 @@
         var waitLines = d.hasDemand ? imgWrapLines(mc, demandWaitingText(d.waitingCount), contentW) : [];
         var WAIT_H = waitLines.length ? waitLines.length * 34 + 12 : 0;
         /* Khối đối chiếu chéo dạng chữ nhỏ ngay dưới phần tổng kết:
-           đơn web của shop phụ, invoice đã lưu trong phiên và căn
+           đơn web của shop phụ, invoice trong kho dữ liệu và căn
            cứ tốc độ sử dụng — cùng nội dung với mục đối chiếu trong
            bản xem trước / file tải xuống. */
         var xiImg = buildXrefIndex();
@@ -3139,7 +3194,7 @@
         rows.forEach(function (r) { rowsH += r.h + 12; });
         var TOTAL_H = 94;
         /* Khối đối chiếu chéo dưới dòng tổng tiền: nhu cầu shop phụ
-           (web + email), invoice đã lưu trong phiên, tốc độ sử dụng
+           (web + email), invoice trong kho dữ liệu, tốc độ sử dụng
            — cùng nội dung với mục đối chiếu của report trong hộp
            xem trước. */
         var repData = stocktakeReportData(listId);
@@ -6830,16 +6885,19 @@
         sendBtn.id = "invoiceSendBtn";
         sendBtn.addEventListener("click", sendInvoice);
         inv.appendChild(sendBtn);
-        /* Các invoice đã lưu trong phiên mở trang này. */
-        if (labState.invoiceArchive.length > 0) {
-          var archTitle = el("span", "field-label", T("Đã lưu trong phiên này", "Saved this session"));
+        /* Toàn bộ invoice trong kho dữ liệu: danh sách máy chủ trả
+           về gộp với invoice vừa lưu trong phiên này — đúng kho mà
+           các report dùng để đối chiếu. */
+        var savedInvoices = allInvoices();
+        if (savedInvoices.length > 0) {
+          var archTitle = el("span", "field-label", T("Kho invoice đã lưu", "Saved invoices"));
           archTitle.style.marginTop = "0.25rem";
           inv.appendChild(archTitle);
           var archList = el("ul", "invoice-archive-list");
-          labState.invoiceArchive.slice().reverse().forEach(function (a) {
+          savedInvoices.slice().reverse().forEach(function (a) {
             var li = el("li");
             var main = el("span", "ia-main");
-            main.textContent = invoiceDeliveryLabel(a.delivery) + " · " + a.reporter;
+            main.textContent = invoiceDeliveryLabel(a.delivery) + (a.reporter ? " · " + a.reporter : "");
             if (a.url) {
               main.appendChild(document.createTextNode(" · "));
               var link = el("a", null, T("Xem ảnh", "View photo"));
