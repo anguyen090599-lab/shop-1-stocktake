@@ -4029,13 +4029,130 @@
       }
 
       /* Từ đệm thường dính vào câu nói, không thuộc tên món. */
-      var VOICE_FILLERS = ["het hang", "sap het", "bao thieu", "bao hang thieu", "can them", "toi can", "minh can", "cho toi", "cho minh", "mon", "hang", "da nhap lai", "nhap lai", "out of stock", "low stock", "report", "please", "pls"];
+      var VOICE_FILLERS = ["het hang", "sap het", "bao thieu", "bao hang thieu", "can them", "toi can", "minh can", "cho toi", "cho minh", "mon", "hang", "da nhap lai", "nhap lai", "thuc pham", "het", "out of stock", "low stock", "report", "please", "pls"];
       function voiceTokens(text) {
         var q = norm(String(text || "")).replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
         VOICE_FILLERS.forEach(function (f) {
           q = (" " + q + " ").split(" " + f + " ").join(" ").trim();
         });
         return q.split(" ").filter(function (w) { return w.length > 0; });
+      }
+      /* Tên món trong catalog là tiếng Anh, nhưng nhân viên nói
+         tiếng Việt thuần (“gạo”, “trứng”, “thịt bò”, “nước rửa
+         chén”, “coca”…) thì không token nào trùng với tên tiếng Anh
+         nên trước đây không bao giờ khớp — đây là lỗ hổng khiến
+         giọng nói nghe được mà vẫn báo “chưa khớp món nào”. Bảng
+         dưới đây dịch cách gọi tiếng Việt thông dụng của bếp sang
+         từ khóa tiếng Anh trong catalog TRƯỚC khi khớp: cụm nhiều
+         từ xét trước (vd “nước rửa chén” phải dịch nguyên cụm,
+         không dịch từng chữ), rồi mới tới từ đơn. Mọi khóa đều đã
+         qua norm() (không dấu). Từ nào tiếng Việt nói ra vẫn trùng
+         tiếng Anh (mayo, pate, salt…) thì không cần khai ở đây. */
+      var VOICE_VI_PHRASES = {
+        "nuoc rua chen": "dishwashing liquid",
+        "nuoc rua tay": "hand soap",
+        "nuoc lau san": "floor cleaner",
+        "nuoc lau kinh": "glass cleaner",
+        "nuoc cot dua": "coconut cream",
+        "nuoc tuong": "thin soy sauce",
+        "nuoc mam": "fish sauce",
+        "nuoc ngot": "coke",
+        "tuong ot": "chilli sauce",
+        "tuong den": "hoi sin sauce",
+        "dau hao": "oyster sauce",
+        "dau an": "oil",
+        "dau me": "sesame oil",
+        "bot ngot": "msg",
+        "bot mi": "flour",
+        "duong phen": "rock sugar",
+        "thit bo": "beef",
+        "thit ga": "chicken",
+        "thit heo": "pork",
+        "thit ba chi": "pork belly",
+        "gao": "jasmine rice",
+        "banh pho": "rice noodles",
+        "hu tieu": "hu tieu sai gon",
+        "mi trung": "egg noodles",
+        "cha gio": "pork spring rolls",
+        "hoanh thanh": "wonton soup",
+        "dau hu": "tofu",
+        "sua tuoi": "full cream milk",
+        "sua dac": "milk",
+        "ca phe": "coffee beans",
+        "ca rot": "carrot",
+        "ca chua": "tomato",
+        "xa lach": "lettuce",
+        "dua leo": "cucumber",
+        "dua chuot": "cucumber",
+        "hanh tay": "brown onion",
+        "hanh la": "spring onion",
+        "hanh phi": "fried onion",
+        "toi bam": "minced garlic",
+        "gia song": "bean sprout",
+        "gia do": "bean sprout",
+        "bap cai": "wombok",
+        "nam kho": "dried mushroom",
+        "moc nhi": "fungus",
+        "khan giay": "paper towel",
+        "giay an": "napkin",
+        "giay bac": "foil",
+        "mang boc": "cling wrap",
+        "gang tay": "gloves",
+        "tui nilon": "carry bag",
+        "tui dung": "carry bag",
+        "rac lon": "bin liner",
+        "dua tre": "bamboo chopsticks",
+        "sa bam": "lemongrass mince",
+        "sa te": "chilli oil",
+        "thit lon": "pork",
+        "toi": "garlic peeled",
+        "sa": "lemongrass mince",
+        "ot": "red chilli",
+        "sua": "full cream milk",
+        "tieu": "black pepper",
+        "tom yum": "tom yum paste"
+      };
+      var VOICE_VI_WORDS = {
+        "gao": "rice",
+        "trung": "egg",
+        "coca": "coke",
+        "bo": "beef",
+        "ga": "chicken",
+        "heo": "pork",
+        "tom": "prawn",
+        "duong": "sugar",
+        "muoi": "salt",
+        "toi": "garlic",
+        "chanh": "lemon",
+        "nam": "mushroom",
+        "bun": "vermicelli",
+        "pho": "pho",
+        "tra": "tea",
+        "kem": "cream",
+        "dau": "oil",
+        "gia": "bean sprout",
+        "rau": "lettuce",
+        "thia": "spoon",
+        "muong": "spoon",
+        "dua": "chopsticks",
+        "hop": "container",
+        "ly": "cup",
+        "coc": "cup",
+        "khan": "towel",
+        "tui": "carry bag"
+      };
+      /* Mở rộng câu đã nghe: thay cụm tiếng Việt trước (khóa dài
+         trước để cụm dài thắng cụm ngắn lồng nhau), rồi thay từng
+         từ đơn còn lại. Chỉ thay khi từ/cụm khớp nguyên vẹn giữa
+         hai khoảng trắng, tránh dịch nhầm một phần của từ khác. */
+      function expandVietnamese(tokens) {
+        var q = " " + tokens.join(" ") + " ";
+        Object.keys(VOICE_VI_PHRASES).sort(function (a, b) { return b.length - a.length; }).forEach(function (k) {
+          q = q.split(" " + k + " ").join(" " + VOICE_VI_PHRASES[k] + " ");
+        });
+        return q.trim().split(" ").filter(function (w) { return w.length > 0; }).map(function (w) {
+          return VOICE_VI_WORDS[w] || w;
+        });
       }
       /* Khớp một câu nghe được với catalog: đúng chuỗi con thì lấy
          ngay; không thì chấm điểm theo số từ trùng (từ dài ≥2 ký tự),
@@ -4045,6 +4162,10 @@
       function matchCatalogItem(text) {
         var tokens = voiceTokens(text);
         if (!tokens.length) return null;
+        /* Dịch cách gọi tiếng Việt sang từ khóa tiếng Anh của
+           catalog rồi mới khớp; câu thuần tiếng Anh không có từ
+           nào trong bảng dịch nên đi qua nguyên vẹn. */
+        tokens = expandVietnamese(tokens);
         var q = tokens.join(" ");
         var names = [];
         Object.keys(CATALOG).forEach(function (c) {
@@ -4052,15 +4173,32 @@
         });
         /* Chuỗi con chỉ tin khi câu nói đủ dài (≥3 ký tự): nói “gà”
            (ga) mà khớp “Garlic” thì sai hẳn món. Nhiều món cùng chứa
-           chuỗi (rice, coke…) thì lấy tên ngắn nhất — sát nghĩa nhất. */
+           chuỗi (rice, coke…) thì lấy tên ngắn nhất — sát nghĩa nhất.
+           Ưu tiên khớp NGUYÊN TỪ (đứng độc lập giữa hai khoảng
+           trắng) trước khớp chuỗi con thô: nói “tiêu” (pepper) mà
+           khớp chuỗi con sẽ trúng “Peppermint tea bags”, nói “giấy
+           bạc” (foil) sẽ trúng món “oil” — cả hai đều sai hẳn món
+           dù nghe rất “có vẻ khớp”. */
         var exact = null;
         if (q.length >= 3) {
+          var exactWord = null, exactWordRev = null;
+          var qPad = " " + q + " ";
           names.forEach(function (n) {
             var nn = norm(n);
-            if (nn.indexOf(q) !== -1 || q.indexOf(nn) !== -1) {
+            var nnPad = " " + nn.replace(/[^a-z0-9]+/g, " ").replace(/\s+/g, " ") + " ";
+            if (nnPad.indexOf(qPad) !== -1) {
+              /* Câu nói nằm nguyên vẹn trong tên món: tin nhất. */
+              if (!exactWord || n.length < exactWord.length) exactWord = n;
+            } else if (qPad.indexOf(nnPad) !== -1) {
+              /* Tên món nằm trong câu nói dài hơn (nói thừa chữ):
+                 chỉ dùng khi không món nào khớp chiều trên, kẻo món
+                 tên ngắn như “oil” nuốt mất “chilli oil”. */
+              if (!exactWordRev || n.length < exactWordRev.length) exactWordRev = n;
+            } else if (nn.indexOf(q) !== -1 || q.indexOf(nn) !== -1) {
               if (!exact || n.length < exact.length) exact = n;
             }
           });
+          exact = exactWord || exactWordRev || exact;
         }
         if (exact) return exact;
         var best = null, bestHit = 0, bestCover = 0;
