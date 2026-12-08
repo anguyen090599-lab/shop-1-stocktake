@@ -2235,12 +2235,19 @@
       function makeDraggable(chip, name) {
         chip.addEventListener("pointerdown", function (e) {
           e.preventDefault();
+          var pointerId = e.pointerId;
           var startX = e.clientX, startY = e.clientY;
           var dx = 0, dy = 0, moved = false;
           chip.classList.add("dragging");
-          chip.setPointerCapture(e.pointerId);
           var basket = document.getElementById("dropBasket");
+          /* Không dùng setPointerCapture: iOS Safari hay bỏ qua nó với
+             touch, khiến trình duyệt giành lại cử chỉ để cuộn trang.
+             Thay vào đó gắn pointermove/up lên window trong lúc kéo,
+             và chặn touchmove (passive: false + preventDefault) để
+             trang không cuộn theo ngón tay. */
+          function blockTouch(ev) { ev.preventDefault(); }
           function move(ev) {
+            if (ev.pointerId !== pointerId) return;
             dx = ev.clientX - startX; dy = ev.clientY - startY;
             if (Math.abs(dx) + Math.abs(dy) > 4) moved = true;
             chip.style.transform = "translate(" + dx + "px," + dy + "px) rotate(" + (dx * 0.04) + "deg)";
@@ -2250,9 +2257,11 @@
             }
           }
           function up(ev) {
-            chip.removeEventListener("pointermove", move);
-            chip.removeEventListener("pointerup", up);
-            chip.removeEventListener("pointercancel", up);
+            if (ev.pointerId !== pointerId) return;
+            window.removeEventListener("pointermove", move);
+            window.removeEventListener("pointerup", up);
+            window.removeEventListener("pointercancel", up);
+            window.removeEventListener("touchmove", blockTouch);
             chip.classList.remove("dragging");
             if (basket) basket.classList.remove("over");
             var r = basket ? basket.getBoundingClientRect() : null;
@@ -2269,9 +2278,10 @@
               chip.style.transform = "";
             }
           }
-          chip.addEventListener("pointermove", move);
-          chip.addEventListener("pointerup", up);
-          chip.addEventListener("pointercancel", up);
+          window.addEventListener("pointermove", move);
+          window.addEventListener("pointerup", up);
+          window.addEventListener("pointercancel", up);
+          window.addEventListener("touchmove", blockTouch, { passive: false });
         });
       }
       function landInBasket(name, chip) {
@@ -2327,18 +2337,25 @@
       function makeSwipeable(card) {
         card.addEventListener("pointerdown", function (e) {
           e.preventDefault();
+          var pointerId = e.pointerId;
           var startX = e.clientX, dx = 0;
-          card.setPointerCapture(e.pointerId);
           card.style.cursor = "grabbing";
+          /* Như makeDraggable: không setPointerCapture (iOS Safari hay
+             bỏ qua với touch); gắn pointermove/up lên window trong lúc
+             vuốt và chặn touchmove để trang không cuộn theo ngón tay. */
+          function blockTouch(ev) { ev.preventDefault(); }
           function move(ev) {
+            if (ev.pointerId !== pointerId) return;
             dx = ev.clientX - startX;
             card.style.transform = "translateX(" + dx + "px) rotate(" + (dx * 0.05) + "deg)";
             card.style.background = dx > 40 ? "var(--green-bg)" : dx < -40 ? "var(--accent-tint)" : "var(--surface)";
           }
-          function up() {
-            card.removeEventListener("pointermove", move);
-            card.removeEventListener("pointerup", up);
-            card.removeEventListener("pointercancel", up);
+          function up(ev) {
+            if (ev && ev.pointerId !== pointerId) return;
+            window.removeEventListener("pointermove", move);
+            window.removeEventListener("pointerup", up);
+            window.removeEventListener("pointercancel", up);
+            window.removeEventListener("touchmove", blockTouch);
             card.style.cursor = "grab";
             if (dx > 80) swipeDecide(1, card);
             else if (dx < -80) swipeDecide(-1, card);
@@ -2349,9 +2366,10 @@
               };
             } else { card.style.transform = ""; card.style.background = "var(--surface)"; }
           }
-          card.addEventListener("pointermove", move);
-          card.addEventListener("pointerup", up);
-          card.addEventListener("pointercancel", up);
+          window.addEventListener("pointermove", move);
+          window.addEventListener("pointerup", up);
+          window.addEventListener("pointercancel", up);
+          window.addEventListener("touchmove", blockTouch, { passive: false });
         });
       }
       function swipeDecide(dir, cardEl) {
