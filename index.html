@@ -286,7 +286,7 @@
       .story-fill-track { margin-top: 0.25rem; height: 0.625rem; border-radius: 9999px; background: var(--surface-alt); border: 1px solid var(--border); overflow: hidden; }
       .story-fill-bar { height: 100%; width: 0%; background: var(--accent); border-radius: 9999px; transition: width 0.5s cubic-bezier(0.22,0.9,0.32,1); }
 
-      /* ---------- Lab: 3D warehouse, drag, swipe, voice, scan ---------- */
+      /* ---------- Lab: 3D warehouse, drag, swipe, voice, invoice ---------- */
       #warehouseMount { height: 300px; width: 100%; border: 1px solid var(--border); border-radius: 0.75rem; background: var(--surface); overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
       #warehouseMount canvas { display: block; }
       .wh-legend { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-top: 0.75rem; }
@@ -331,7 +331,10 @@
       }
       .tool-btn.listening { border-color: var(--accent); background: var(--accent-tint); color: var(--accent-strong); }
       .tool-btn svg { flex-shrink: 0; }
-      #scanVideo { width: 100%; border-radius: 0.75rem; background: #111; margin-top: 0.75rem; max-height: 16rem; object-fit: cover; }
+      #invoicePreview { width: 100%; border-radius: 0.75rem; max-height: 20rem; object-fit: contain; background: var(--surface-alt); border: 1px solid var(--border); }
+      .invoice-block { margin-top: 0.75rem; border-top: 1px solid var(--border); padding-top: 0.75rem; display: flex; flex-direction: column; gap: 0.75rem; }
+      .invoice-block .notice-ok { margin: 0; }
+      .invoice-block .notice-ok a { color: inherit; font-weight: 700; }
       .story-steps { position: relative; margin-top: 0.5rem; padding-left: 1.5rem; }
       .story-steps::before { content: ""; position: absolute; left: 0.4375rem; top: 0.5rem; bottom: 0.5rem; width: 3px; border-radius: 9999px; background: var(--surface-alt); }
       .story-line-fill { position: absolute; left: 0.4375rem; top: 0.5rem; width: 3px; border-radius: 9999px; background: var(--accent); height: 0%; }
@@ -457,7 +460,9 @@
       /* ===== Máy chủ Apps Script + Google Sheet =====
          GET  ?action=list -> { ok, data: { shortages, messages } }
          POST JSON (Content-Type: text/plain) với các action
-         reportShortage / sendStocktake / sendMessage.
+         reportShortage / sendStocktake / sendMessage / saveInvoice
+         (saveInvoice: backend lưu ảnh invoice vào Drive, ghi Sheet,
+         trả { ok:true, url }).
          Dữ liệu lưu vào Sheet "Shop 1 — Dữ liệu stocktake". */
       var SERVER_URL = "https://script.google.com/macros/s/AKfycbycDbLAi5Ou8OV8mwVZQ2MLoY8LqJGvKe6QbwRB-WqVoVDh2CemOS9wTRGEaqVIouRJtg/exec";
 
@@ -1888,7 +1893,7 @@
         return set;
       }
 
-      var labState = { swipeIndex: 0, basket: [], voiceMsg: "", scanMsg: "", whStarted: false };
+      var labState = { swipeIndex: 0, basket: [], voiceMsg: "", whStarted: false, invoiceFile: null, invoicePreviewUrl: "", invoiceDelivery: "", invoiceMsg: "", invoiceSent: null };
       var whPulse = { meshes: {}, raf: 0, renderer: null, scene: null, camera: null, group: null, running: false };
 
       function renderLab() {
@@ -1914,7 +1919,7 @@
         renderWhLegend();
         startWarehouse(mount);
 
-        /* --- Voice + barcode tools --- */
+        /* --- Voice + invoice tools --- */
         var s2 = el("section", "block-loose");
         s2.appendChild(el("div", "section-head")).appendChild(el("h2", null, T("Báo thiếu nhanh", "Quick report")));
         var tools = el("div", "card spot-card");
@@ -1925,27 +1930,73 @@
         micBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg><span>' + T("Nói tên món", "Say the item name") + "</span>";
         micBtn.addEventListener("click", startVoiceReport);
         row.appendChild(micBtn);
-        var scanBtn = el("button", "tool-btn magnetic");
-        scanBtn.type = "button";
-        scanBtn.id = "scanBtn";
-        scanBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></svg><span>' + T("Quét mã vạch", "Scan barcode") + "</span>";
-        scanBtn.addEventListener("click", toggleScan);
-        row.appendChild(scanBtn);
+        var invoiceBtn = el("button", "tool-btn magnetic");
+        invoiceBtn.type = "button";
+        invoiceBtn.id = "invoiceBtn";
+        invoiceBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>' + T("Chụp hình invoice khi hàng tới", "Photo the invoice when goods arrive") + "</span>";
+        invoiceBtn.addEventListener("click", openInvoiceCamera);
+        row.appendChild(invoiceBtn);
         tools.appendChild(row);
         var vmsg = el("p", "lab-note");
         vmsg.id = "voiceMsg";
         vmsg.textContent = labState.voiceMsg;
         tools.appendChild(vmsg);
-        var video = document.createElement("video");
-        video.id = "scanVideo";
-        video.hidden = true;
-        video.setAttribute("playsinline", "");
-        video.muted = true;
-        tools.appendChild(video);
-        var smsg = el("p", "lab-note");
-        smsg.id = "scanMsg";
-        smsg.textContent = labState.scanMsg;
-        tools.appendChild(smsg);
+        var inv = el("div", "invoice-block");
+        var fileInput = document.createElement("input");
+        fileInput.type = "file";
+        fileInput.id = "invoiceFile";
+        fileInput.accept = "image/*";
+        fileInput.setAttribute("capture", "environment");
+        fileInput.hidden = true;
+        fileInput.addEventListener("change", onInvoicePicked);
+        inv.appendChild(fileInput);
+        var preview = el("img");
+        preview.id = "invoicePreview";
+        preview.alt = T("Ảnh invoice vừa chụp", "Invoice photo just taken");
+        if (labState.invoiceFile) {
+          if (labState.invoicePreviewUrl) URL.revokeObjectURL(labState.invoicePreviewUrl);
+          labState.invoicePreviewUrl = URL.createObjectURL(labState.invoiceFile);
+          preview.src = labState.invoicePreviewUrl;
+        } else {
+          preview.hidden = true;
+        }
+        inv.appendChild(preview);
+        inv.appendChild(el("span", "field-label", T("Đợt hàng", "Delivery")));
+        var dRow = el("div", "chip-row");
+        dRow.style.marginTop = "0";
+        INVOICE_DELIVERIES.forEach(function (dv) {
+          var chip = el("button", "chip" + (labState.invoiceDelivery === dv ? " selected" : ""), invoiceDeliveryLabel(dv));
+          chip.type = "button";
+          chip.addEventListener("click", function () {
+            labState.invoiceDelivery = dv;
+            dRow.querySelectorAll(".chip").forEach(function (c) { c.classList.remove("selected"); });
+            chip.classList.add("selected");
+          });
+          dRow.appendChild(chip);
+        });
+        inv.appendChild(dRow);
+        inv.appendChild(el("span", "field-label", T("Người gửi", "Sent by")));
+        var pWrap = el("div");
+        buildPersonPicker(pWrap, function () {
+          if (labState.invoiceMsg) {
+            labState.invoiceMsg = "";
+            var mm = document.getElementById("invoiceMsg");
+            if (mm) mm.textContent = "";
+          }
+        });
+        inv.appendChild(pWrap);
+        var imsg = el("p", "lab-note");
+        imsg.id = "invoiceMsg";
+        imsg.style.margin = "0";
+        imsg.textContent = labState.invoiceMsg;
+        inv.appendChild(imsg);
+        if (labState.invoiceSent) inv.appendChild(invoiceDoneNote());
+        var sendBtn = el("button", "primary-btn magnetic", T("Gửi invoice cho Andy", "Send invoice to Andy"));
+        sendBtn.type = "button";
+        sendBtn.id = "invoiceSendBtn";
+        sendBtn.addEventListener("click", sendInvoice);
+        inv.appendChild(sendBtn);
+        tools.appendChild(inv);
         s2.appendChild(tools);
         panel.appendChild(s2);
 
@@ -2388,56 +2439,155 @@
         try { rec.start(); } catch (e) { if (btn) btn.classList.remove("listening"); }
       }
 
-      /* --- Barcode scan: camera + BarcodeDetector, có nút dừng --- */
-      var scanStream = null, scanTimer = null;
-      function stopScan() {
-        if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
-        if (scanStream) { scanStream.getTracks().forEach(function (t) { t.stop(); }); scanStream = null; }
-        var v = document.getElementById("scanVideo");
-        if (v) { v.hidden = true; v.srcObject = null; }
-        var b = document.getElementById("scanBtn");
-        if (b) b.querySelector("span").textContent = T("Quét mã vạch", "Scan barcode");
+      /* --- Invoice photo: chụp invoice khi hàng tới, nén ảnh rồi gửi
+         POST saveInvoice về máy chủ; backend lưu ảnh vào Drive + ghi
+         Sheet và trả { ok:true, url }. Giá trị đợt hàng gửi lên luôn
+         là tiếng Việt để khớp dữ liệu Sheet, chỉ nhãn hiển thị dịch. --- */
+      var INVOICE_DELIVERIES = ["Thứ 2 — Gà/Bò", "Thứ 5 — Heo/Xà lách", "Thứ 6 — Hàng Sydney", "Khác"];
+      function invoiceDeliveryLabel(v) {
+        if (v === "Thứ 2 — Gà/Bò") return T("Thứ 2 — Gà/Bò", "Mon — Chicken/Beef");
+        if (v === "Thứ 5 — Heo/Xà lách") return T("Thứ 5 — Heo/Xà lách", "Thu — Pork/Lettuce");
+        if (v === "Thứ 6 — Hàng Sydney") return T("Thứ 6 — Hàng Sydney", "Fri — Sydney goods");
+        return T("Khác", "Other");
       }
-      function toggleScan() {
-        if (scanStream) { stopScan(); return; }
-        var msg = document.getElementById("scanMsg");
-        var video = document.getElementById("scanVideo");
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          labState.scanMsg = T("Trình duyệt này không mở được camera — hãy mở trang bằng Chrome/Safari trực tiếp (không mở trong Messenger).", "This browser can't open the camera — open the page directly in Chrome/Safari (not inside Messenger).");
-          if (msg) msg.textContent = labState.scanMsg;
+      function openInvoiceCamera() {
+        var input = document.getElementById("invoiceFile");
+        if (input) input.click();
+      }
+      function onInvoicePicked(ev) {
+        var input = ev.target;
+        var f = input.files && input.files[0];
+        if (!f) return;
+        labState.invoiceFile = f;
+        labState.invoiceSent = null;
+        var done = document.getElementById("invoiceDone");
+        if (done) done.remove();
+        labState.invoiceMsg = T("Đã có ảnh invoice — chọn đợt hàng và người gửi, rồi bấm “Gửi invoice cho Andy”.", "Invoice photo ready — pick the delivery and your name, then tap “Send invoice to Andy”.");
+        var img = document.getElementById("invoicePreview");
+        if (img) {
+          if (labState.invoicePreviewUrl) URL.revokeObjectURL(labState.invoicePreviewUrl);
+          labState.invoicePreviewUrl = URL.createObjectURL(f);
+          img.src = labState.invoicePreviewUrl;
+          img.hidden = false;
+        }
+        var m = document.getElementById("invoiceMsg");
+        if (m) m.textContent = labState.invoiceMsg;
+        input.value = "";
+      }
+      function invoiceFilename() {
+        var f = labState.invoiceFile;
+        var base = f && f.name ? f.name.replace(/\.[^.]+$/, "") : "";
+        base = base.replace(/[^\w\- ]+/g, "").trim();
+        return (base || "invoice") + ".jpg";
+      }
+      /* Nén ảnh bằng canvas: cạnh dài nhất 1600px, JPEG chất lượng 0.82. */
+      function compressInvoiceImage(file) {
+        return new Promise(function (resolve, reject) {
+          var url = URL.createObjectURL(file);
+          var img = new Image();
+          img.onload = function () {
+            try {
+              var w = img.naturalWidth || img.width;
+              var h = img.naturalHeight || img.height;
+              var scale = Math.min(1, 1600 / Math.max(w, h));
+              var canvas = document.createElement("canvas");
+              canvas.width = Math.max(1, Math.round(w * scale));
+              canvas.height = Math.max(1, Math.round(h * scale));
+              var ctx = canvas.getContext("2d");
+              ctx.fillStyle = "#ffffff";
+              ctx.fillRect(0, 0, canvas.width, canvas.height);
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+              URL.revokeObjectURL(url);
+              resolve(canvas.toDataURL("image/jpeg", 0.82));
+            } catch (e) {
+              URL.revokeObjectURL(url);
+              reject(e);
+            }
+          };
+          img.onerror = function () {
+            URL.revokeObjectURL(url);
+            reject(new Error("image load failed"));
+          };
+          img.src = url;
+        });
+      }
+      function invoiceDoneNote() {
+        var s = labState.invoiceSent;
+        var box = el("div", "notice-ok");
+        box.id = "invoiceDone";
+        box.textContent = T(
+          "Đã gửi invoice đợt " + s.delivery + " (người gửi: " + s.reporter + "). Ảnh đã lưu trong Drive để Andy xem.",
+          "Invoice sent for the " + invoiceDeliveryLabel(s.delivery) + " delivery (sent by " + s.reporter + "). The photo is saved in Drive for Andy to view.");
+        if (s.url) {
+          box.appendChild(document.createTextNode(" "));
+          var a = el("a", null, T("Xem ảnh", "View photo"));
+          a.href = s.url;
+          a.target = "_blank";
+          a.rel = "noopener";
+          box.appendChild(a);
+        }
+        return box;
+      }
+      function sendInvoice() {
+        var msgEl = document.getElementById("invoiceMsg");
+        function setMsg(t) {
+          labState.invoiceMsg = t;
+          if (msgEl) msgEl.textContent = t;
+        }
+        if (!labState.invoiceFile) {
+          setMsg(T("Chưa có ảnh — bấm nút “Chụp hình invoice khi hàng tới” để chụp invoice trước.", "No photo yet — tap “Photo the invoice when goods arrive” to take the invoice photo first."));
           return;
         }
-        navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } }).then(function (stream) {
-          scanStream = stream;
-          video.srcObject = stream;
-          video.hidden = false;
-          video.play();
-          var b = document.getElementById("scanBtn");
-          if (b) b.querySelector("span").textContent = T("Dừng quét", "Stop scanning");
-          labState.scanMsg = T("Đang mở camera — đưa mã vạch trên thùng hàng vào khung hình.", "Camera open — hold the barcode on the carton in frame.");
-          if (msg) msg.textContent = labState.scanMsg;
-          if (!("BarcodeDetector" in window)) {
-            labState.scanMsg = T("Camera đã mở, nhưng trình duyệt này không có bộ đọc mã vạch built-in (Chrome Android có). Bạn vẫn xem được hình camera; hãy gõ tên món ở tab Hàng đang thiếu.", "Camera is open, but this browser has no built-in barcode reader (Chrome on Android does). You can still see the camera view; type the item in the Low stock tab instead.");
-            if (msg) msg.textContent = labState.scanMsg;
-            return;
-          }
-          var detector = new window.BarcodeDetector({ formats: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "qr_code"] });
-          scanTimer = setInterval(function () {
-            if (video.readyState < 2) return;
-            detector.detect(video).then(function (codes) {
-              if (!codes || !codes.length) return;
-              var code = codes[0].rawValue;
-              stopScan();
-              labState.scanMsg = T("Đã quét được mã: " + code + ". Catalog Shop 1 lưu theo tên món chứ không lưu mã vạch, nên hãy đối chiếu tên in trên thùng rồi chọn món ở tab Hàng đang thiếu.", "Scanned code: " + code + ". Shop 1's catalog is stored by item name, not barcode, so match the name printed on the carton and pick the item in the Low stock tab.");
-              var m2 = document.getElementById("scanMsg");
-              if (m2) m2.textContent = labState.scanMsg;
-              showToast(T("Đã quét mã ", "Scanned code ") + code);
-              burstAt(video);
-            }).catch(function () {});
-          }, 450);
+        if (!labState.invoiceDelivery) {
+          setMsg(T("Hãy chọn đợt hàng của invoice này.", "Pick which delivery this invoice belongs to."));
+          return;
+        }
+        if (!state.person) {
+          setMsg(T("Hãy chọn người gửi.", "Pick who is sending this."));
+          return;
+        }
+        var reporter = state.person;
+        var delivery = labState.invoiceDelivery;
+        var btn = document.getElementById("invoiceSendBtn");
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = T("Đang gửi…", "Sending…");
+        }
+        setMsg(T("Đang nén ảnh và gửi invoice…", "Compressing and sending the invoice…"));
+        compressInvoiceImage(labState.invoiceFile).then(function (dataUrl) {
+          return fetchTimeout(SERVER_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              action: "saveInvoice",
+              reporter: reporter,
+              delivery: delivery,
+              image: dataUrl,
+              filename: invoiceFilename()
+            })
+          }, 90000).then(function (res) {
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            return res.json();
+          });
+        }).then(function (j) {
+          if (!j || j.ok !== true) throw new Error("Server error");
+          labState.invoiceSent = { delivery: delivery, reporter: reporter, url: j.url || "" };
+          labState.invoiceMsg = "";
+          if (msgEl) msgEl.textContent = "";
+          var old = document.getElementById("invoiceDone");
+          if (old) old.remove();
+          var sendBtn2 = document.getElementById("invoiceSendBtn");
+          if (sendBtn2 && sendBtn2.parentNode) sendBtn2.parentNode.insertBefore(invoiceDoneNote(), sendBtn2);
+          showToast(T("Đã gửi invoice — ảnh đã lưu trong Drive cho Andy xem.", "Invoice sent — photo saved in Drive for Andy."));
+          if (sendBtn2) burstAt(sendBtn2);
         }).catch(function () {
-          labState.scanMsg = T("Không mở được camera — kiểm tra quyền camera của trình duyệt, và đừng mở trang trong Messenger.", "Couldn't open the camera — check the browser's camera permission, and don't open the page inside Messenger.");
-          if (msg) msg.textContent = labState.scanMsg;
+          setMsg(T("Gửi chưa được — kiểm tra mạng rồi bấm Gửi lại.", "Couldn't send — check the connection and tap Send again."));
+        }).then(function () {
+          var b2 = document.getElementById("invoiceSendBtn");
+          if (b2) {
+            b2.disabled = false;
+            b2.textContent = T("Gửi invoice cho Andy", "Send invoice to Andy");
+          }
         });
       }
 
