@@ -677,6 +677,12 @@
       }
       .item-opt.selected .opt-head { font-weight: 600; }
       .item-opt .opt-cat { flex-shrink: 0; font-size: 0.75rem; color: var(--dim); font-weight: 400; }
+      /* Nhãn "Đang thiếu" trong bộ chọn món của form báo thiếu:
+         món đã có sẵn trong danh sách thiếu hiện tại — thành viên
+         nhìn thấy trước khi tick để biết gửi báo mới là CẬP NHẬT
+         dòng đã có (máy chủ lấy báo mới nhất), không phải báo trùng
+         vô tình đè lên số lượng / người báo của đồng nghiệp. */
+      .item-opt .opt-reported { flex-shrink: 0; font-size: 0.6875rem; font-weight: 700; color: var(--amber); background: var(--amber-bg); border-radius: 9999px; padding: 0.125rem 0.5rem; white-space: nowrap; }
       .item-none { padding: 1rem 0.75rem; font-size: 0.875rem; color: var(--dim); margin: 0; }
       .item-opt .opt-check {
         flex-shrink: 0; width: 1.375rem; height: 1.375rem; border-radius: 9999px;
@@ -5175,6 +5181,22 @@
         head.appendChild(check);
         head.appendChild(itemIconEl(it.name, it.cat, true));
         head.appendChild(el("span", "opt-name", it.name));
+        /* Món đã có trong danh sách đang thiếu: gắn nhãn để người
+           báo biết tick + gửi món này là cập nhật lại dòng đang có
+           (tình trạng / số lượng còn lại / người báo mới nhất được
+           ghi đè), tránh đè nhầm lên báo cáo của đồng nghiệp vừa
+           gửi trước đó mà không hay biết. */
+        if (serverData.loaded) {
+          var alreadyShort = null;
+          for (var si = 0; si < serverData.shortages.length; si++) {
+            if (serverData.shortages[si].item === it.name) { alreadyShort = serverData.shortages[si]; break; }
+          }
+          if (alreadyShort) {
+            var repTag = el("span", "opt-reported", T("Đang thiếu", "Already listed"));
+            repTag.title = T("Món này đã có trong danh sách đang thiếu — gửi báo mới sẽ cập nhật lại dòng đó.", "This item is already on the shortage list — sending a new report updates that entry.");
+            head.appendChild(repTag);
+          }
+        }
         head.appendChild(el("span", "opt-cat", it.cat));
         head.addEventListener("click", function () {
           toggleSelect(it.name);
@@ -7373,6 +7395,12 @@
          cũ trên máy chủ chưa kịp thay là số đã xoá quay lại sau
          khi tải trang, trông như nút xoá không hoạt động. */
       var draftClearedAt = { sydney: 0, packaging: 0 };
+      /* Hộp xác nhận của nút "Xoá số đã nhập" theo từng bảng:
+         true = đang hiện hộp hỏi lại (chưa xoá). Một chạm nhầm vào
+         nút này trước đây xoá sạch cả buổi đếm ngay lập tức và gửi
+         luôn bản nháp rỗng lên máy chủ nên không khôi phục được —
+         nay phải qua bước xác nhận như mọi thao tác xoá khác. */
+      var clearNumbersConfirming = { sydney: false, packaging: false };
       function scheduleDraftSave(listId) {
         if (draftSaveUnsupported) return;
         var st = stockState[listId];
@@ -7485,6 +7513,7 @@
       function clearStocktakeNumbers(listId, silent) {
         var st = stockState[listId];
         if (!st) return false;
+        clearNumbersConfirming[listId] = false;
         var had = Object.keys(st.values).length;
         if (draftTimers[listId]) { clearTimeout(draftTimers[listId]); draftTimers[listId] = null; }
         st.values = {};
@@ -7613,15 +7642,57 @@
         /* Thanh công cụ phía TRÊN mục: nút Xoá số đã nhập nằm ngay
            đầu bảng cho dễ thấy (trước đây nằm ở cuối trang cạnh nút
            CSV) và xoá thật — gửi ngay bản nháp rỗng lên máy chủ,
-           không để số cũ quay lại khi tải trang. */
+           không để số cũ quay lại khi tải trang. Vì một chạm nhầm
+           là mất cả buổi đếm và bản nháp trên máy chủ cũng bị xoá
+           theo (tải lại trang không lấy lại được), nút nay có bước
+           xác nhận ngay tại chỗ như mọi thao tác xoá khác trên
+           trang: bảng đang có số thì bấm lần đầu chỉ mở hộp hỏi
+           lại bên dưới, bấm "Xoá hết" mới xoá thật; bảng chưa có
+           số nào thì bấm như cũ (trang báo chưa có gì để xoá). */
         var topBar = el("div", "stock-topbar");
         var topReset = el("button", "clear-all-btn", T("Xoá số đã nhập", "Clear numbers"));
         topReset.type = "button";
         topReset.id = "clearNumbersBtn-" + listId;
         topReset.setAttribute("aria-label", T("Xoá toàn bộ số đã nhập trong bảng " + list.label + " để đếm lại từ đầu", "Clear all numbers entered in the " + list.label + " list and start over"));
-        topReset.addEventListener("click", function () { clearStocktakeNumbers(listId, false); });
+        topReset.setAttribute("aria-expanded", clearNumbersConfirming[listId] ? "true" : "false");
+        topReset.addEventListener("click", function () {
+          if (totalsOf(listId).counted > 0) {
+            /* Đang có số: nút chỉ mở / đóng hộp xác nhận — xoá
+               thật chỉ xảy ra khi bấm nút "Xoá hết" trong hộp,
+               nên chạm đúp vào nút này cũng không mất số. */
+            clearNumbersConfirming[listId] = !clearNumbersConfirming[listId];
+            renderStocktake(listId);
+            return;
+          }
+          clearStocktakeNumbers(listId, false);
+        });
         topBar.appendChild(topReset);
         section.appendChild(topBar);
+        if (clearNumbersConfirming[listId] && totalsOf(listId).counted > 0) {
+          var cnCount = totalsOf(listId).counted;
+          var cnBox = el("div", "confirm-box danger");
+          cnBox.style.margin = "0 0 0.75rem";
+          cnBox.appendChild(el("p", "confirm-title",
+            T("Xoá toàn bộ " + cnCount + " số đã nhập trong bảng " + list.label + "?",
+              "Clear all " + cnCount + " entered numbers in the " + list.label + " list?")));
+          cnBox.appendChild(el("p", "confirm-sub",
+            T("Số cũng bị xoá khỏi bản nháp trên máy chủ — xoá xong phải đếm lại từ đầu, không khôi phục được.",
+              "The numbers are also cleared from the server draft — once cleared, you count again from scratch; this can't be undone.")));
+          var cnActions = el("div", "confirm-actions");
+          var cnCancel = el("button", "confirm-cancel", T("Huỷ", "Cancel"));
+          cnCancel.type = "button";
+          cnCancel.addEventListener("click", function () {
+            clearNumbersConfirming[listId] = false;
+            renderStocktake(listId);
+          });
+          var cnOk = el("button", "confirm-ok danger", T("Xoá hết", "Clear all"));
+          cnOk.type = "button";
+          cnOk.addEventListener("click", function () { clearStocktakeNumbers(listId, false); });
+          cnActions.appendChild(cnCancel);
+          cnActions.appendChild(cnOk);
+          cnBox.appendChild(cnActions);
+          section.appendChild(cnBox);
+        }
 
         /* Person card */
         var pc = el("div", "card");
@@ -7964,6 +8035,12 @@
         setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
         showToast(T("Đã tải bảng stocktake (CSV).", "Stocktake downloaded (CSV)."));
         noteReportExported();
+        /* Tải CSV cũng là một lần xuất bảng đếm: lưu luôn bản đếm
+           làm mốc "lần đếm trước" cho report sau, như hai đường
+           xuất file report và ảnh report — trước đây riêng CSV bỏ
+           qua bước này nên lần đếm xuất bằng CSV không được dùng
+           để đối chiếu ở report kế tiếp. */
+        postStocktakeSnapshot(listId);
       }
 
       /* Nội dung text của bảng stocktake — dùng cho nút Sao chép text. */
