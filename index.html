@@ -2443,8 +2443,8 @@
           if (clearAllConfirming && serverData.loaded && serverData.shortages.length > 0) {
             var caBox = el("div", "confirm-box danger");
             caBox.appendChild(el("p", "confirm-title",
-              T("Xoá tất cả " + serverData.shortages.length + " món khỏi danh sách thiếu?",
-                "Remove all " + serverData.shortages.length + " items from the shortage list?")));
+              T("Bạn có chắc muốn xoá tất cả " + serverData.shortages.length + " món khỏi danh sách thiếu không?",
+                "Are you sure you want to remove all " + serverData.shortages.length + " items from the shortage list?")));
             caBox.appendChild(el("p", "confirm-sub",
               T("Mọi món sẽ được báo là “Đã nhập lại”. Chỉ bấm khi Shop 1 đã nhập đủ toàn bộ danh sách này.",
                 "Every item will be reported as “Restocked”. Only confirm once Shop 1 has restocked the whole list.")));
@@ -2514,16 +2514,16 @@
           li.appendChild(top);
 
           if (confirmItem === s.item) {
-            var box = el("div", "confirm-box");
-            box.appendChild(el("p", "confirm-title", T("Xóa " + s.item + " khỏi danh sách thiếu?", "Remove " + s.item + " from the shortage list?")));
-            box.appendChild(el("p", "confirm-sub", T("Món này sẽ được báo là “Đã nhập lại”.", "This item will be reported as “Restocked”.")));
+            var box = el("div", "confirm-box danger");
+            box.appendChild(el("p", "confirm-title", T("Bạn có chắc muốn xoá “" + s.item + "” khỏi danh sách thiếu không?", "Are you sure you want to remove “" + s.item + "” from the shortage list?")));
+            box.appendChild(el("p", "confirm-sub", T("Món này sẽ được báo là “Đã nhập lại” và biến mất khỏi danh sách thiếu của mọi shop.", "This item will be reported as “Restocked” and disappear from the shortage list for every shop.")));
             var actions = el("div", "confirm-actions");
             var cancel = el("button", "confirm-cancel", T("Huỷ", "Cancel"));
             cancel.type = "button";
             cancel.addEventListener("click", function () {
               confirmItem = null; shortagePersonError = ""; renderShortages();
             });
-            var ok = el("button", "confirm-ok", T("Xác nhận", "Confirm"));
+            var ok = el("button", "confirm-ok danger", T("Xoá khỏi danh sách", "Remove from list"));
             ok.type = "button";
             ok.addEventListener("click", function () { confirmRestocked(s, ok, cancel); });
             actions.appendChild(cancel);
@@ -5391,6 +5391,15 @@
            {id, shop, time, reporter} để gửi action updateOrder;
            null khi đang đặt đơn mới như bình thường. */
         editing: null,
+        /* Xác nhận trước các thao tác huỷ/ghi đè trong form sửa
+           đơn: updateConfirming = đang hiện hộp hỏi lại trước khi
+           "Cập nhật đơn" ghi đè đơn cũ; updateBypass = lần submit
+           ngay sau khi đã bấm nút đỏ trong hộp hỏi (bỏ qua bước
+           hỏi); cancelEditConfirming = đang hiện hộp hỏi lại trước
+           khi "Huỷ sửa" bỏ toàn bộ nội dung đang sửa trong form. */
+        updateConfirming: false,
+        updateBypass: false,
+        cancelEditConfirming: false,
         /* Đặt hàng bằng ảnh: scanAsk là các dòng OCR chưa khớp chắc
            đang chờ thành viên xác nhận lại; scanStatus là dòng trạng
            thái hiển thị dưới nút chụp ảnh. */
@@ -5555,6 +5564,7 @@
             orderState.search = ""; orderState.cat = "Tất cả"; orderState.listExpanded = false;
             orderState.errors = {}; orderState.sent = null; orderState.sendError = "";
             orderState.editing = null;
+            orderState.updateConfirming = false; orderState.updateBypass = false; orderState.cancelEditConfirming = false;
             orderState.scanAsk = []; orderState.scanStatus = ""; orderState.scanBusy = false;
             renderOrderForm();
           });
@@ -5577,15 +5587,49 @@
           eb.appendChild(el("p", "edit-banner-sub",
             T("Đổi shop, món, số lượng, tình trạng hay ghi chú rồi bấm “Cập nhật đơn” ở cuối form — đơn cũ sẽ được thay bằng nội dung mới này.",
               "Change the shop, items, quantities, statuses or notes, then tap “Update order” at the end of the form — the old order is replaced by this new version.")));
-          var cancelEdit = el("button", "ghost-btn", T("Huỷ sửa — đặt đơn mới", "Cancel editing — place a new order"));
-          cancelEdit.type = "button";
-          cancelEdit.addEventListener("click", function () {
-            orderState.editing = null;
-            orderState.selected = []; orderState.note = "";
-            orderState.errors = {}; orderState.sendError = ""; orderState.sentFallback = null;
-            renderOrderForm();
-          });
-          eb.appendChild(cancelEdit);
+          if (orderState.cancelEditConfirming) {
+            /* Bấm "Huỷ sửa" lần đầu chỉ mở hộp hỏi lại ngay trong
+               banner — nội dung vừa sửa trong form chỉ bị bỏ khi
+               bấm nút đỏ "Huỷ sửa" trong hộp; đơn gốc trên hệ
+               thống không bị đụng tới ở cả hai trường hợp. */
+            var ceBox = el("div", "confirm-box danger");
+            ceBox.style.marginTop = "0.75rem";
+            ceBox.appendChild(el("p", "confirm-title",
+              T("Bạn có chắc muốn huỷ sửa và bỏ toàn bộ nội dung đang sửa trong form không?",
+                "Are you sure you want to cancel editing and discard everything you've changed in this form?")));
+            ceBox.appendChild(el("p", "confirm-sub",
+              T("Các thay đổi chưa gửi sẽ bị xoá khỏi form. Đơn gốc trên hệ thống vẫn giữ nguyên, không bị xoá hay sửa.",
+                "Your unsent changes will be cleared from the form. The original order on the system stays exactly as it was.")));
+            var ceActions = el("div", "confirm-actions");
+            var ceKeep = el("button", "confirm-cancel", T("Sửa tiếp", "Keep editing"));
+            ceKeep.type = "button";
+            ceKeep.addEventListener("click", function () {
+              orderState.cancelEditConfirming = false;
+              renderOrderForm();
+            });
+            var ceOk = el("button", "confirm-ok danger", T("Huỷ sửa", "Discard edits"));
+            ceOk.type = "button";
+            ceOk.addEventListener("click", function () {
+              orderState.editing = null;
+              orderState.cancelEditConfirming = false;
+              orderState.updateConfirming = false;
+              orderState.selected = []; orderState.note = "";
+              orderState.errors = {}; orderState.sendError = ""; orderState.sentFallback = null;
+              renderOrderForm();
+            });
+            ceActions.appendChild(ceKeep);
+            ceActions.appendChild(ceOk);
+            ceBox.appendChild(ceActions);
+            eb.appendChild(ceBox);
+          } else {
+            var cancelEdit = el("button", "ghost-btn", T("Huỷ sửa — đặt đơn mới", "Cancel editing — place a new order"));
+            cancelEdit.type = "button";
+            cancelEdit.addEventListener("click", function () {
+              orderState.cancelEditConfirming = true;
+              renderOrderForm();
+            });
+            eb.appendChild(cancelEdit);
+          }
           form.appendChild(eb);
         }
 
@@ -5788,6 +5832,39 @@
         submit.disabled = orderState.sending;
         submitBar.appendChild(submit);
         form.appendChild(submitBar);
+
+        /* Hộp hỏi lại trước khi "Cập nhật đơn" ghi đè đơn cũ: bấm
+           nút cập nhật lần đầu chỉ mở hộp này ngay dưới thanh gửi;
+           đơn cũ chỉ bị thay khi bấm nút đỏ "Cập nhật đơn" trong
+           hộp. Đặt đơn mới không qua bước này. */
+        if (orderState.editing && orderState.updateConfirming) {
+          var uBox = el("div", "confirm-box danger");
+          uBox.id = "orderUpdateConfirmBox";
+          uBox.appendChild(el("p", "confirm-title",
+            T("Bạn có chắc muốn xoá nội dung đơn cũ của " + orderShopLabel(orderState.editing.shop) + " và thay bằng nội dung mới này không?",
+              "Are you sure you want to delete the old order from " + orderShopLabel(orderState.editing.shop) + " and replace it with this new version?")));
+          uBox.appendChild(el("p", "confirm-sub",
+            T("Đơn cũ sẽ bị ghi đè hoàn toàn bằng các món, số lượng và ghi chú đang có trong form — Shop 1 sẽ chỉ còn thấy đơn mới.",
+              "The old order will be fully overwritten by the items, quantities and notes currently in the form — Shop 1 will only see the new version.")));
+          var uActions = el("div", "confirm-actions");
+          var uCancel = el("button", "confirm-cancel", T("Huỷ", "Cancel"));
+          uCancel.type = "button";
+          uCancel.addEventListener("click", function () {
+            orderState.updateConfirming = false;
+            renderOrderForm();
+          });
+          var uOk = el("button", "confirm-ok danger", T("Xoá đơn cũ — cập nhật", "Delete old — update"));
+          uOk.type = "button";
+          uOk.addEventListener("click", function () {
+            orderState.updateBypass = true;
+            orderState.updateConfirming = false;
+            submitOrder({ preventDefault: function () {} });
+          });
+          uActions.appendChild(uCancel);
+          uActions.appendChild(uOk);
+          uBox.appendChild(uActions);
+          form.appendChild(uBox);
+        }
 
         form.addEventListener("submit", submitOrder);
         wrap.appendChild(form);
@@ -6190,6 +6267,20 @@
         if (Object.keys(errs).length > 0) { renderOrderForm(); return; }
 
         var editing = orderState.editing;
+        /* Đang sửa đơn: lần bấm "Cập nhật đơn" đầu tiên chỉ mở hộp
+           hỏi lại (đơn cũ sắp bị ghi đè) chứ chưa gửi gì; chỉ khi
+           đã bấm nút đỏ trong hộp (updateBypass) mới gửi thật.
+           Hành vi sau khi xác nhận giữ nguyên như trước. */
+        if (editing && !orderState.updateBypass) {
+          orderState.updateConfirming = true;
+          orderState.cancelEditConfirming = false;
+          renderOrderForm();
+          var uBoxEl = document.getElementById("orderUpdateConfirmBox");
+          if (uBoxEl) uBoxEl.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "center" });
+          return;
+        }
+        orderState.updateBypass = false;
+        orderState.updateConfirming = false;
         var payload = {
           action: editing ? "updateOrder" : "placeOrder",
           shop: orderState.shop,
@@ -6415,7 +6506,7 @@
           entry.appendChild(acts);
           if (orderDeleteKey === key) {
             var dBox = el("div", "confirm-box danger");
-            dBox.appendChild(el("p", "confirm-title", T("Xoá đơn này của " + shopText + "?", "Delete this order from " + shopText + "?")));
+            dBox.appendChild(el("p", "confirm-title", T("Bạn có chắc muốn xoá đơn này của " + shopText + " không?", "Are you sure you want to delete this order from " + shopText + "?")));
             dBox.appendChild(el("p", "confirm-sub", T("Đơn sẽ bị xoá khỏi hệ thống — Shop 1 sẽ không còn thấy đơn này khi đối chiếu nhu cầu.", "The order will be removed from the system — Shop 1 will no longer see it when checking demand.")));
             if (orderActionError) dBox.appendChild(el("p", "err-text", orderActionError));
             var dActions = el("div", "confirm-actions");
@@ -6590,6 +6681,9 @@
           time: o.time ? String(o.time) : "",
           reporter: orderState.personName
         };
+        orderState.updateConfirming = false;
+        orderState.updateBypass = false;
+        orderState.cancelEditConfirming = false;
         orderDeleteKey = null;
         orderActionError = "";
         renderOrderForm();
@@ -7673,8 +7767,8 @@
           var cnBox = el("div", "confirm-box danger");
           cnBox.style.margin = "0 0 0.75rem";
           cnBox.appendChild(el("p", "confirm-title",
-            T("Xoá toàn bộ " + cnCount + " số đã nhập trong bảng " + list.label + "?",
-              "Clear all " + cnCount + " entered numbers in the " + list.label + " list?")));
+            T("Bạn có chắc muốn xoá toàn bộ " + cnCount + " số đã nhập trong bảng " + list.label + " không?",
+              "Are you sure you want to clear all " + cnCount + " entered numbers in the " + list.label + " list?")));
           cnBox.appendChild(el("p", "confirm-sub",
             T("Số cũng bị xoá khỏi bản nháp trên máy chủ — xoá xong phải đếm lại từ đầu, không khôi phục được.",
               "The numbers are also cleared from the server draft — once cleared, you count again from scratch; this can't be undone.")));
@@ -8088,7 +8182,7 @@
       }
 
       /* ================= Tab: Nhắn tin cho trợ lí ================= */
-      var msgState = { text: "", error: "", personError: "", notice: "", sendError: "", sending: false, photoFile: null, photoPreviewUrl: "" };
+      var msgState = { text: "", error: "", personError: "", notice: "", sendError: "", sending: false, photoFile: null, photoPreviewUrl: "", photoConfirming: false };
 
       function renderMessagesTab() {
         var panel = $("#panel-messages");
@@ -8371,14 +8465,45 @@
         var rm = el("button", "msg-photo-remove", "✕");
         rm.type = "button";
         rm.setAttribute("aria-label", T("Bỏ ảnh đính kèm", "Remove attached photo"));
+        rm.setAttribute("aria-expanded", msgState.photoConfirming ? "true" : "false");
         rm.addEventListener("click", function () {
-          msgState.photoFile = null;
-          if (msgState.photoPreviewUrl) { URL.revokeObjectURL(msgState.photoPreviewUrl); msgState.photoPreviewUrl = ""; }
+          /* Bấm ✕ lần đầu chỉ mở hộp hỏi lại ngay dưới ảnh — ảnh
+             chỉ bị gỡ khi bấm nút đỏ "Xoá ảnh" trong hộp; bấm ✕
+             lần nữa (hoặc Huỷ) thì đóng hộp, giữ nguyên ảnh. */
+          msgState.photoConfirming = !msgState.photoConfirming;
           fillMsgPhotoPreview(wrap);
-          var lbl = document.querySelector("#msgPhotoBtn span");
-          if (lbl) lbl.textContent = T("Chụp ảnh hoặc chọn ảnh trong máy", "Take a photo or choose one");
         });
         wrap.appendChild(rm);
+        if (msgState.photoConfirming) {
+          var pBox = el("div", "confirm-box danger");
+          pBox.appendChild(el("p", "confirm-title",
+            T("Bạn có chắc muốn xoá ảnh đính kèm này không?",
+              "Are you sure you want to remove this attached photo?")));
+          pBox.appendChild(el("p", "confirm-sub",
+            T("Ảnh sẽ bị gỡ khỏi tin nhắn chưa gửi này — muốn dùng lại phải chụp / chọn lại từ đầu.",
+              "The photo will be removed from this unsent message — you'll have to take / pick it again to use it.")));
+          var pActions = el("div", "confirm-actions");
+          var pCancel = el("button", "confirm-cancel", T("Huỷ", "Cancel"));
+          pCancel.type = "button";
+          pCancel.addEventListener("click", function () {
+            msgState.photoConfirming = false;
+            fillMsgPhotoPreview(wrap);
+          });
+          var pOk = el("button", "confirm-ok danger", T("Xoá ảnh", "Remove photo"));
+          pOk.type = "button";
+          pOk.addEventListener("click", function () {
+            msgState.photoFile = null;
+            msgState.photoConfirming = false;
+            if (msgState.photoPreviewUrl) { URL.revokeObjectURL(msgState.photoPreviewUrl); msgState.photoPreviewUrl = ""; }
+            fillMsgPhotoPreview(wrap);
+            var lbl = document.querySelector("#msgPhotoBtn span");
+            if (lbl) lbl.textContent = T("Chụp ảnh hoặc chọn ảnh trong máy", "Take a photo or choose one");
+          });
+          pActions.appendChild(pCancel);
+          pActions.appendChild(pOk);
+          pBox.appendChild(pActions);
+          wrap.appendChild(pBox);
+        }
       }
       function onMsgPhotoPicked(ev) {
         var input = ev.target;
@@ -8386,6 +8511,7 @@
         input.value = "";
         if (!f) return;
         msgState.photoFile = f;
+        msgState.photoConfirming = false;
         msgState.error = "";
         fillMsgPhotoPreview(document.getElementById("msgPhotoPreview"));
         var lbl = document.querySelector("#msgPhotoBtn span");
@@ -8430,6 +8556,7 @@
           msgState.sending = false;
           msgState.text = "";
           msgState.photoFile = null;
+          msgState.photoConfirming = false;
           if (msgState.photoPreviewUrl) { URL.revokeObjectURL(msgState.photoPreviewUrl); msgState.photoPreviewUrl = ""; }
           var baseNotice = sentPerson
             ? T("Đã gửi tin nhắn của " + sentPerson + " cho trợ lí của Andy. Câu trả lời sẽ hiện ở mục Hỏi–đáp gần đây bên dưới — thường trong vài giây tới vài phút.",
