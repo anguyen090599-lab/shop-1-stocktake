@@ -260,6 +260,28 @@
         border-radius: 9999px; background: var(--text); color: var(--bg);
         font-size: 11px; font-weight: 700;
       }
+      /* Tab Sydney / Packaging khi bảng đã có số liệu nhập vào:
+         nút tab đổi hẳn diện mạo — viền đỏ + nền tint đỏ + nhãn
+         đỏ đậm, kèm badge hiện số món đã có số — để nhìn lướt
+         hàng tab là biết bảng nào đang đếm dở, bảng nào chưa có
+         số nào. Tab đang mở (active) vẫn giữ nền đỏ đặc như cũ. */
+      .tab-btn { transition: background-color var(--dur-std) var(--ease-std), border-color var(--dur-std) var(--ease-std); }
+      .tab-btn.has-data { border-color: var(--accent); background: var(--accent-tint); }
+      .tab-btn.has-data .t-label { color: var(--accent-strong); }
+      .tab-btn.has-data .t-sub { color: var(--accent-strong); opacity: 0.78; }
+      .tab-btn.has-data.active { background: var(--accent); border-color: var(--accent); }
+      .tab-btn.has-data.active .t-label { color: #fff; }
+      .tab-btn.has-data.active .t-sub { color: rgba(255,255,255,0.85); opacity: 1; }
+      /* Nảy nhẹ một nhịp ngay khi tab chuyển sang trạng thái
+         "đã có số" để mắt bắt được sự thay đổi. */
+      @keyframes tab-pop {
+        0% { transform: scale(1); }
+        40% { transform: scale(1.07); }
+        100% { transform: scale(1); }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .tab-btn.tab-pop { animation: tab-pop 450ms var(--ease-spring); }
+      }
 
       /* ---------- Generic blocks ---------- */
       section.block { padding-top: 1.25rem; }
@@ -1392,10 +1414,12 @@
           <button type="button" role="tab" class="tab-btn" data-tab="sydney" aria-selected="false">
             <span class="t-label">Sydney</span>
             <span class="t-sub" data-i18n-stocktake-sub>Chỉ đếm tồn hiện có</span>
+            <span class="tab-badge tnum" id="sydneyBadge" hidden></span>
           </button>
           <button type="button" role="tab" class="tab-btn" data-tab="packaging" aria-selected="false">
             <span class="t-label">Packaging</span>
             <span class="t-sub" data-i18n-stocktake-sub>Chỉ đếm tồn hiện có</span>
+            <span class="tab-badge tnum" id="packagingBadge" hidden></span>
           </button>
           <button type="button" role="tab" class="tab-btn" data-tab="order" aria-selected="false">
             <span class="t-label" id="tabOrderLabel">Đặt hàng</span>
@@ -1911,6 +1935,15 @@
             var ovModal = document.getElementById("overviewModal");
             if (ovModal && !ovModal.hidden && typeof renderOverview === "function") renderOverview();
           }
+          /* Badge trên hàng tab cập nhật thẳng từ dữ liệu ở mỗi
+             vòng làm mới, không chờ panel của tab được mở lần đầu:
+             số đơn của các shop phụ trên tab Đặt hàng, số lượt
+             chuyển trên tab Chuyển hàng, và trạng thái "đã có số"
+             của hai tab Sydney / Packaging phải thấy ngay từ khi
+             trang tải xong. */
+          if (typeof updateOrderBadge === "function") updateOrderBadge();
+          if (typeof updateTransferBadge === "function") updateTransferBadge();
+          if (typeof updateStocktakeTabState === "function") updateStocktakeTabState();
           updateStoryFill();
           updateLabLive();
         }).catch(function () {
@@ -6022,13 +6055,10 @@
         var wrap = $("#orderFormWrap");
         if (!wrap) return;
         wrap.innerHTML = "";
-        var badge = $("#orderBadge");
-        if (badge) {
-          if (orderState.selected.length > 0) {
-            badge.hidden = false;
-            badge.textContent = String(orderState.selected.length);
-          } else { badge.hidden = true; }
-        }
+        /* Badge trên tab Đặt hàng hiện tổng số đơn của các shop
+           phụ (updateOrderBadge lo, gọi từ renderOrderRecent và
+           vòng làm mới) — không còn đếm số món đang tick trong
+           form như trước. */
         if (orderState.sent) {
           var card = el("div", "card rise-in");
           var okP = el("p", null, orderState.sent.updated
@@ -6425,13 +6455,10 @@
       function updateOrderSubmitLabel() {
         var b = $("#orderSubmitBtn");
         if (b) { b.textContent = orderSubmitLabelText(); b.disabled = orderState.sending; }
-        var badge = $("#orderBadge");
-        if (badge) {
-          if (orderState.selected.length > 0) {
-            badge.hidden = false;
-            badge.textContent = String(orderState.selected.length);
-          } else { badge.hidden = true; }
-        }
+        /* Badge tab Đặt hàng không đổi theo số món đang chọn:
+           số món đã chọn hiện ngay trên nhãn nút này và dòng
+           "Đã chọn n món"; badge dành cho tổng số đơn của các
+           shop (updateOrderBadge). */
       }
       function renderOrderSelectedCount() {
         var c = $("#orderChosenLine");
@@ -7145,7 +7172,39 @@
            vẫn chia theo từng shop phụ — mỗi shop một khối màu
            riêng, món liệt kê dạng gạch đầu dòng, có nút Xem thêm /
            Rút gọn riêng. */
+      /* Danh sách đơn dùng để HIỂN THỊ: đơn máy chủ (trừ đơn gốc
+         đang bị một lần sửa đơn che đi) + thẻ tạm "Đang gửi…"
+         chưa khớp bản máy chủ. Dùng chung cho danh sách "Đơn web
+         gần đây" và badge số đơn trên tab Đặt hàng để hai nơi
+         không bao giờ lệch nhau. */
+      function displayOrdersList() {
+        var pendingOrigKeys = {};
+        pendingOrders.forEach(function (p) { if (p._origKey) pendingOrigKeys[p._origKey] = true; });
+        return (serverData.orders || []).filter(function (o) {
+          return !pendingOrigKeys[orderKeyOf(o)];
+        }).concat(pendingOrders.filter(function (p) {
+          return !(serverData.orders || []).some(function (o) { return pendingOrderMatches(o, p); });
+        }));
+      }
+      /* Badge trên tab Đặt hàng: hiện TỔNG SỐ ĐƠN của các shop
+         phụ, cùng cửa sổ 20 tiếng và cùng cách đếm với pill
+         "N đơn" ở đầu mục Đơn web gần đây — giống cách tab Hàng
+         đang thiếu hiện tổng số món đang thiếu. Không có đơn nào
+         trong cửa sổ thì ẩn badge. */
+      function updateOrderBadge() {
+        var badge = $("#orderBadge");
+        if (!badge) return;
+        var cutoff = Date.now() - 20 * 60 * 60 * 1000;
+        var n = displayOrdersList().filter(function (o) {
+          var d = parseServerDate(o.time);
+          return !d || d.getTime() >= cutoff;
+        }).length;
+        if (n > 0) { badge.hidden = false; badge.textContent = String(n); }
+        else { badge.hidden = true; }
+      }
+
       function renderOrderRecent() {
+        updateOrderBadge();
         var section = document.getElementById("orderRecentSection");
         if (!section) return;
         section.innerHTML = "";
@@ -7163,21 +7222,13 @@
            đơn (_origKey) ẩn đơn gốc khỏi phần hiển thị để danh
            sách chỉ thấy bản mới đang gửi; đơn máy chủ nào đã khớp
            thẻ tạm thì thẻ tạm bị ẩn (và bị gỡ ở refreshData). */
-        var pendingOrigKeys = {};
-        pendingOrders.forEach(function (p) { if (p._origKey) pendingOrigKeys[p._origKey] = true; });
-        var orders = (serverData.orders || []).filter(function (o) {
-          return !pendingOrigKeys[orderKeyOf(o)];
-        }).concat(pendingOrders.filter(function (p) {
-          return !(serverData.orders || []).some(function (o) { return pendingOrderMatches(o, p); });
-        }));
+        var orders = displayOrdersList();
         if (orders.length === 0) {
           section.appendChild(el("p", "empty-note", T(
             "Chưa có đơn web nào được ghi nhận. Đơn bạn gửi ở trên sẽ hiện ở đây khi máy chủ xác nhận.",
             "No web orders recorded yet. Orders you send above will appear here once the server confirms them.")));
           return;
         }
-        var badge = $("#orderBadge");
-        if (badge && orderState.selected.length === 0) { badge.hidden = true; }
         /* Lọc hiển thị 20 tiếng: đơn cũ hơn chỉ ẩn khỏi danh sách
            này, dữ liệu gốc không đổi (xem ghi chú đầu hàm). */
         var orderCutoff = Date.now() - 20 * 60 * 60 * 1000;
@@ -7522,16 +7573,26 @@
         return grid;
       }
 
+      /* Badge trên tab Chuyển hàng: hiện số LƯỢT CHUYỂN (số
+         transaction) đang có trong danh sách "Lượt chuyển gần
+         đây". Đếm bằng chính transfersData() — dữ liệu hợp nhất
+         máy chủ + lượt ghi trong phiên + thẻ tạm "Đang gửi…" —
+         để badge và danh sách không bao giờ lệch nhau; chưa có
+         lượt nào thì ẩn badge. */
+      function updateTransferBadge() {
+        var badge = $("#transferBadge");
+        if (!badge) return;
+        var n = 0;
+        try { n = transfersData().length; } catch (e) { n = 0; }
+        if (n > 0) { badge.hidden = false; badge.textContent = String(n); }
+        else { badge.hidden = true; }
+      }
+
       function renderTransferForm() {
         var wrap = $("#transferFormWrap");
         if (!wrap) return;
         wrap.innerHTML = "";
-        var badge = $("#transferBadge");
-        if (badge) {
-          var totalLogged = transfersData().length;
-          if (totalLogged > 0) { badge.hidden = false; badge.textContent = String(totalLogged); }
-          else { badge.hidden = true; }
-        }
+        updateTransferBadge();
         if (transferState.sent) {
           var card = el("div", "card rise-in");
           var okP = el("p", null, T("Đã ghi lượt chuyển hàng.", "Transfer recorded."));
@@ -7971,11 +8032,7 @@
         var list = transfersData();
         if (list.length > 0) head.appendChild(el("span", "count-pill tnum", String(list.length) + T(" lượt", " transfers")));
         section.appendChild(head);
-        var badge = $("#transferBadge");
-        if (badge) {
-          if (list.length > 0) { badge.hidden = false; badge.textContent = String(list.length); }
-          else { badge.hidden = true; }
-        }
+        updateTransferBadge();
         if (list.length === 0) {
           section.appendChild(el("p", "empty-note", T(
             "Chưa có lượt chuyển nào được ghi. Khi có stock chuyển thẳng giữa các shop phụ, ghi lại ở form bên trên — lượt chuyển sẽ hiện ở đây và được tính vào biểu đồ lưu chuyển trong Kho 3D & Lab.",
@@ -8270,6 +8327,7 @@
           }
           updateStoryFill();
         });
+        updateStocktakeTabState();
       }
       /* Đánh dấu lỗi thiếu tên ngay tại thẻ người làm stocktake
          của bảng: hiện dòng lỗi, viền đỏ hàng nút chọn tên, cuộn
@@ -8329,6 +8387,7 @@
         if (typeof renderedTabs !== "undefined" && renderedTabs[listId]) renderStocktake(listId);
         saveDraftNow(listId);
         updateStoryFill();
+        updateStocktakeTabState();
         if (!silent) {
           showToast(had > 0
             ? T("Đã xoá toàn bộ số đã nhập trong bảng " + listById(listId).label + " — bắt đầu đếm lại từ đầu.", "Cleared all entered numbers in the " + listById(listId).label + " list — start the count over.")
@@ -8411,6 +8470,47 @@
         });
         return { counted: counted, out: out, orderCount: orderCount, orderCents: orderCents };
       }
+      /* ===== Trạng thái "đã có số" của tab Sydney / Packaging =====
+         Bảng nào đã có ít nhất một món được nhập số (số tồn hoặc
+         số đặt thêm) thì nút tab của bảng đó đổi diện mạo: thêm
+         lớp has-data (viền + nền tint đỏ, nhãn đỏ đậm) và badge
+         hiện số món đã có số liệu — nhìn lướt hàng tab là biết
+         bảng nào đang đếm dở, bảng nào chưa bắt đầu. Số lấy
+         thẳng từ stockState (gồm cả nháp nạp từ máy chủ); hàm
+         này được gọi mỗi lần sửa một dòng, nạp nháp, xoá số và
+         mỗi vòng làm mới dữ liệu. Lần đầu chuyển sang "đã có
+         số" thì nút tab nảy nhẹ một nhịp (tab-pop) để mắt bắt
+         được sự thay đổi. */
+      var stocktakeTabHadData = { sydney: false, packaging: false };
+      function stocktakeEnteredCount(listId) {
+        var n = 0;
+        rowsOf(listId).forEach(function (r) {
+          var c = calcOf(listId, r.key);
+          if (c.counted || c.order != null) n++;
+        });
+        return n;
+      }
+      function updateStocktakeTabState() {
+        ["sydney", "packaging"].forEach(function (listId) {
+          var btn = document.querySelector('.tab-btn[data-tab="' + listId + '"]');
+          if (!btn) return;
+          var n = 0;
+          try { n = stocktakeEnteredCount(listId); } catch (e) { n = 0; }
+          var has = n > 0;
+          btn.classList.toggle("has-data", has);
+          var badge = document.getElementById(listId + "Badge");
+          if (badge) {
+            if (has) { badge.hidden = false; badge.textContent = String(n); }
+            else { badge.hidden = true; }
+          }
+          if (has && !stocktakeTabHadData[listId] && !reducedMotion()) {
+            btn.classList.remove("tab-pop");
+            void btn.offsetWidth;
+            btn.classList.add("tab-pop");
+          }
+          stocktakeTabHadData[listId] = has;
+        });
+      }
       /* Dòng tóm tắt số đặt thêm dưới thanh tổng: chỉ hiện khi
          có ít nhất một món đã ghi số đặt (số đặt vốn không bắt
          buộc nên không có thì không hiện gì). */
@@ -8431,6 +8531,7 @@
       }
 
       function renderStocktake(listId) {
+        updateStocktakeTabState();
         var panel = $("#panel-" + listId);
         var list = listById(listId);
         var st = stockState[listId];
@@ -8769,6 +8870,7 @@
         renderFlags(listId);
         updateStoryFill();
         scheduleDraftSave(listId);
+        updateStocktakeTabState();
       }
 
       /* Chữ ký của danh sách món hết hàng theo từng bảng: gõ số
