@@ -245,6 +245,9 @@
         background: var(--bg); color: var(--text); padding: 0.625rem 0.75rem; font-size: 1rem;
       }
       .text-input:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
+      /* Ô tên bị đánh dấu lỗi khi bắt buộc mà còn trống */
+      .text-input.invalid { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
+      .person-custom-input { margin-top: 0.5rem; }
       .err-text { margin-top: 0.5rem; font-size: 0.875rem; font-weight: 500; color: var(--accent); }
       .primary-btn {
         width: 100%; border: none; border-radius: 0.75rem; background: var(--accent);
@@ -1946,32 +1949,147 @@
         tab: "shortage"
       };
 
+      /* ================= Tên người thực hiện — BẮT BUỘC =================
+         Mọi luồng ghi dữ liệu lên máy chủ (báo thiếu, đặt / sửa đơn,
+         ghi chuyển + xác nhận đã nhận, nhắn tin, nháp + snapshot
+         stocktake, lưu invoice) đều phải có tên người thực hiện:
+         truy vết bằng tên là đủ ở quy mô hiện tại, không thêm đăng
+         nhập / PIN. Tên chọn nhanh: các tên trong PEOPLE cộng thêm
+         "Sếp" (English: "Boss" — hai chữ này coi là cùng một người
+         khi đánh dấu đã chọn). Ai không có trong danh sách thì bấm
+         "Khác" / "Other" và tự gõ tên vào ô tự do hiện ra ngay dưới
+         hàng nút; tên tự gõ vẫn hợp lệ và được ghi nhớ trên thiết
+         bị như tên chọn sẵn. Tên đã nhớ sẵn trên thiết bị (tự điền
+         vào các form) được coi là hợp lệ. Số lượng ở mọi nơi vẫn
+         KHÔNG bắt buộc như trước. */
+      var BOSS_NAMES = ["Sếp", "Boss"];
+      function isBossName(p) { return BOSS_NAMES.indexOf(p) !== -1; }
+      function quickPeople() { return PEOPLE.concat(["Sếp"]); }
+      function personDisplayName(p) { return p === "Sếp" ? T("Sếp", "Boss") : p; }
+      function nameRequiredError() { return T("Vui lòng nhập tên của bạn.", "Please enter your name."); }
+      function hasPersonName() { return !!(state.person && String(state.person).trim()); }
+      /* Chế độ "Khác" của bộ chọn người: đang mở ô gõ tự do hay
+         không + nội dung đã gõ. Tên tự do đang hiệu lực thì
+         state.person chính là nội dung đó. */
+      var personOtherOpen = false;
+      var personCustomText = "";
+      function personOtherActive() {
+        return personOtherOpen || (!!state.person && PEOPLE.indexOf(state.person) === -1 && !isBossName(state.person));
+      }
+
       function syncPickers() {
         document.querySelectorAll("[data-person-btn]").forEach(function (b) {
-          var on = b.getAttribute("data-person-btn") === state.person;
+          var v = b.getAttribute("data-person-btn");
+          var on = v === state.person || (v === "Sếp" && isBossName(state.person));
           b.classList.toggle("selected", on);
           b.setAttribute("aria-checked", on ? "true" : "false");
+        });
+        document.querySelectorAll("[data-person-other]").forEach(function (b) {
+          var on = personOtherActive();
+          b.classList.toggle("selected", on);
+          b.setAttribute("aria-checked", on ? "true" : "false");
+        });
+        document.querySelectorAll("[data-person-custom]").forEach(function (inp) {
+          inp.hidden = !personOtherActive();
+          if (document.activeElement !== inp) inp.value = personCustomText;
         });
       }
       function buildPersonPicker(container, onPick) {
         var row = el("div", "person-row");
         row.setAttribute("role", "radiogroup");
         row.setAttribute("aria-label", T("Người báo", "Reporter"));
-        PEOPLE.forEach(function (p) {
-          var b = el("button", "person-btn", p);
+        quickPeople().forEach(function (p) {
+          var b = el("button", "person-btn", personDisplayName(p));
           b.type = "button";
           b.setAttribute("role", "radio");
           b.setAttribute("data-person-btn", p);
           b.addEventListener("click", function () {
-            state.person = p;
-            rememberPref("person", p);
+            state.person = p === "Sếp" ? T("Sếp", "Boss") : p;
+            personOtherOpen = false;
+            rememberPref("person", state.person);
             syncPickers();
-            if (onPick) onPick(p);
+            if (onPick) onPick(state.person);
           });
           row.appendChild(b);
         });
+        var ob = el("button", "person-btn", T("Khác", "Other"));
+        ob.type = "button";
+        ob.setAttribute("role", "radio");
+        ob.setAttribute("data-person-other", "1");
+        ob.addEventListener("click", function () {
+          personOtherOpen = true;
+          state.person = personCustomText;
+          rememberPref("person", personCustomText);
+          syncPickers();
+          if (onPick) onPick(state.person);
+          var inp = container.querySelector("[data-person-custom]");
+          if (inp) { inp.hidden = false; inp.focus(); }
+        });
+        row.appendChild(ob);
         container.appendChild(row);
+        var custom = document.createElement("input");
+        custom.type = "text";
+        custom.className = "text-input person-custom-input";
+        custom.setAttribute("data-person-custom", "1");
+        custom.placeholder = T("Gõ tên của bạn…", "Type your name…");
+        custom.setAttribute("autocomplete", "name");
+        custom.setAttribute("aria-label", T("Tên của bạn", "Your name"));
+        custom.addEventListener("input", function () {
+          personCustomText = custom.value;
+          state.person = custom.value;
+          rememberPref("person", custom.value);
+          syncPickers();
+          if (onPick) onPick(state.person);
+        });
+        container.appendChild(custom);
         syncPickers();
+        return row;
+      }
+      /* Đưa con trỏ về bộ chọn người trong một khu vực (sau khi
+         báo lỗi thiếu tên): ưu tiên ô gõ tự do đang hiện, không
+         thì nút tên đầu tiên. */
+      function focusPersonPicker(scope) {
+        var root = scope || document;
+        var inp = root.querySelector("[data-person-custom]:not([hidden])");
+        var target = inp || root.querySelector("[data-person-btn]");
+        if (target) target.focus();
+      }
+      /* Chip chọn nhanh tên cho các ô tên GÕ TỰ DO (form Đặt hàng
+         và Chuyển hàng): cùng danh sách tên như bộ chọn người —
+         bấm một tên là điền vào ô và đánh dấu đã chọn; "Khác" thì
+         đưa con trỏ vào ô để tự gõ. Tên đang có trong ô khớp tên
+         nào thì chip đó sáng; tên lạ thì chip "Khác" sáng. */
+      function syncQuickNameChips(row, value) {
+        if (!row) return;
+        var v = (value || "").trim();
+        var matched = false;
+        row.querySelectorAll("[data-quick-name]").forEach(function (b) {
+          var p = b.getAttribute("data-quick-name");
+          var on = !!v && (v === p || (p === "Sếp" && isBossName(v)));
+          b.classList.toggle("selected", on);
+          if (on) matched = true;
+        });
+        var ob = row.querySelector("[data-quick-other]");
+        if (ob) ob.classList.toggle("selected", !!v && !matched);
+      }
+      function buildQuickNameChips(currentValue, onChoose) {
+        var row = el("div", "chip-row");
+        row.style.marginTop = "0.5rem";
+        row.setAttribute("role", "group");
+        row.setAttribute("aria-label", T("Chọn nhanh tên", "Quick-pick a name"));
+        quickPeople().forEach(function (p) {
+          var b = el("button", "chip", personDisplayName(p));
+          b.type = "button";
+          b.setAttribute("data-quick-name", p);
+          b.addEventListener("click", function () { onChoose(p === "Sếp" ? T("Sếp", "Boss") : p, false); });
+          row.appendChild(b);
+        });
+        var ob = el("button", "chip", T("Khác", "Other"));
+        ob.type = "button";
+        ob.setAttribute("data-quick-other", "1");
+        ob.addEventListener("click", function () { onChoose(null, true); });
+        row.appendChild(ob);
+        syncQuickNameChips(row, currentValue);
         return row;
       }
 
@@ -2011,12 +2129,18 @@
         saveMemberPrefs();
       }
       /* Nạp lựa chọn đã nhớ vào state của các form — gọi một lần
-         lúc khởi tạo, trước lần vẽ đầu tiên của mọi form. Chỉ nhận
-         giá trị còn hợp lệ (người trong danh sách PEOPLE, shop
-         trong danh sách shop phụ). */
+         lúc khởi tạo, trước lần vẽ đầu tiên của mọi form. Tên
+         người: nhận mọi tên đã nhớ (tên chọn nhanh thì sáng nút
+         tương ứng; tên tự gõ ngoài danh sách thì mở sẵn chế độ
+         "Khác" với tên đó trong ô tự do). Shop chỉ nhận giá trị
+         còn trong danh sách shop phụ. */
       function applyMemberPrefs() {
-        if (memberPrefs.person && PEOPLE.indexOf(memberPrefs.person) !== -1) {
+        if (typeof memberPrefs.person === "string" && memberPrefs.person.trim()) {
           state.person = memberPrefs.person;
+          if (PEOPLE.indexOf(memberPrefs.person) === -1 && !isBossName(memberPrefs.person)) {
+            personCustomText = memberPrefs.person;
+            personOtherOpen = true;
+          }
         }
         if (memberPrefs.orderShop && ORDER_SHOPS.some(function (s) { return s.id === memberPrefs.orderShop; })) {
           orderState.shop = memberPrefs.orderShop;
@@ -2212,8 +2336,8 @@
          hiện hộp xác nhận (clearAllConfirming), xác nhận xong trang
          gửi lần lượt từng món với trạng thái "Đã nhập lại" — cùng
          action reportShortage như nút "Đã nhập đủ" của từng món.
-         Tên người báo không bắt buộc: có chọn người thì ghi tên,
-         không thì để trống. */
+         Tên người thực hiện bắt buộc: chưa chọn tên thì không gửi
+         món nào lên máy chủ. */
       var clearAllConfirming = false;
       var clearAllBusy = false;
       var clearAllError = "";
@@ -2422,6 +2546,7 @@
         noticeBox.innerHTML = "";
         if (shortageNotice) noticeBox.appendChild(el("p", "notice-ok rise-in", shortageNotice));
         if (shortageSendError) noticeBox.appendChild(el("p", "notice-err", shortageSendError));
+        if (shortagePersonError) noticeBox.appendChild(el("p", "notice-err", shortagePersonError));
         if (serverData.loaded && serverData.error) {
           noticeBox.appendChild(el("p", "notice-err",
             T("Mất kết nối máy chủ — đang hiện dữ liệu lần tải gần nhất, trang sẽ tự thử tải lại.",
@@ -2449,6 +2574,7 @@
               T("Mọi món sẽ được báo là “Đã nhập lại”. Chỉ bấm khi Shop 1 đã nhập đủ toàn bộ danh sách này.",
                 "Every item will be reported as “Restocked”. Only confirm once Shop 1 has restocked the whole list.")));
             if (clearAllError) caBox.appendChild(el("p", "err-text", clearAllError));
+            if (shortagePersonError) caBox.appendChild(el("p", "err-text", shortagePersonError));
             var caActions = el("div", "confirm-actions");
             var caCancel = el("button", "confirm-cancel", T("Huỷ", "Cancel"));
             caCancel.type = "button";
@@ -2517,6 +2643,7 @@
             var box = el("div", "confirm-box danger");
             box.appendChild(el("p", "confirm-title", T("Bạn có chắc muốn xoá “" + s.item + "” khỏi danh sách thiếu không?", "Are you sure you want to remove “" + s.item + "” from the shortage list?")));
             box.appendChild(el("p", "confirm-sub", T("Món này sẽ được báo là “Đã nhập lại” và biến mất khỏi danh sách thiếu của mọi shop.", "This item will be reported as “Restocked” and disappear from the shortage list for every shop.")));
+            if (shortagePersonError) box.appendChild(el("p", "err-text", shortagePersonError));
             var actions = el("div", "confirm-actions");
             var cancel = el("button", "confirm-cancel", T("Huỷ", "Cancel"));
             cancel.type = "button";
@@ -2555,10 +2682,20 @@
            chờ máy chủ trả lời xong (thường 1–3 giây, nút đứng ở
            "Đang gửi…") món mới bắt đầu biến mất, rồi chờ thêm hiệu
            ứng 560ms + một vòng tải lại — tổng cộng thấy rất chậm.
-           Tên người báo không bắt buộc: đã chọn người ở form báo
-           thiếu thì ghi kèm, chưa chọn thì gửi trống. Gửi lỗi thì
-           món quay lại danh sách kèm thông báo lỗi như cũ. */
+           Tên người thực hiện BẮT BUỘC (kể cả khi sửa / gỡ thông
+           tin cũ): chưa chọn tên ở form báo thiếu bên dưới thì
+           KHÔNG gửi gì lên máy chủ — hiện lỗi ngay trong hộp xác
+           nhận và đưa con trỏ về bộ chọn người. Gửi lỗi thì món
+           quay lại danh sách kèm thông báo lỗi như cũ. */
         if (leavingItem === s.item) return; /* chống bấm đúp lúc món đang rời danh sách */
+        if (!hasPersonName()) {
+          shortagePersonError = nameRequiredError();
+          shortageSendError = "";
+          shortageNotice = "";
+          renderShortages();
+          focusPersonPicker(document.getElementById("reportWrap"));
+          return;
+        }
         shortagePersonError = "";
         shortageSendError = "";
         shortageNotice = "";
@@ -2612,8 +2749,19 @@
         if (clearAllBusy) return;
         var items = serverData.shortages.map(function (s) { return s.item; });
         if (items.length === 0) { clearAllConfirming = false; renderShortages(); return; }
+        /* Tên người thực hiện bắt buộc như nút "Đã nhập đủ" từng
+           món: chưa có tên thì không xoá món nào, hiện lỗi và đưa
+           con trỏ về bộ chọn người ở form báo thiếu. */
+        if (!hasPersonName()) {
+          shortagePersonError = nameRequiredError();
+          clearAllError = "";
+          renderShortages();
+          focusPersonPicker(document.getElementById("reportWrap"));
+          return;
+        }
         clearAllBusy = true;
         clearAllError = "";
+        shortagePersonError = "";
         shortageNotice = "";
         shortageSendError = "";
         if (okBtn) okBtn.disabled = true;
@@ -5069,15 +5217,27 @@
         c3.appendChild(note);
         form.appendChild(c3);
 
-        /* 4 · Person — không bắt buộc, chọn thì báo thiếu ghi kèm tên */
+        /* 4 · Person — BẮT BUỘC: chưa chọn / gõ tên thì không gửi
+           được báo thiếu (truy vết người báo). */
         var c4 = el("div", "card");
-        c4.appendChild(el("span", "field-label", T("3 · Người báo (không bắt buộc)", "3 · Reporter (optional)")));
+        c4.appendChild(el("span", "field-label", T("3 · Người báo (bắt buộc)", "3 · Reporter (required)")));
         var pw = el("div");
         pw.style.marginTop = "0.5rem";
-        var pickerRow = buildPersonPicker(pw);
+        var pickerRow = buildPersonPicker(pw, function () {
+          if (formState.errors.person) {
+            formState.errors.person = "";
+            pickerRow.classList.remove("invalid");
+            var pe = document.getElementById("reportPersonErr");
+            if (pe) pe.remove();
+          }
+        });
         if (formState.errors.person) pickerRow.classList.add("invalid");
         c4.appendChild(pw);
-        if (formState.errors.person) c4.appendChild(el("p", "err-text", formState.errors.person));
+        if (formState.errors.person) {
+          var perrEl = el("p", "err-text", formState.errors.person);
+          perrEl.id = "reportPersonErr";
+          c4.appendChild(perrEl);
+        }
         form.appendChild(c4);
 
         if (formState.sendError) {
@@ -5277,12 +5437,15 @@
         if (formState.sending) return;
         var errs = {};
         if (formState.selected.length === 0) errs.item = T("Chọn ít nhất một mặt hàng trong danh sách.", "Choose at least one item from the list.");
-        /* Tên người báo không bắt buộc: chọn người thì ghi kèm,
-           không chọn vẫn gửi được. */
+        /* Tên người báo BẮT BUỘC: chưa chọn / gõ tên thì không
+           gửi bất kỳ món nào lên máy chủ. Tên đã nhớ trên thiết
+           bị và được tự điền sẵn vẫn tính là hợp lệ. */
+        if (!hasPersonName()) errs.person = nameRequiredError();
         formState.errors = errs;
         formState.sendError = "";
         if (Object.keys(errs).length > 0) {
           renderReportForm();
+          if (errs.person) focusPersonPicker(document.getElementById("reportWrap"));
           return;
         }
 
@@ -5367,7 +5530,8 @@
          web là yêu cầu mới nhất của shop đó khi đối chiếu nhu cầu:
          đơn web và email, cái nào mới hơn thì lấy). Không đăng
          nhập: ai có link, chọn shop + tick món là đặt được — tên
-         người đặt và số lượng từng món đều không bắt buộc. Đơn đã
+         người đặt / người sửa BẮT BUỘC (truy vết bằng tên, không
+         cần đăng nhập), số lượng từng món không bắt buộc. Đơn đã
          gửi có thể sửa (action updateOrder) hoặc xoá (action
          deleteOrder) ngay trong mục "Đơn web gần đây".
          Nếu máy chủ chưa nhận action này (backend chưa cập nhật),
@@ -5477,8 +5641,8 @@
         head.appendChild(el("h2", null, T("Đặt hàng từ Shop 1", "Order stock from Shop 1")));
         section.appendChild(head);
         section.appendChild(el("p", "lab-note", T(
-          "Dành cho nhân viên Shop 2, 3, 4, 5 không đặt qua email được. Chọn shop của bạn, tick các món cần — với mỗi món, chọn thêm tình trạng ở shop bạn: “Hết hàng” nếu đã hết sạch, “Sắp hết” nếu còn ít. Tên người đặt và số lượng đều không bắt buộc, bỏ trống vẫn gửi được, và mỗi món có ô ghi chú riêng. Cũng có thể chụp ảnh danh sách viết tay để trang tự điền món. Đơn gửi thẳng về hệ thống của Shop 1, không cần đăng nhập, và được tính là yêu cầu mới nhất của shop bạn khi đối chiếu với Shop 1. Gửi nhầm thì sửa hoặc xoá đơn ngay trong mục Đơn web gần đây bên dưới.",
-          "For staff at Shops 2, 3, 4, 5 who can't order by email. Pick your shop and tick the items you need — for each item, also pick your shop's status: “Out of stock” if it's completely gone, “Low stock” if only a little is left. Your name and quantities are both optional, and each item has its own note field. You can also photograph a handwritten list and the page fills the items in for you. The order goes straight into Shop 1's system, no sign-in needed, and counts as your shop's newest request when checked against Shop 1. Sent the wrong thing? Edit or delete the order right in Recent web orders below.")));
+          "Dành cho nhân viên Shop 2, 3, 4, 5 không đặt qua email được. Chọn shop của bạn, tick các món cần — với mỗi món, chọn thêm tình trạng ở shop bạn: “Hết hàng” nếu đã hết sạch, “Sắp hết” nếu còn ít. Tên người đặt là bắt buộc (để Shop 1 biết ai đặt / ai sửa đơn), số lượng không bắt buộc — bỏ trống vẫn gửi được, và mỗi món có ô ghi chú riêng. Cũng có thể chụp ảnh danh sách viết tay để trang tự điền món. Đơn gửi thẳng về hệ thống của Shop 1, không cần đăng nhập, và được tính là yêu cầu mới nhất của shop bạn khi đối chiếu với Shop 1. Gửi nhầm thì sửa hoặc xoá đơn ngay trong mục Đơn web gần đây bên dưới.",
+          "For staff at Shops 2, 3, 4, 5 who can't order by email. Pick your shop and tick the items you need — for each item, also pick your shop's status: “Out of stock” if it's completely gone, “Low stock” if only a little is left. Your name is required (so Shop 1 knows who placed / edited the order); quantities are optional, and each item has its own note field. You can also photograph a handwritten list and the page fills the items in for you. The order goes straight into Shop 1's system, no sign-in needed, and counts as your shop's newest request when checked against Shop 1. Sent the wrong thing? Edit or delete the order right in Recent web orders below.")));
         panel.appendChild(section);
 
         var formSection = el("section", "block");
@@ -5675,10 +5839,12 @@
         form.appendChild(cShop);
 
         /* 2 · Tên người đặt (gõ tự do — nhân viên các shop không
-           nằm trong danh sách người báo của Shop 1). Không bắt
-           buộc: bỏ trống vẫn gửi đơn được. */
+           nằm trong danh sách người báo của Shop 1). BẮT BUỘC:
+           khi sửa đơn cũ, đây là tên NGƯỜI ĐANG SỬA và được lưu
+           lại cùng đơn sau khi cập nhật. Có chip chọn nhanh các
+           tên chính + "Khác" để tự gõ. */
         var cName = el("div", "card");
-        var lName = el("label", "field-label", T("2 · Tên của bạn (không bắt buộc)", "2 · Your name (optional)"));
+        var lName = el("label", "field-label", T("2 · Tên của bạn (bắt buộc)", "2 · Your name (required)"));
         lName.setAttribute("for", "orderPersonInput");
         cName.appendChild(lName);
         var nameInput = document.createElement("input");
@@ -5686,16 +5852,31 @@
         nameInput.value = orderState.personName;
         nameInput.placeholder = T("Gõ tên của bạn…", "Type your name…");
         nameInput.setAttribute("autocomplete", "name");
+        if (orderState.errors.person) nameInput.classList.add("invalid");
         nameInput.addEventListener("input", function () {
           orderState.personName = nameInput.value;
           rememberPref("orderName", nameInput.value);
+          syncQuickNameChips(nameChipsRow, nameInput.value);
           if (nameInput.value.trim()) {
             orderState.errors.person = "";
+            nameInput.classList.remove("invalid");
             var e2 = document.getElementById("orderErrPerson");
             if (e2) e2.hidden = true;
           }
         });
         cName.appendChild(nameInput);
+        var nameChipsRow = buildQuickNameChips(orderState.personName, function (name, isOther) {
+          if (isOther) { nameInput.focus(); return; }
+          orderState.personName = name;
+          nameInput.value = name;
+          rememberPref("orderName", name);
+          orderState.errors.person = "";
+          nameInput.classList.remove("invalid");
+          var e3 = document.getElementById("orderErrPerson");
+          if (e3) e3.hidden = true;
+          syncQuickNameChips(nameChipsRow, name);
+        });
+        cName.appendChild(nameChipsRow);
         var errPerson = el("p", "err-text", orderState.errors.person || "");
         errPerson.id = "orderErrPerson";
         errPerson.hidden = !orderState.errors.person;
@@ -6256,15 +6437,26 @@
         if (orderState.sending) return;
         var errs = {};
         if (!orderState.shop) errs.shop = T("Chọn shop của bạn trước.", "Choose your shop first.");
-        /* Tên người đặt không bắt buộc: điền thì ghi kèm vào đơn,
-           bỏ trống vẫn gửi được. */
+        /* Tên người đặt / người sửa BẮT BUỘC (kể cả khi cập nhật
+           đơn cũ — tên trong form là tên người đang sửa và được
+           lưu lại sau cập nhật): trống tên thì không gửi đơn lên
+           máy chủ. Tên đã nhớ trên thiết bị, tự điền sẵn, vẫn
+           tính là hợp lệ. */
+        if (!orderState.personName.trim()) errs.person = nameRequiredError();
         if (orderState.selected.length === 0) errs.item = T("Chọn ít nhất một mặt hàng trong danh sách.", "Choose at least one item from the list.");
         /* Số lượng là tùy chọn: món chưa ghi số lượng vẫn gửi được,
            Shop 1 sẽ đối chiếu lại với shop khi chuẩn bị hàng. */
         orderState.errors = errs;
         orderState.sendError = "";
         orderState.sentFallback = null;
-        if (Object.keys(errs).length > 0) { renderOrderForm(); return; }
+        if (Object.keys(errs).length > 0) {
+          renderOrderForm();
+          if (errs.person) {
+            var ni = document.getElementById("orderPersonInput");
+            if (ni) ni.focus();
+          }
+          return;
+        }
 
         var editing = orderState.editing;
         /* Đang sửa đơn: lần bấm "Cập nhật đơn" đầu tiên chỉ mở hộp
@@ -6888,8 +7080,8 @@
         head.appendChild(el("h2", null, T("Chuyển hàng giữa các shop phụ", "Transfers between sub-shops")));
         section.appendChild(head);
         section.appendChild(el("p", "lab-note", T(
-          "Trường hợp đặc biệt: khi stock chuyển thẳng từ shop phụ này sang shop phụ khác mà không qua Shop 1 (ví dụ shop này dư, shop kia đang hết), hãy ghi lại ở đây ngay khi chuyển — chọn shop chuyển, shop nhận và món đã chuyển. Tên người ghi và số lượng đều không bắt buộc. Lượt chuyển được lưu vào hệ thống và tính vào biểu đồ lưu chuyển trong Kho 3D & Lab.",
-          "Special case: when stock moves directly from one sub-shop to another without going through Shop 1 (e.g. one shop has extra while another has run out), record it here as it happens — pick the sending shop, the receiving shop and the items moved. Your name and quantities are both optional. The transfer is saved to the system and counted in the flow charts in the 3D Store & Lab.")));
+          "Trường hợp đặc biệt: khi stock chuyển thẳng từ shop phụ này sang shop phụ khác mà không qua Shop 1 (ví dụ shop này dư, shop kia đang hết), hãy ghi lại ở đây ngay khi chuyển — chọn shop chuyển, shop nhận và món đã chuyển. Tên người ghi là bắt buộc, số lượng không bắt buộc. Lượt chuyển được lưu vào hệ thống và tính vào biểu đồ lưu chuyển trong Kho 3D & Lab.",
+          "Special case: when stock moves directly from one sub-shop to another without going through Shop 1 (e.g. one shop has extra while another has run out), record it here as it happens — pick the sending shop, the receiving shop and the items moved. Your name is required; quantities are optional. The transfer is saved to the system and counted in the flow charts in the 3D Store & Lab.")));
         panel.appendChild(section);
 
         var formSection = el("section", "block");
@@ -7069,9 +7261,12 @@
         cItems.appendChild(errItem);
         form.appendChild(cItems);
 
-        /* 3 · Người ghi + ghi chú */
+        /* 3 · Người ghi + ghi chú — tên BẮT BUỘC, có chip chọn
+           nhanh các tên chính + "Khác" để tự gõ. Tên này cũng
+           được dùng khi bấm "Đã nhận" cho lượt chuyển cũ nếu bộ
+           chọn người chung chưa có tên. */
         var cWho = el("div", "card");
-        var lName = el("label", "field-label", T("3 · Tên người ghi (không bắt buộc)", "3 · Your name (optional)"));
+        var lName = el("label", "field-label", T("3 · Tên người ghi (bắt buộc)", "3 · Your name (required)"));
         lName.setAttribute("for", "transferPersonInput");
         cWho.appendChild(lName);
         var nameInput = document.createElement("input");
@@ -7079,13 +7274,36 @@
         nameInput.value = transferState.personName;
         nameInput.placeholder = T("Gõ tên của bạn…", "Type your name…");
         nameInput.setAttribute("autocomplete", "name");
+        if (transferState.errors.person) nameInput.classList.add("invalid");
         nameInput.addEventListener("input", function () {
           transferState.personName = nameInput.value;
           rememberPref("transferName", nameInput.value);
-          if (nameInput.value.trim()) transferState.errors.person = "";
+          syncQuickNameChips(tNameChipsRow, nameInput.value);
+          if (nameInput.value.trim()) {
+            transferState.errors.person = "";
+            nameInput.classList.remove("invalid");
+            var te = document.getElementById("transferErrPerson");
+            if (te) te.remove();
+          }
         });
         cWho.appendChild(nameInput);
-        if (transferState.errors.person) cWho.appendChild(el("p", "err-text", transferState.errors.person));
+        var tNameChipsRow = buildQuickNameChips(transferState.personName, function (name, isOther) {
+          if (isOther) { nameInput.focus(); return; }
+          transferState.personName = name;
+          nameInput.value = name;
+          rememberPref("transferName", name);
+          transferState.errors.person = "";
+          nameInput.classList.remove("invalid");
+          var te2 = document.getElementById("transferErrPerson");
+          if (te2) te2.remove();
+          syncQuickNameChips(tNameChipsRow, name);
+        });
+        cWho.appendChild(tNameChipsRow);
+        if (transferState.errors.person) {
+          var tperr = el("p", "err-text", transferState.errors.person);
+          tperr.id = "transferErrPerson";
+          cWho.appendChild(tperr);
+        }
         var lNote = el("label", "field-label", T("Ghi chú (không bắt buộc)", "Note (optional)"));
         lNote.setAttribute("for", "transferNoteInput");
         lNote.style.marginTop = "0.875rem";
@@ -7257,13 +7475,22 @@
         if (transferState.fromShop && transferState.toShop && transferState.fromShop === transferState.toShop) {
           errs.route = T("Shop chuyển và shop nhận phải khác nhau.", "The sending and receiving shops must be different.");
         }
-        /* Tên người ghi không bắt buộc: điền thì ghi kèm, bỏ trống
-           vẫn lưu được. Số lượng từng món cũng không bắt buộc. */
+        /* Tên người ghi BẮT BUỘC: trống tên (chỉ khoảng trắng
+           cũng tính là trống) thì không lưu lượt chuyển lên máy
+           chủ. Số lượng từng món vẫn không bắt buộc. */
+        if (!transferState.personName.trim()) errs.person = nameRequiredError();
         if (transferState.selected.length === 0) errs.item = T("Chọn ít nhất một mặt hàng đã chuyển.", "Choose at least one transferred item.");
         transferState.errors = errs;
         transferState.sendError = "";
         transferState.sentFallback = null;
-        if (Object.keys(errs).length > 0) { renderTransferForm(); return; }
+        if (Object.keys(errs).length > 0) {
+          renderTransferForm();
+          if (errs.person) {
+            var tni = document.getElementById("transferPersonInput");
+            if (tni) tni.focus();
+          }
+          return;
+        }
 
         var payload = {
           action: "recordTransfer",
@@ -7392,7 +7619,11 @@
 
       /* Bấm "Đã nhận": gửi POST confirmTransfer {fromShop, toShop,
          time, by} lên cùng máy chủ Apps Script (by = tên người
-         dùng hiện tại trên trang nếu có). Thành công thì giữ
+         xác nhận). Tên BẮT BUỘC vì đây là thao tác sửa thông tin
+         cũ: lấy tên từ bộ chọn người chung, nếu chưa có thì lấy
+         ô tên của form Chuyển hàng; cả hai đều trống thì KHÔNG
+         gửi xác nhận — hiện lỗi ngay dưới lượt chuyển và đưa con
+         trỏ về ô tên của form để điền. Thành công thì giữ
          thông tin nhận trong phiên để dòng "Đã nhận" hiện ngay
          và tải lại dữ liệu máy chủ; máy chủ chưa hỗ trợ action
          này (hoặc rớt mạng) thì báo lỗi rõ ràng ngay dưới lượt
@@ -7400,10 +7631,20 @@
       function confirmTransferReceived(t) {
         var key = transferKeyOf(t);
         if (transferConfirmBusy[key]) return;
+        var by = (state.person && String(state.person).trim()) || transferState.personName.trim();
+        if (!by) {
+          transferConfirmError[key] = nameRequiredError();
+          renderTransferRecent();
+          var tni2 = document.getElementById("transferPersonInput");
+          if (tni2) {
+            tni2.classList.add("invalid");
+            tni2.focus();
+          }
+          return;
+        }
         transferConfirmBusy[key] = true;
         delete transferConfirmError[key];
         renderTransferRecent();
-        var by = state.person || transferState.personName || "";
         apiPost({
           action: "confirmTransfer",
           fromShop: t.fromShop,
@@ -7507,6 +7748,19 @@
       function saveDraftNow(listId) {
         if (draftSaveUnsupported) return;
         var st = stockState[listId];
+        /* Tên người đếm BẮT BUỘC — kể cả khi tiếp tục sửa bản
+           nháp đã có trên máy chủ: bản nháp CÓ SỐ mà chưa có tên
+           thì KHÔNG lưu lên máy chủ, nhưng giữ nguyên số đang
+           hiển thị trong phiên (st.values không đổi) và giữ cờ
+           draftDirty để ngay khi chọn tên là lưu tiếp (onPick của
+           bộ chọn người trong bảng gọi lại hàm này). Bản nháp
+           RỖNG (đường xoá số đã nhập) không phải lần nhập thông
+           tin nên vẫn gửi như cũ. */
+        if (Object.keys(st.values).length > 0 && !hasPersonName()) {
+          st.draftDirty = true;
+          updateDraftNote(listId);
+          return;
+        }
         apiPost({
           action: "saveStocktakeDraft",
           list: listId === "sydney" ? "Sydney" : "Packaging",
@@ -7532,7 +7786,9 @@
           return;
         }
         note.hidden = false;
-        if (st.draftDirty) {
+        if (st.draftDirty && Object.keys(st.values).length > 0 && !hasPersonName()) {
+          note.textContent = T("Chưa lưu nháp lên máy chủ — chọn tên người làm stocktake ở trên để lưu nháp. Số bạn đang nhập vẫn còn nguyên trên trang này.", "Draft not saved to the server yet — pick who is doing the stocktake above to save the draft. The numbers you've entered are still on this page.");
+        } else if (st.draftDirty) {
           note.textContent = T("Đang lưu nháp…", "Saving draft…");
         } else {
           var hhmm = st.draftSavedAt.toLocaleTimeString(lang === "en" ? "en-AU" : "vi-VN", { timeZone: "Australia/Sydney", hour: "2-digit", minute: "2-digit" });
@@ -7585,7 +7841,31 @@
           updateStoryFill();
         });
       }
+      /* Đánh dấu lỗi thiếu tên ngay tại thẻ người làm stocktake
+         của bảng: hiện dòng lỗi, viền đỏ hàng nút chọn tên, cuộn
+         tới thẻ và đưa con trỏ vào nút tên đầu tiên. */
+      function flagStocktakePersonError(listId) {
+        var pe = document.getElementById("stPersonErr-" + listId);
+        if (pe) { pe.textContent = nameRequiredError(); pe.hidden = false; }
+        var card = document.getElementById("stPersonCard-" + listId);
+        if (card) {
+          var pr = card.querySelector(".person-row");
+          if (pr) pr.classList.add("invalid");
+          card.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "center" });
+          var btn = card.querySelector("[data-person-btn]");
+          if (btn) btn.focus({ preventScroll: true });
+        }
+      }
       function postStocktakeSnapshot(listId) {
+        /* Tên người làm stocktake BẮT BUỘC để lưu snapshot lên
+           máy chủ: chưa có tên thì không lưu (file / ảnh report
+           tải xuống máy vẫn xuất bình thường — chỉ riêng việc lưu
+           bản đếm lên máy chủ bị chặn) và báo lỗi tại thẻ tên. */
+        if (!hasPersonName()) {
+          flagStocktakePersonError(listId);
+          showToast(T("Chưa lưu bản stocktake lên máy chủ — vui lòng chọn tên người làm stocktake trước.", "Stocktake snapshot not saved — please pick who did the stocktake first."));
+          return;
+        }
         var st = stockState[listId];
         apiPost({
           action: "saveStocktakeSnapshot",
@@ -7788,13 +8068,34 @@
           section.appendChild(cnBox);
         }
 
-        /* Person card */
+        /* Person card — tên BẮT BUỘC: chưa có tên thì nháp không
+           lưu lên máy chủ (số vẫn giữ nguyên trên trang) và bản
+           snapshot khi xuất report cũng không được lưu. Vừa chọn
+           tên xong, onPick xoá lỗi và lưu tiếp các nháp đang chờ. */
         var pc = el("div", "card");
         pc.id = "stPersonCard-" + listId;
-        pc.appendChild(el("span", "field-label", T("Người làm stocktake (không bắt buộc)", "Stocktake done by (optional)")));
+        pc.appendChild(el("span", "field-label", T("Người làm stocktake (bắt buộc)", "Stocktake done by (required)")));
         var pw = el("div");
         pw.style.marginTop = "0.5rem";
-        var pickerRow = buildPersonPicker(pw);
+        var pickerRow = buildPersonPicker(pw, function () {
+          ["sydney", "packaging"].forEach(function (lid) {
+            var pe = document.getElementById("stPersonErr-" + lid);
+            if (pe) { pe.hidden = true; pe.textContent = ""; }
+            var card = document.getElementById("stPersonCard-" + lid);
+            if (card) {
+              var pr = card.querySelector(".person-row");
+              if (pr) pr.classList.remove("invalid");
+            }
+            if (!hasPersonName()) { updateDraftNote(lid); return; }
+            var stt = stockState[lid];
+            if (stt && stt.draftDirty) {
+              if (draftTimers[lid]) { clearTimeout(draftTimers[lid]); draftTimers[lid] = null; }
+              saveDraftNow(lid);
+            } else {
+              updateDraftNote(lid);
+            }
+          });
+        });
         pc.appendChild(pw);
         var perr = el("p", "err-text", "");
         perr.id = "stPersonErr-" + listId;
@@ -8208,10 +8509,17 @@
         form.noValidate = true;
 
         var cPerson = el("div", "card");
-        cPerson.appendChild(el("span", "field-label", T("1 · Bạn là ai? (không bắt buộc)", "1 · Who are you? (optional)")));
+        cPerson.appendChild(el("span", "field-label", T("1 · Bạn là ai? (bắt buộc)", "1 · Who are you? (required)")));
         var pw = el("div");
         pw.style.marginTop = "0.5rem";
-        var pickerRow = buildPersonPicker(pw, function () { msgState.personError = ""; });
+        var pickerRow = buildPersonPicker(pw, function () {
+          if (msgState.personError) {
+            msgState.personError = "";
+            pickerRow.classList.remove("invalid");
+            var merr = cPerson.querySelector(".err-text");
+            if (merr) merr.remove();
+          }
+        });
         if (msgState.personError) pickerRow.classList.add("invalid");
         cPerson.appendChild(pw);
         if (msgState.personError) cPerson.appendChild(el("p", "err-text", msgState.personError));
@@ -8530,12 +8838,17 @@
         msgState.personError = "";
         msgState.sendError = "";
         msgState.notice = "";
-        /* Tên người gửi không bắt buộc: chọn tên thì tin nhắn ghi
-           kèm tên, không chọn vẫn gửi được (hiện "—" trên board).
-           Nội dung chữ cũng không bắt buộc nếu đã đính kèm ảnh —
-           gửi mình ảnh vẫn được. */
+        /* Tên người gửi BẮT BUỘC (kể cả khi chỉ gửi ảnh): chưa
+           chọn / gõ tên thì không gửi tin nhắn lên máy chủ.
+           Nội dung chữ không bắt buộc nếu đã đính kèm ảnh — gửi
+           mình ảnh vẫn được. */
+        if (!hasPersonName()) msgState.personError = nameRequiredError();
         if (!msgState.text.trim() && !msgState.photoFile) msgState.error = T("Nhập nội dung tin nhắn hoặc đính kèm một ảnh trước khi gửi.", "Type a message or attach a photo before sending.");
-        if (msgState.personError || msgState.error) { renderMessagesTab(); return; }
+        if (msgState.personError || msgState.error) {
+          renderMessagesTab();
+          if (msgState.personError) focusPersonPicker(document.getElementById("panel-messages"));
+          return;
+        }
         msgState.sending = true;
         renderMessagesTab();
         var sentPerson = state.person || "";
@@ -9228,7 +9541,7 @@
           dRow.appendChild(chip);
         });
         inv.appendChild(dRow);
-        inv.appendChild(el("span", "field-label", T("Người lưu (không bắt buộc)", "Saved by (optional)")));
+        inv.appendChild(el("span", "field-label", T("Người lưu (bắt buộc)", "Saved by (required)")));
         var pWrap = el("div");
         buildPersonPicker(pWrap, function () {
           if (labState.invoiceMsg) {
@@ -10228,7 +10541,7 @@
         labState.invoiceSent = null;
         var done = document.getElementById("invoiceDone");
         if (done) done.remove();
-        labState.invoiceMsg = T("Đã có ảnh invoice — chọn đợt hàng, rồi bấm “Lưu invoice vào kho dữ liệu” (tên người lưu không bắt buộc).", "Invoice photo ready — pick the delivery, then tap “Save invoice to the archive” (your name is optional).");
+        labState.invoiceMsg = T("Đã có ảnh invoice — chọn đợt hàng, chọn tên người lưu, rồi bấm “Lưu invoice vào kho dữ liệu”.", "Invoice photo ready — pick the delivery, pick who is saving it, then tap “Save invoice to the archive”.");
         var img = document.getElementById("invoicePreview");
         if (img) {
           if (labState.invoicePreviewUrl) URL.revokeObjectURL(labState.invoicePreviewUrl);
@@ -10336,8 +10649,23 @@
           setMsg(T("Hãy chọn đợt hàng của invoice này.", "Pick which delivery this invoice belongs to."));
           return;
         }
-        /* Tên người lưu không bắt buộc: chọn thì ghi kèm, không
-           chọn vẫn lưu được. */
+        /* Tên người lưu BẮT BUỘC: chưa chọn / gõ tên thì không
+           lưu invoice lên máy chủ — báo lỗi ngay tại dòng trạng
+           thái dưới bộ chọn người và đưa con trỏ về đó. */
+        if (!hasPersonName()) {
+          setMsg(nameRequiredError());
+          var sendBtn0 = document.getElementById("invoiceSendBtn");
+          var invBox = sendBtn0 ? sendBtn0.parentElement : null;
+          if (invBox) {
+            var prow = invBox.querySelector(".person-row");
+            if (prow) {
+              prow.classList.add("invalid");
+              var pbtn = prow.querySelector("[data-person-btn]");
+              if (pbtn) pbtn.focus();
+            }
+          }
+          return;
+        }
         var reporter = state.person || "";
         var delivery = labState.invoiceDelivery;
         var btn = document.getElementById("invoiceSendBtn");
