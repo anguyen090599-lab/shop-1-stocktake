@@ -671,6 +671,18 @@
       }
       .order-act-btn.danger { border-color: var(--accent); background: var(--accent-tint); color: var(--accent-strong); }
       .order-list .confirm-box { margin-top: 0.75rem; }
+      /* Thẻ tạm "Đang gửi…" (hiển thị lạc quan): đơn / lượt chuyển /
+         món thiếu vừa bấm gửi hiện ngay trong danh sách trong lúc
+         POST còn đang đi — mờ nhẹ để phân biệt với bản đã được máy
+         chủ xác nhận, kèm nhãn riêng; thẻ tạm không có nút Sửa/Xoá. */
+      .pending-send { opacity: 0.62; }
+      .pending-tag {
+        display: inline-block; border-radius: 9999px; padding: 0.1875rem 0.625rem;
+        font-size: 0.75rem; font-weight: 800; white-space: nowrap;
+        background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber);
+        margin-top: 0.5rem;
+      }
+      .order-meta .pending-tag { margin-top: 0; margin-left: 0.375rem; vertical-align: 0.0625rem; }
       .edit-banner { border: 1px solid var(--amber); background: var(--amber-bg); border-radius: 0.75rem; padding: 1rem; }
       .edit-banner-title { margin: 0; font-weight: 800; font-family: var(--font-display); font-size: 0.9375rem; }
       .edit-banner-sub { margin: 0.375rem 0 0; font-size: 0.875rem; color: var(--text); }
@@ -1658,6 +1670,125 @@
       var restockGuard = {};
       var orderDeleteGuard = {};
 
+      /* Hiển thị lạc quan khi GỬI (optimistic send): bấm gửi đơn /
+         lượt chuyển / báo thiếu là mục vừa nhập hiện ngay trong
+         danh sách tương ứng dưới dạng thẻ tạm mờ + nhãn "Đang
+         gửi…", trong lúc POST còn đang đi về máy chủ (trước đây
+         phải chờ POST xong + tải lại toàn bộ dữ liệu, mất 10–20
+         giây mục mới hiện). Thẻ tạm bị gỡ khi refreshData thấy
+         bản máy chủ khớp (đơn: shop + người đặt + danh sách món;
+         lượt chuyển: shop đi + shop đến + người ghi + danh sách
+         món; món thiếu: tên món + người báo), hoặc ngay khi POST
+         thất bại (hành vi báo lỗi / fallback giữ nguyên như cũ).
+         Thẻ tạm không có nút Sửa / Xoá và không sửa / xoá được. */
+      var pendingOrders = [];
+      var pendingTransfers = [];
+      var pendingShortages = [];
+      var pendingSeq = 0;
+      function nextPendingId(prefix) {
+        pendingSeq++;
+        return prefix + "-" + Date.now() + "-" + pendingSeq;
+      }
+      /* Giờ hiện tại ghi cho thẻ tạm, đúng định dạng giờ máy chủ
+         "DD/MM/YYYY HH:MM" để fmtServerTime / parseServerDate đọc
+         lại chính xác (kể cả bộ lọc hiển thị 20 tiếng của đơn). */
+      function pendingNowTime() {
+        var d = new Date();
+        return pad2(d.getDate()) + "/" + pad2(d.getMonth() + 1) + "/" + d.getFullYear() +
+          " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+      }
+      function removePendingById(list, id) {
+        for (var i = list.length - 1; i >= 0; i--) {
+          if (list[i]._pendingId === id) list.splice(i, 1);
+        }
+      }
+      /* Danh sách tên món đã chuẩn hoá (bỏ dấu, thường hoá, sắp
+         xếp) để so khớp thẻ tạm với bản máy chủ bất kể thứ tự món
+         hay khác biệt hoa/thường giữa hai phía. */
+      function pendingNamesSig(names) {
+        return names.map(function (n) { return norm(String(n == null ? "" : n).trim()); })
+          .filter(function (n) { return n !== ""; }).sort().join("");
+      }
+      function pendingOrderItemNames(o) {
+        if (typeof orderItemsOf === "function") {
+          return orderItemsOf(o).map(function (it) { return it.name; });
+        }
+        var out = [];
+        if (Array.isArray(o && o.items)) {
+          o.items.forEach(function (it) {
+            if (typeof it === "string") out.push(it);
+            else if (it && it.item) out.push(String(it.item));
+          });
+        }
+        return out;
+      }
+      function pendingOrderMatches(serverOrder, pending) {
+        if (!serverOrder || !pending) return false;
+        if (String(serverOrder.shop || "") !== String(pending.shop || "")) return false;
+        if (String(serverOrder.reporter || "") !== String(pending.reporter || "")) return false;
+        return pendingNamesSig(pendingOrderItemNames(serverOrder)) === pendingNamesSig(pendingOrderItemNames(pending));
+      }
+      function pendingTransferItemNames(t) {
+        var out = [];
+        var items = (t && t.items) || [];
+        items.forEach(function (it) {
+          if (typeof it === "string") out.push(it);
+          else if (it && it.item) out.push(String(it.item));
+        });
+        if (out.length === 0 && t && t.item) out.push(String(t.item));
+        return out;
+      }
+      function pendingTransferMatches(serverTransfer, pending) {
+        if (!serverTransfer || !pending) return false;
+        var sFrom = String(serverTransfer.fromShop || serverTransfer.from || "");
+        var sTo = String(serverTransfer.toShop || serverTransfer.to || "");
+        if (sFrom !== String(pending.fromShop || "")) return false;
+        if (sTo !== String(pending.toShop || "")) return false;
+        if (String(serverTransfer.reporter || "") !== String(pending.reporter || "")) return false;
+        return pendingNamesSig(pendingTransferItemNames(serverTransfer)) === pendingNamesSig(pendingTransferItemNames(pending));
+      }
+      /* Sau mỗi lần tải dữ liệu thành công: gỡ các thẻ tạm mà máy
+         chủ đã có bản khớp. Trả về true nếu có thẻ tạm bị gỡ để
+         refreshData vẽ lại danh sách ngay vòng đó. */
+      function prunePendingAfterRefresh() {
+        var pruned = false;
+        if (pendingOrders.length) {
+          var beforeO = pendingOrders.length;
+          pendingOrders = pendingOrders.filter(function (p) {
+            return !(serverData.orders || []).some(function (o) { return pendingOrderMatches(o, p); });
+          });
+          if (pendingOrders.length !== beforeO) pruned = true;
+        }
+        if (pendingTransfers.length) {
+          var beforeT = pendingTransfers.length;
+          pendingTransfers = pendingTransfers.filter(function (p) {
+            return !(serverData.transfers || []).some(function (t) { return pendingTransferMatches(t, p); });
+          });
+          if (pendingTransfers.length !== beforeT) pruned = true;
+        }
+        if (pendingShortages.length) {
+          var beforeS = pendingShortages.length;
+          pendingShortages = pendingShortages.filter(function (p) {
+            return !(serverData.shortages || []).some(function (s) {
+              return s.item === p.item && String(s.reporter || "") === String(p.reporter || "");
+            });
+          });
+          if (pendingShortages.length !== beforeS) pruned = true;
+        }
+        return pruned;
+      }
+      /* Danh sách thiếu để VẼ: thẻ tạm thay thế dòng máy chủ cùng
+         tên (báo lại món đang có) và đứng trước các dòng máy chủ
+         trong nhóm category của chúng; dữ liệu máy chủ gốc giữ
+         nguyên cho report và các đối chiếu khác. */
+      function displayShortagesList() {
+        if (!pendingShortages.length) return serverData.shortages;
+        var pendingNames = {};
+        pendingShortages.forEach(function (p) { pendingNames[p.item] = true; });
+        var rest = (serverData.shortages || []).filter(function (s) { return !pendingNames[s.item]; });
+        return pendingShortages.concat(rest);
+      }
+
       /* Mọi request đều có hạn giờ: nếu máy chủ Google treo hoặc mạng
          chập chờn, request tự hủy sau hạn giờ thay vì treo vô hạn,
          để vòng thử lại bên dưới có cơ hội chạy. */
@@ -1724,7 +1855,9 @@
         return (serverData.loaded ? "1" : "0") + "|" + (serverData.error ? "1" : "0") + "|" +
           JSON.stringify(serverData.shortages) + "|" + JSON.stringify(serverData.messages) + "|" +
           JSON.stringify(serverData.orders) + "|" + JSON.stringify(serverData.transfers) + "|" +
-          JSON.stringify(serverData.invoices);
+          JSON.stringify(serverData.invoices) + "|" +
+          JSON.stringify(pendingOrders) + "|" + JSON.stringify(pendingTransfers) + "|" +
+          JSON.stringify(pendingShortages);
       }
       function refreshData() {
         if (refreshInFlight) return;
@@ -1757,6 +1890,10 @@
           serverData.invoices = Array.isArray(data.invoices) ? data.invoices : [];
           serverData.stocktakeDrafts = (data.stocktakeDrafts && typeof data.stocktakeDrafts === "object" && !Array.isArray(data.stocktakeDrafts)) ? data.stocktakeDrafts : null;
           serverData.stocktakes = Array.isArray(data.stocktakes) ? data.stocktakes : [];
+          /* Gỡ thẻ tạm "Đang gửi…" mà lần tải này đã thấy bản máy
+             chủ khớp — tránh hiện trùng thẻ tạm với bản thật. */
+          var pendingPruned = false;
+          try { pendingPruned = prunePendingAfterRefresh(); } catch (e) { /* giữ thẻ tạm, vòng sau gỡ tiếp */ }
           /* Nạp nháp là tính năng phụ: lỗi ở đây không được phép
              làm hỏng vòng tải dữ liệu chính bên dưới. */
           try { hydrateDrafts(); } catch (e) { /* bỏ qua nháp lần này */ }
@@ -1766,7 +1903,7 @@
           var sig = liveDataSig();
           var changed = sig !== lastRenderSig;
           lastRenderSig = sig;
-          if (changed || shortageNotice || shortageSendError) {
+          if (changed || pendingPruned || shortageNotice || shortageSendError) {
             if (confirmItem === null && !leavingItem) renderShortages();
             renderMessageBoard();
             if (typeof renderOrderRecent === "function") renderOrderRecent();
@@ -2682,17 +2819,20 @@
           compactBtn.setAttribute("aria-pressed", shortageCompact ? "true" : "false");
           compactBtn.textContent = shortageCompact ? T("Mở rộng", "Expand") : T("Rút gọn", "Compact");
         }
+        /* Danh sách để vẽ gồm cả thẻ tạm "Đang gửi…" (món vừa báo
+           chưa được máy chủ xác nhận) — xem displayShortagesList. */
+        var displayShortages = displayShortagesList();
         var pill = $("#shortageCountPill");
         var badge = $("#shortageBadge");
-        if (serverData.shortages.length > 0) {
+        if (displayShortages.length > 0) {
           pill.hidden = false;
           pill.innerHTML = "";
           var n = el("span", "tnum");
           pill.appendChild(n);
           pill.appendChild(document.createTextNode(T(" món", " items")));
-          animateNumber(n, serverData.shortages.length, function (v) { return String(v); });
+          animateNumber(n, displayShortages.length, function (v) { return String(v); });
           badge.hidden = false;
-          badge.textContent = String(serverData.shortages.length);
+          badge.textContent = String(displayShortages.length);
         } else {
           pill.hidden = true;
           badge.hidden = true;
@@ -2750,7 +2890,7 @@
           }
         }
 
-        if (!serverData.loaded) {
+        if (!serverData.loaded && displayShortages.length === 0) {
           if (serverData.error) {
             wrap.appendChild(errorBoxWithRetry(
               T("Không kết nối được máy chủ dữ liệu nên chưa tải được danh sách thiếu. Trang đang tự thử kết nối lại — hoặc bấm nút bên dưới để thử ngay. Các tab Sydney và Packaging vẫn đếm, tải CSV và sao chép bình thường.",
@@ -2760,7 +2900,7 @@
           }
           return;
         }
-        if (serverData.shortages.length === 0) {
+        if (displayShortages.length === 0) {
           wrap.appendChild(el("p", "empty-note",
             T("Hiện không có món nào đang thiếu. Khi có báo mới, món đó sẽ hiện ở đây.",
               "Nothing is low right now. When a new report comes in, the item will appear here.")));
@@ -2769,12 +2909,13 @@
         /* Chia theo category cho dễ nhìn: mỗi category một khối
            riêng, mở đầu bằng tiêu đề category + số món trong nhóm. */
         var groupsWrap = el("div", "shortage-groups");
-        groupByCategory(serverData.shortages, function (s) { return s.item; }).forEach(function (g) {
+        groupByCategory(displayShortages, function (s) { return s.item; }).forEach(function (g) {
           var groupBox = el("div", "shortage-cat-group");
           groupBox.appendChild(catHeadEl(g.cat, g.items.length, false));
           var ul = el("ul", "shortage-list" + (shortageCompact ? " compact" : ""));
           g.items.forEach(function (s) {
           var li = el("li");
+          if (s._pending) li.className = "pending-send";
           if (leavingItem === s.item) li.className = "row-exit";
           if (leavingItem === s.item) {
             var tick = el("span", "tick-badge tick-pop");
@@ -2795,7 +2936,11 @@
           top.appendChild(statusBadge(s.status));
           li.appendChild(top);
 
-          if (confirmItem === s.item) {
+          if (s._pending) {
+            /* Thẻ tạm: chỉ hiện nhãn "Đang gửi…", không có nút
+               "Đã nhập đủ" và không mở hộp xác nhận xoá được. */
+            li.appendChild(el("span", "pending-tag", T("Đang gửi…", "Sending…")));
+          } else if (confirmItem === s.item) {
             var box = el("div", "confirm-box danger");
             box.appendChild(el("p", "confirm-title", T("Bạn có chắc muốn xoá “" + s.item + "” khỏi danh sách thiếu không?", "Are you sure you want to remove “" + s.item + "” from the shortage list?")));
             box.appendChild(el("p", "confirm-sub", T("Món này sẽ được báo là “Đã nhập lại” và biến mất khỏi danh sách thiếu của mọi shop.", "This item will be reported as “Restocked” and disappear from the shortage list for every shop.")));
@@ -5656,6 +5801,22 @@
         formState.sendTotal = total;
         renderReportForm();
 
+        /* Hiện ngay các món vừa báo trong danh sách Hàng đang
+           thiếu dưới dạng thẻ tạm "Đang gửi…" — không chờ gửi xong
+           + tải lại dữ liệu như trước. Món nào POST lỗi thì gỡ thẻ
+           tạm của món đó (món vẫn ở lại trong danh sách chọn để
+           gửi lại như cũ); món gửi thành công giữ thẻ tạm tới khi
+           refreshData thấy bản máy chủ khớp thì tự gỡ. */
+        queue.forEach(function (en) {
+          en._pendingId = nextPendingId("shortage");
+          pendingShortages.push({
+            _pending: true, _pendingId: en._pendingId,
+            item: en.name, status: en.status, quantity: en.qty,
+            reporter: person, time: pendingNowTime(), note: noteText
+          });
+        });
+        renderShortages();
+
         var i = 0;
         function finish() {
           formState.sending = false;
@@ -5699,6 +5860,11 @@
             next();
           }).catch(function () {
             failed.push(entry);
+            /* Gửi lỗi: gỡ thẻ tạm của món này khỏi danh sách
+               đang thiếu ngay, lỗi được báo ở finish() như cũ. */
+            removePendingById(pendingShortages, entry._pendingId);
+            lastRenderSig = liveDataSig();
+            renderShortages();
             formState.sendDone = sentOk.length + failed.length;
             updateSubmitLabel();
             next();
@@ -6681,6 +6847,21 @@
         }
         orderState.sending = true;
         renderOrderForm();
+        /* Hiện ngay đơn vừa gửi trong "Đơn web gần đây" dưới dạng
+           thẻ tạm "Đang gửi…" bằng đúng dữ liệu trong form — không
+           chờ POST xong + tải lại dữ liệu như trước. Đang sửa đơn
+           thì thẻ tạm thay chỗ đơn gốc trong danh sách (đơn gốc
+           chỉ ẩn khỏi phần hiển thị, dữ liệu máy chủ không đổi).
+           POST lỗi thì gỡ thẻ tạm; gửi thành công thì giữ thẻ tạm
+           tới khi refreshData thấy đơn máy chủ khớp thì tự gỡ. */
+        var pendingOrder = {
+          _pending: true, _pendingId: nextPendingId("order"),
+          shop: payload.shop, reporter: payload.reporter,
+          time: pendingNowTime(), items: payload.items, note: payload.note,
+          _origKey: editing ? orderKeyOf(editing) : ""
+        };
+        pendingOrders.push(pendingOrder);
+        renderOrderRecent();
         apiPost(payload).then(function () {
           orderState.sending = false;
           orderState.sent = {
@@ -6701,6 +6882,11 @@
             : T("Đã gửi đơn của " + payload.shop + " về Shop 1.", payload.shop + "'s order sent to Shop 1."));
         }).catch(function () {
           orderState.sending = false;
+          /* Gửi lỗi: gỡ thẻ tạm khỏi "Đơn web gần đây" (đơn gốc —
+             nếu đang sửa — hiện lại), báo lỗi / fallback như cũ. */
+          removePendingById(pendingOrders, pendingOrder._pendingId);
+          lastRenderSig = liveDataSig();
+          renderOrderRecent();
           orderState.sentFallback = {
             shop: payload.shop,
             person: payload.reporter,
@@ -6822,11 +7008,12 @@
         var visibleOrders = expanded ? g.orders : g.orders.slice(0, 2);
         var hiddenItems = 0;
         visibleOrders.forEach(function (o) {
-          var entry = el("div", "shop-order-entry");
+          var entry = el("div", "shop-order-entry" + (o._pending ? " pending-send" : ""));
           var metaParts = [];
           if (o.reporter) metaParts.push(String(o.reporter));
           if (o.time) metaParts.push(fmtServerTime(String(o.time)));
           if (metaParts.length) entry.appendChild(el("p", "order-meta", metaParts.join(" · ")));
+          if (o._pending) entry.appendChild(el("span", "pending-tag", T("Đang gửi…", "Sending…")));
           /* Món của đơn: mỗi món một gạch đầu dòng — chấm tròn
              màu của shop, tên món, nhãn tình trạng, số lượng và
              ghi chú riêng của món. */
@@ -6869,6 +7056,11 @@
             }
           }
           if (o.note) entry.appendChild(el("p", "order-meta", String(o.note)));
+
+          /* Thẻ tạm "Đang gửi…": không hiện nút Sửa / Xoá và không
+             sửa / xoá được — chỉ đơn đã được máy chủ xác nhận mới
+             có hai nút bên dưới. */
+          if (o._pending) { body.appendChild(entry); return; }
 
           /* Sửa / Xoá đơn: sửa thì nạp đơn vào form đặt hàng ở trên
              (gửi lại bằng action updateOrder), xoá thì xác nhận
@@ -6960,13 +7152,24 @@
         var head = el("div", "section-head");
         head.appendChild(el("h2", null, T("Đơn web gần đây", "Recent web orders")));
         section.appendChild(head);
-        if (!serverData.loaded) {
+        if (!serverData.loaded && pendingOrders.length === 0) {
           section.appendChild(el("p", "empty-note", serverData.error
             ? T("Chưa tải được danh sách đơn từ máy chủ — trang sẽ tự thử kết nối lại.", "Couldn't load orders from the server — the page will keep retrying.")
             : T("Đang tải danh sách đơn từ máy chủ…", "Loading orders from the server…")));
           return;
         }
-        var orders = serverData.orders || [];
+        /* Danh sách để vẽ: đơn máy chủ + thẻ tạm "Đang gửi…" của
+           đơn vừa gửi chưa được xác nhận. Thẻ tạm của một lần sửa
+           đơn (_origKey) ẩn đơn gốc khỏi phần hiển thị để danh
+           sách chỉ thấy bản mới đang gửi; đơn máy chủ nào đã khớp
+           thẻ tạm thì thẻ tạm bị ẩn (và bị gỡ ở refreshData). */
+        var pendingOrigKeys = {};
+        pendingOrders.forEach(function (p) { if (p._origKey) pendingOrigKeys[p._origKey] = true; });
+        var orders = (serverData.orders || []).filter(function (o) {
+          return !pendingOrigKeys[orderKeyOf(o)];
+        }).concat(pendingOrders.filter(function (p) {
+          return !(serverData.orders || []).some(function (o) { return pendingOrderMatches(o, p); });
+        }));
         if (orders.length === 0) {
           section.appendChild(el("p", "empty-note", T(
             "Chưa có đơn web nào được ghi nhận. Đơn bạn gửi ở trên sẽ hiện ở đây khi máy chủ xác nhận.",
@@ -7246,6 +7449,17 @@
         transferState.session.forEach(function (t) {
           var n = normTransfer(t, "session");
           if (!seen[keyOf(n)]) out.push(n);
+        });
+        /* Thẻ tạm "Đang gửi…" của lượt chuyển vừa ghi, POST còn
+           đang đi: hiện sau cùng (danh sách vẽ đảo ngược nên nằm
+           trên cùng). Lượt nào đã có bản khớp trong dữ liệu máy
+           chủ hoặc trong lượt ghi của phiên (bản phiên thay thẻ
+           tạm ngay khi POST thành công) thì không hiện thẻ tạm
+           nữa để tránh trùng. */
+        pendingTransfers.forEach(function (t) {
+          var n = normTransfer(t, "pending");
+          var dup = out.some(function (x) { return pendingTransferMatches(x, n); });
+          if (!dup) out.push(n);
         });
         return out;
       }
@@ -7694,6 +7908,20 @@
         };
         transferState.sending = true;
         renderTransferForm();
+        /* Hiện ngay lượt chuyển vừa ghi trong "Lượt chuyển gần
+           đây" dưới dạng thẻ tạm "Đang gửi…" — không chờ POST xong
+           + tải lại dữ liệu như trước. POST lỗi thì gỡ thẻ tạm;
+           gửi thành công, bản ghi của phiên (session) thay thẻ tạm
+           ngay, và refreshData gỡ hẳn thẻ tạm khi máy chủ trả về
+           lượt khớp. */
+        var pendingTransfer = {
+          _pending: true, _pendingId: nextPendingId("transfer"),
+          fromShop: payload.fromShop, toShop: payload.toShop,
+          reporter: payload.reporter, time: pendingNowTime(),
+          items: payload.items, note: payload.note
+        };
+        pendingTransfers.push(pendingTransfer);
+        renderTransferRecent();
         apiPost(payload).then(function () {
           transferState.sending = false;
           var record = {
@@ -7716,6 +7944,11 @@
           showToast(T("Đã ghi lượt chuyển " + payload.fromShop + " → " + payload.toShop + ".", "Transfer " + payload.fromShop + " → " + payload.toShop + " recorded."));
         }).catch(function () {
           transferState.sending = false;
+          /* Gửi lỗi: gỡ thẻ tạm khỏi "Lượt chuyển gần đây", báo
+             lỗi / fallback như cũ. */
+          removePendingById(pendingTransfers, pendingTransfer._pendingId);
+          lastRenderSig = liveDataSig();
+          renderTransferRecent();
           transferState.sentFallback = {
             fromShop: payload.fromShop, toShop: payload.toShop,
             reporter: payload.reporter, items: payload.items, note: payload.note
@@ -7752,12 +7985,17 @@
         var ul = el("ul", "order-list");
         list.slice().reverse().slice(0, 20).forEach(function (t) {
           var li = el("li");
+          if (t.source === "pending") li.className = "pending-send";
           li.appendChild(el("p", "order-shop", (t.fromShop || "—") + " → " + (t.toShop || "—")));
           var metaParts = [];
           if (t.reporter) metaParts.push(t.reporter);
           if (t.time) metaParts.push(fmtServerTime(t.time) || t.time);
           if (t.source === "session") metaParts.push(T("vừa ghi trong phiên này", "recorded this session"));
           if (metaParts.length) li.appendChild(el("p", "order-meta", metaParts.join(" · ")));
+          /* Thẻ tạm: nhãn "Đang gửi…" riêng, và vì source là
+             "pending" (không phải "server") nên không hiện nút
+             "Đã nhận" ở dưới như lượt đã xác nhận. */
+          if (t.source === "pending") li.appendChild(el("span", "pending-tag", T("Đang gửi…", "Sending…")));
           /* Món đã chuyển cũng chia theo category như các list
              khác: mỗi nhóm một tiêu đề category nhỏ, món liệt kê
              dạng gạch đầu dòng kèm số lượng. */
