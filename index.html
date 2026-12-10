@@ -9141,11 +9141,14 @@
         if (msgState.error) cMsg.appendChild(el("p", "err-text", msgState.error));
         form.appendChild(cMsg);
 
-        /* 3 · Ảnh đính kèm: chụp ngay bằng camera (input file với
-           capture="environment" như các chỗ chụp ảnh khác trong
-           trang) hoặc chọn ảnh sẵn trong máy. Khi gửi, ảnh được nén
-           nhẹ bằng chính hàm nén của invoice (canvas, cạnh dài
-           1600px, JPEG 0.82) rồi đi kèm tin nhắn qua trường image
+        /* 3 · Ảnh đính kèm: KHÔNG đặt capture="environment" cho input
+           này — có capture thì nhiều điện thoại/trình duyệt trong app
+           chỉ mở thẳng camera, không cho chọn ảnh sẵn trong album
+           (thành viên đã thử và không dùng được ảnh trong album).
+           Không capture: hệ điều hành hiện menu chọn đầy đủ — chụp
+           ảnh mới hoặc chọn ảnh có sẵn trong thư viện. Khi gửi, ảnh
+           được nén nhẹ bằng chính hàm nén của invoice (canvas, cạnh
+           dài 1600px, JPEG 0.82) rồi đi kèm tin nhắn qua trường image
            của action sendMessage. Chỉ gửi chữ như trước vẫn được —
            ảnh hoàn toàn không bắt buộc, và cũng có thể gửi mình ảnh
            không cần gõ chữ. */
@@ -9165,7 +9168,8 @@
         photoInput.type = "file";
         photoInput.id = "msgPhotoFile";
         photoInput.accept = "image/*";
-        photoInput.setAttribute("capture", "environment");
+        /* Không set capture: để menu chọn ảnh của hệ điều hành hiện
+           cả "Chụp ảnh" lẫn "Chọn từ album/thư viện". */
         photoInput.hidden = true;
         photoInput.addEventListener("change", onMsgPhotoPicked);
         cPhoto.appendChild(photoInput);
