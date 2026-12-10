@@ -1854,6 +1854,96 @@
           return j.data;
         });
       }
+      /* ===== Bản lưu mở trang (cache lần tải list gần nhất) =====
+         Máy chủ Apps Script mất khoảng 5–7 giây mới trả dữ liệu,
+         nên trước đây mỗi lần mở trang các danh sách đứng trống
+         chờ tải xong mới hiện. Nay mỗi lần GET list thành công,
+         trang ghi đè bản dữ liệu đó vào localStorage của thiết bị;
+         lần mở trang sau, nếu có bản lưu thì nạp và vẽ NGAY toàn
+         bộ (hàng đang thiếu, đơn gần đây, lượt chuyển, tin nhắn,
+         nhu cầu, badge trên tab, trạng thái tab Sydney/Packaging)
+         rồi vẫn tải dữ liệu mới từ máy chủ như thường — dữ liệu
+         mới về thì vẽ lại thay thế, đúng chu kỳ làm mới hiện tại.
+         Lần mở đầu tiên chưa có bản lưu thì hoạt động như trước.
+         Mọi thao tác localStorage đều bọc try/catch: trình duyệt
+         chặn lưu trữ hoặc hết quota thì bỏ qua, trang vẫn chạy. */
+      var LIST_CACHE_KEY = "shop1.lastListData.v1";
+      function saveListCache(data) {
+        try {
+          window.localStorage.setItem(LIST_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), data: data }));
+        } catch (e) { /* máy chặn lưu trữ / hết quota — bỏ qua */ }
+      }
+      function loadListCache() {
+        try {
+          var raw = window.localStorage.getItem(LIST_CACHE_KEY);
+          if (!raw) return null;
+          var parsed = JSON.parse(raw);
+          if (!parsed || !parsed.data || typeof parsed.data !== "object" || Array.isArray(parsed.data)) return null;
+          return parsed.data;
+        } catch (e) { return null; }
+      }
+      /* Nạp một bản dữ liệu list (từ máy chủ hoặc từ bản lưu) vào
+         serverData: áp chốt chặn xoá lạc quan, gỡ thẻ tạm "Đang
+         gửi…" đã có bản máy chủ khớp, nạp nháp stocktake và chạy
+         reset tự động — dùng chung cho cả hai đường để bản lưu
+         mở trang hiển thị y hệt dữ liệu máy chủ. Trả về true nếu
+         có thẻ tạm bị gỡ. */
+      function applyListData(data) {
+        var guardNow = Date.now();
+        serverData.shortages = (Array.isArray(data.shortages) ? data.shortages : []).filter(function (x) {
+          var g = restockGuard[x.item];
+          if (g && g > guardNow) return false;
+          if (g) delete restockGuard[x.item];
+          return true;
+        });
+        serverData.messages = Array.isArray(data.messages) ? data.messages : [];
+        serverData.demand = (data.demand && typeof data.demand === "object" && !Array.isArray(data.demand)) ? data.demand : null;
+        serverData.demandUpdated = typeof data.demandUpdated === "string" ? data.demandUpdated : "";
+        serverData.orders = (Array.isArray(data.orders) ? data.orders : []).filter(function (o) {
+          if (typeof orderKeyOf !== "function") return true;
+          var k = orderKeyOf(o);
+          var g = orderDeleteGuard[k];
+          if (g && g > guardNow) return false;
+          if (g) delete orderDeleteGuard[k];
+          return true;
+        });
+        serverData.transfers = Array.isArray(data.transfers) ? data.transfers : [];
+        serverData.invoices = Array.isArray(data.invoices) ? data.invoices : [];
+        serverData.stocktakeDrafts = (data.stocktakeDrafts && typeof data.stocktakeDrafts === "object" && !Array.isArray(data.stocktakeDrafts)) ? data.stocktakeDrafts : null;
+        serverData.stocktakes = Array.isArray(data.stocktakes) ? data.stocktakes : [];
+        /* Gỡ thẻ tạm "Đang gửi…" mà bản dữ liệu này đã có bản
+           khớp — tránh hiện trùng thẻ tạm với bản thật. */
+        var pendingPruned = false;
+        try { pendingPruned = prunePendingAfterRefresh(); } catch (e) { /* giữ thẻ tạm, vòng sau gỡ tiếp */ }
+        /* Nạp nháp là tính năng phụ: lỗi ở đây không được phép
+           làm hỏng vòng tải dữ liệu chính. */
+        try { hydrateDrafts(); } catch (e) { /* bỏ qua nháp lần này */ }
+        /* Reset tự động: quá 20 tiếng kể từ lần xuất report gần
+           nhất thì xoá số stocktake chưa sửa kể từ lần xuất đó. */
+        try { maybeAutoReset(); } catch (e) { /* bỏ qua lần này */ }
+        return pendingPruned;
+      }
+      /* Vẽ lại toàn bộ các mục từ bản lưu ngay khi mở trang, rồi
+         ghi chữ ký dữ liệu để vòng tải máy chủ ngay sau đó chỉ vẽ
+         lại khi dữ liệu mới thật khác bản lưu. */
+      function restoreListCache() {
+        var cached = loadListCache();
+        if (!cached) return false;
+        serverData.loaded = true;
+        serverData.error = false;
+        applyListData(cached);
+        lastRenderSig = liveDataSig();
+        if (confirmItem === null && !leavingItem) renderShortages();
+        renderMessageBoard();
+        if (typeof renderOrderRecent === "function") renderOrderRecent();
+        if (typeof renderTransferRecent === "function") renderTransferRecent();
+        if (typeof updateOrderBadge === "function") updateOrderBadge();
+        if (typeof updateTransferBadge === "function") updateTransferBadge();
+        if (typeof updateStocktakeTabState === "function") updateStocktakeTabState();
+        updateStoryFill();
+        updateLabLive();
+        return true;
+      }
       /* Tải dữ liệu: nếu rớt mạng hoặc máy chủ không trả lời, tự thử lại
          sau 3s → 8s → 15s → 30s (rồi quay về nhịp 15 giây như cũ),
          thay vì đứng yên ở màn hình lỗi chờ người dùng tải lại trang. */
@@ -1892,38 +1982,10 @@
           if (refreshRetryTimer) { clearTimeout(refreshRetryTimer); refreshRetryTimer = null; }
           serverData.loaded = true;
           serverData.error = false;
-          var guardNow = Date.now();
-          serverData.shortages = (Array.isArray(data.shortages) ? data.shortages : []).filter(function (x) {
-            var g = restockGuard[x.item];
-            if (g && g > guardNow) return false;
-            if (g) delete restockGuard[x.item];
-            return true;
-          });
-          serverData.messages = Array.isArray(data.messages) ? data.messages : [];
-          serverData.demand = (data.demand && typeof data.demand === "object" && !Array.isArray(data.demand)) ? data.demand : null;
-          serverData.demandUpdated = typeof data.demandUpdated === "string" ? data.demandUpdated : "";
-          serverData.orders = (Array.isArray(data.orders) ? data.orders : []).filter(function (o) {
-            if (typeof orderKeyOf !== "function") return true;
-            var k = orderKeyOf(o);
-            var g = orderDeleteGuard[k];
-            if (g && g > guardNow) return false;
-            if (g) delete orderDeleteGuard[k];
-            return true;
-          });
-          serverData.transfers = Array.isArray(data.transfers) ? data.transfers : [];
-          serverData.invoices = Array.isArray(data.invoices) ? data.invoices : [];
-          serverData.stocktakeDrafts = (data.stocktakeDrafts && typeof data.stocktakeDrafts === "object" && !Array.isArray(data.stocktakeDrafts)) ? data.stocktakeDrafts : null;
-          serverData.stocktakes = Array.isArray(data.stocktakes) ? data.stocktakes : [];
-          /* Gỡ thẻ tạm "Đang gửi…" mà lần tải này đã thấy bản máy
-             chủ khớp — tránh hiện trùng thẻ tạm với bản thật. */
-          var pendingPruned = false;
-          try { pendingPruned = prunePendingAfterRefresh(); } catch (e) { /* giữ thẻ tạm, vòng sau gỡ tiếp */ }
-          /* Nạp nháp là tính năng phụ: lỗi ở đây không được phép
-             làm hỏng vòng tải dữ liệu chính bên dưới. */
-          try { hydrateDrafts(); } catch (e) { /* bỏ qua nháp lần này */ }
-          /* Reset tự động: quá 20 tiếng kể từ lần xuất report gần
-             nhất thì xoá số stocktake chưa sửa kể từ lần xuất đó. */
-          try { maybeAutoReset(); } catch (e) { /* bỏ qua lần này */ }
+          var pendingPruned = applyListData(data);
+          /* Ghi đè bản lưu mở trang bằng dữ liệu mới nhất vừa tải
+             thành công, để lần mở trang sau hiện ngay bản này. */
+          saveListCache(data);
           var sig = liveDataSig();
           var changed = sig !== lastRenderSig;
           lastRenderSig = sig;
@@ -3016,20 +3078,14 @@
            chờ máy chủ trả lời xong (thường 1–3 giây, nút đứng ở
            "Đang gửi…") món mới bắt đầu biến mất, rồi chờ thêm hiệu
            ứng 560ms + một vòng tải lại — tổng cộng thấy rất chậm.
-           Tên người thực hiện BẮT BUỘC (kể cả khi sửa / gỡ thông
-           tin cũ): chưa chọn tên ở form báo thiếu bên dưới thì
-           KHÔNG gửi gì lên máy chủ — hiện lỗi ngay trong hộp xác
-           nhận và đưa con trỏ về bộ chọn người. Gửi lỗi thì món
-           quay lại danh sách kèm thông báo lỗi như cũ. */
+           Thao tác XOÁ không yêu cầu tên người thực hiện (quyết
+           định của Andy 2026-12-10): chỉ cần hộp xác nhận là xoá
+           ngay — tên bắt buộc chỉ còn áp dụng cho các thao tác
+           gửi / sửa thông tin. Nếu máy này đã có sẵn tên thì vẫn
+           gửi kèm để máy chủ ghi nhận như cũ; chưa có tên thì gửi
+           trống, không chặn xoá. Gửi lỗi thì món quay lại danh
+           sách kèm thông báo lỗi như cũ. */
         if (leavingItem === s.item) return; /* chống bấm đúp lúc món đang rời danh sách */
-        if (!hasPersonName()) {
-          shortagePersonError = nameRequiredError();
-          shortageSendError = "";
-          shortageNotice = "";
-          renderShortages();
-          focusPersonPicker(document.getElementById("reportWrap"));
-          return;
-        }
         shortagePersonError = "";
         shortageSendError = "";
         shortageNotice = "";
@@ -3083,16 +3139,10 @@
         if (clearAllBusy) return;
         var items = serverData.shortages.map(function (s) { return s.item; });
         if (items.length === 0) { clearAllConfirming = false; renderShortages(); return; }
-        /* Tên người thực hiện bắt buộc như nút "Đã nhập đủ" từng
-           món: chưa có tên thì không xoá món nào, hiện lỗi và đưa
-           con trỏ về bộ chọn người ở form báo thiếu. */
-        if (!hasPersonName()) {
-          shortagePersonError = nameRequiredError();
-          clearAllError = "";
-          renderShortages();
-          focusPersonPicker(document.getElementById("reportWrap"));
-          return;
-        }
+        /* Thao tác XOÁ không yêu cầu tên người thực hiện (quyết
+           định của Andy 2026-12-10): bấm xác nhận là xoá ngay,
+           không kiểm tra tên như trước. Tên có sẵn trên máy (nếu
+           có) vẫn được gửi kèm từng món như cũ. */
         clearAllBusy = true;
         clearAllError = "";
         shortagePersonError = "";
@@ -11501,6 +11551,12 @@
           });
         }, { passive: true });
       })();
+      /* Có bản lưu dữ liệu trên máy này thì hiện ngay toàn bộ
+         danh sách từ bản lưu trước, không chờ máy chủ; dữ liệu
+         mới tải về ngay sau đó sẽ thay thế như chu kỳ làm mới
+         thường lệ. Chưa có bản lưu (lần mở đầu tiên) thì bỏ qua,
+         trang hoạt động như trước. */
+      try { restoreListCache(); } catch (e) { /* bản lưu hỏng — mở trang như lần đầu */ }
       refreshData();
       setInterval(refreshData, 15000);
     </script>
