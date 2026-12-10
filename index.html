@@ -1587,7 +1587,7 @@
             <ul>
               <li id="g2a">Mở tab “Đặt hàng”, chọn shop của bạn, ghi TÊN.</li>
               <li id="g2b">Tick món cần đặt — số lượng không bắt buộc.</li>
-              <li id="g2c">Hoặc chụp ảnh list viết tay, trang tự tick món cho bạn.</li>
+              <li id="g2c">Hoặc chụp / chọn ảnh list viết tay trong album, trang tự tick món cho bạn.</li>
             </ul>
           </div>
         </div>
@@ -2254,7 +2254,7 @@
         set("g2Title", T("2 · Đặt hàng (Shop 2–5)", "2 · Order stock (Shops 2–5)"));
         set("g2a", T("Mở tab “Đặt hàng”, chọn shop của bạn, ghi TÊN.", "Open the “Order stock” tab, pick your shop and enter your NAME."));
         set("g2b", T("Tick món cần đặt — số lượng không bắt buộc.", "Tick the items you need — quantities are optional."));
-        set("g2c", T("Hoặc chụp ảnh list viết tay, trang tự tick món cho bạn.", "Or photograph a handwritten list and the page ticks the items for you."));
+        set("g2c", T("Hoặc chụp / chọn ảnh list viết tay trong album, trang tự tick món cho bạn.", "Or take / pick a photo of a handwritten list from your album and the page ticks the items for you."));
         set("g3Title", T("3 · Chuyển hàng", "3 · Transfers"));
         set("g3a", T("Mở tab “Chuyển hàng”, chọn shop gửi → shop nhận.", "Open the “Transfers” tab and pick the sending shop → receiving shop."));
         set("g3b", T("Tick món, ghi TÊN rồi bấm Gửi.", "Tick the items, enter your NAME, then tap Send."));
@@ -3609,8 +3609,8 @@
               : T("Chưa thấy invoice đợt Thứ 6 — Hàng Sydney trong kho — kiểm tra lại khi hàng Sydney tới.", "No Fri — Sydney goods invoice in the archive yet — check again when the Sydney delivery arrives."));
           }
         } else {
-          lines.push(T("Invoice: chưa có invoice nào trong kho dữ liệu. Chụp invoice ở mục Kho 3D & Lab mỗi khi hàng tới, report sẽ đối chiếu tại đây.",
-                       "Invoices: none in the archive yet. Photo invoices in the 3D Store & Lab when goods arrive and reports will cross-check them here."));
+          lines.push(T("Invoice: chưa có invoice nào trong kho dữ liệu. Chụp / chọn ảnh invoice trong album ở mục Kho 3D & Lab mỗi khi hàng tới, report sẽ đối chiếu tại đây.",
+                       "Invoices: none in the archive yet. Take / pick invoice photos from your album in the 3D Store & Lab when goods arrive and reports will cross-check them here."));
         }
         if (xi.eventCount > 0) {
           lines.push(T("Tốc độ sử dụng tính từ " + xi.eventCount + " lượt món trao đổi (đơn web của shop phụ + lượt chuyển giữa các shop) trong " + xi.spanDays + " ngày gần nhất có dữ liệu.",
@@ -6114,8 +6114,8 @@
         head.appendChild(el("h2", null, T("Đặt hàng từ Shop 1", "Order stock from Shop 1")));
         section.appendChild(head);
         section.appendChild(el("p", "lab-note", T(
-          "Dành cho nhân viên Shop 2, 3, 4, 5 không đặt qua email được. Chọn shop của bạn, tick các món cần — với mỗi món, chọn thêm tình trạng ở shop bạn: “Hết hàng” nếu đã hết sạch, “Sắp hết” nếu còn ít. Tên người đặt là bắt buộc (để Shop 1 biết ai đặt / ai sửa đơn), số lượng không bắt buộc — bỏ trống vẫn gửi được, và mỗi món có ô ghi chú riêng. Cũng có thể chụp ảnh danh sách viết tay để trang tự điền món. Đơn gửi thẳng về hệ thống của Shop 1, không cần đăng nhập, và được tính là yêu cầu mới nhất của shop bạn khi đối chiếu với Shop 1. Gửi nhầm thì sửa hoặc xoá đơn ngay trong mục Đơn web gần đây bên dưới.",
-          "For staff at Shops 2, 3, 4, 5 who can't order by email. Pick your shop and tick the items you need — for each item, also pick your shop's status: “Out of stock” if it's completely gone, “Low stock” if only a little is left. Your name is required (so Shop 1 knows who placed / edited the order); quantities are optional, and each item has its own note field. You can also photograph a handwritten list and the page fills the items in for you. The order goes straight into Shop 1's system, no sign-in needed, and counts as your shop's newest request when checked against Shop 1. Sent the wrong thing? Edit or delete the order right in Recent web orders below.")));
+          "Dành cho nhân viên Shop 2, 3, 4, 5 không đặt qua email được. Chọn shop của bạn, tick các món cần — với mỗi món, chọn thêm tình trạng ở shop bạn: “Hết hàng” nếu đã hết sạch, “Sắp hết” nếu còn ít. Tên người đặt là bắt buộc (để Shop 1 biết ai đặt / ai sửa đơn), số lượng không bắt buộc — bỏ trống vẫn gửi được, và mỗi món có ô ghi chú riêng. Cũng có thể chụp hoặc chọn ảnh danh sách viết tay trong album để trang tự điền món. Đơn gửi thẳng về hệ thống của Shop 1, không cần đăng nhập, và được tính là yêu cầu mới nhất của shop bạn khi đối chiếu với Shop 1. Gửi nhầm thì sửa hoặc xoá đơn ngay trong mục Đơn web gần đây bên dưới.",
+          "For staff at Shops 2, 3, 4, 5 who can't order by email. Pick your shop and tick the items you need — for each item, also pick your shop's status: “Out of stock” if it's completely gone, “Low stock” if only a little is left. Your name is required (so Shop 1 knows who placed / edited the order); quantities are optional, and each item has its own note field. You can also take a photo of a handwritten list or pick one from your album and the page fills the items in for you. The order goes straight into Shop 1's system, no sign-in needed, and counts as your shop's newest request when checked against Shop 1. Sent the wrong thing? Edit or delete the order right in Recent web orders below.")));
         panel.appendChild(section);
 
         var formSection = el("section", "block");
@@ -6406,18 +6406,23 @@
         errItem.id = "orderErrItem";
         errItem.hidden = !orderState.errors.item;
         cItems.appendChild(errItem);
-        /* Đặt hàng bằng ảnh: chụp danh sách viết tay / chụp màn hình
-           đơn, trang quét chữ (OCR ngay trên máy) rồi tự tick các
-           món khớp catalog kèm số lượng đọc được. Dòng nào quét
-           không chắc thì hiện khối hỏi lại ngay dưới nút để thành
-           viên tự chọn đúng món — không tự đoán bừa. */
+        /* Đặt hàng bằng ảnh: chụp hoặc chọn ảnh trong album (danh
+           sách viết tay / chụp màn hình đơn), trang quét chữ (OCR
+           ngay trên máy) rồi tự tick các món khớp catalog kèm số
+           lượng đọc được. Dòng nào quét không chắc thì hiện khối hỏi
+           lại ngay dưới nút để thành viên tự chọn đúng món — không
+           tự đoán bừa. Input KHÔNG đặt capture="environment": có
+           capture thì nhiều điện thoại chỉ mở thẳng camera, không
+           cho chọn ảnh sẵn trong album (giống lỗi đã sửa ở ảnh đính
+           kèm tin nhắn). Không capture: hệ điều hành hiện menu chọn
+           đầy đủ — chụp ảnh mới hoặc chọn từ album/thư viện. */
         var scanBlock = el("div", "scan-block");
         var scanBtn = el("button", "scan-btn");
         scanBtn.type = "button";
         scanBtn.id = "orderScanBtn";
         scanBtn.disabled = orderState.scanBusy;
         scanBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>' +
-          escapeHtml(orderState.scanBusy ? T("Đang quét ảnh…", "Scanning photo…") : T("Đặt bằng ảnh chụp danh sách", "Order from a photo of your list")) + "</span>";
+          escapeHtml(orderState.scanBusy ? T("Đang quét ảnh…", "Scanning photo…") : T("Đặt bằng ảnh — chụp hoặc chọn trong album", "Order from a photo — take or pick from album")) + "</span>";
         scanBtn.addEventListener("click", function () {
           var fi = document.getElementById("orderScanFile");
           if (fi) fi.click();
@@ -6427,7 +6432,8 @@
         scanFile.type = "file";
         scanFile.id = "orderScanFile";
         scanFile.accept = "image/*";
-        scanFile.setAttribute("capture", "environment");
+        /* Không set capture: để menu chọn ảnh của hệ điều hành hiện
+           cả "Chụp ảnh" lẫn "Chọn từ album/thư viện". */
         scanFile.hidden = true;
         scanFile.addEventListener("change", onOrderScanPicked);
         scanBlock.appendChild(scanFile);
@@ -6836,17 +6842,17 @@
           orderState.scanBusy = false;
           var res = applyScanText(text);
           if (res.added === 0 && res.asked === 0) {
-            orderState.scanStatus = T("Chưa đọc được món nào từ ảnh này. Thử chụp rõ hơn, đủ sáng, chụp thẳng vào danh sách — hoặc tick món thủ công ở danh sách bên trên.", "Couldn't read any items from this photo. Try a clearer, well-lit, straight-on shot of the list — or tick items manually in the list above.");
+            orderState.scanStatus = T("Chưa đọc được món nào từ ảnh này. Thử chọn ảnh rõ hơn trong album, hoặc chụp lại rõ hơn, đủ sáng, chụp thẳng vào danh sách — hoặc tick món thủ công ở danh sách bên trên.", "Couldn't read any items from this photo. Try picking a clearer photo from your album, or take a clearer, well-lit, straight-on shot of the list — or tick items manually in the list above.");
           } else {
             var msg = T("Đã tự điền " + res.added + " món từ ảnh — kiểm tra lại số lượng trong danh sách đã tick bên trên.", "Filled in " + res.added + (res.added === 1 ? " item" : " items") + " from the photo — check the quantities in the ticked list above.");
             if (res.asked > 0) msg += T(" Còn " + res.asked + " dòng trang chưa chắc chắn: chọn đúng món ở khung vàng ngay bên dưới giúp nhé.", " " + res.asked + (res.asked === 1 ? " line is" : " lines are") + " uncertain: pick the right item in the yellow box just below.");
             orderState.scanStatus = msg;
-            if (res.added > 0) showToast(T("Đã điền " + res.added + " món từ ảnh chụp.", "Filled " + res.added + " items from the photo."));
+            if (res.added > 0) showToast(T("Đã điền " + res.added + " món từ ảnh.", "Filled " + res.added + " items from the photo."));
           }
           renderOrderForm();
         }).catch(function () {
           orderState.scanBusy = false;
-          orderState.scanStatus = T("Quét ảnh chưa được — có thể do mạng (lần đầu trang cần tải bộ quét chữ) hoặc ảnh quá mờ. Kiểm tra mạng rồi bấm nút chụp lại, hoặc tick món thủ công ở danh sách bên trên.", "The photo scan didn't work — it may be the connection (the text scanner downloads on first use) or a blurry photo. Check the connection and try again, or tick items manually in the list above.");
+          orderState.scanStatus = T("Quét ảnh chưa được — có thể do mạng (lần đầu trang cần tải bộ quét chữ) hoặc ảnh quá mờ. Kiểm tra mạng rồi bấm nút chọn lại ảnh, hoặc tick món thủ công ở danh sách bên trên.", "The photo scan didn't work — it may be the connection (the text scanner downloads on first use) or a blurry photo. Check the connection and pick the photo again, or tick items manually in the list above.");
           renderOrderForm();
         });
       }
@@ -10206,24 +10212,30 @@
         renderWhLegend();
         startWarehouse(mount);
 
-        /* --- Lưu ảnh invoice: chụp invoice khi hàng tới và lưu vào
-           kho dữ liệu để đối chiếu sau. Ảnh chỉ lưu làm dữ liệu —
-           không gửi thông báo cho Andy. Lưu qua đúng action
-           saveInvoice như trước (máy chủ lưu ảnh + ghi lại đợt hàng,
-           người lưu, giờ lưu), cộng nút lưu bản nén về máy. --- */
+        /* --- Lưu ảnh invoice: chụp hoặc chọn ảnh invoice trong
+           album khi hàng tới và lưu vào kho dữ liệu để đối chiếu
+           sau. Ảnh chỉ lưu làm dữ liệu — không gửi thông báo cho
+           Andy. Lưu qua đúng action saveInvoice như trước (máy chủ
+           lưu ảnh + ghi lại đợt hàng, người lưu, giờ lưu), cộng nút
+           lưu bản nén về máy. Input KHÔNG đặt
+           capture="environment": có capture thì nhiều điện thoại
+           chỉ mở thẳng camera, không cho chọn ảnh sẵn trong album
+           (giống lỗi đã sửa ở ảnh đính kèm tin nhắn). Không capture:
+           hệ điều hành hiện menu chọn đầy đủ — chụp ảnh mới hoặc
+           chọn từ album/thư viện. --- */
         var s2 = el("section", "block-loose");
         s2.id = "invoiceSection";
         s2.appendChild(el("div", "section-head")).appendChild(el("h2", null, T("Lưu ảnh invoice", "Invoice photo archive")));
         s2.appendChild(el("p", "lab-note", T(
-          "Chụp invoice mỗi khi hàng tới rồi lưu vào kho dữ liệu để sau này đối chiếu với đơn và lượt chuyển. Ảnh chỉ được lưu làm dữ liệu — không gửi thông báo cho Andy.",
-          "Photo each invoice when goods arrive and save it to the data archive for later cross-checking against orders and transfers. Photos are kept as data only — no notification is sent to Andy.")));
+          "Chụp hoặc chọn ảnh invoice trong album mỗi khi hàng tới rồi lưu vào kho dữ liệu để sau này đối chiếu với đơn và lượt chuyển. Ảnh chỉ được lưu làm dữ liệu — không gửi thông báo cho Andy.",
+          "Take a photo of each invoice or pick one from your album when goods arrive and save it to the data archive for later cross-checking against orders and transfers. Photos are kept as data only — no notification is sent to Andy.")));
         var tools = el("div", "card spot-card");
         var row = el("div", "tool-row");
         row.style.gridTemplateColumns = "1fr";
         var invoiceBtn = el("button", "tool-btn magnetic");
         invoiceBtn.type = "button";
         invoiceBtn.id = "invoiceBtn";
-        invoiceBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>' + T("Chụp hình invoice khi hàng tới", "Photo the invoice when goods arrive") + "</span>";
+        invoiceBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>' + T("Chụp / chọn ảnh invoice khi hàng tới", "Take / pick the invoice photo when goods arrive") + "</span>";
         invoiceBtn.addEventListener("click", openInvoiceCamera);
         row.appendChild(invoiceBtn);
         tools.appendChild(row);
@@ -10234,13 +10246,14 @@
         fileInput.type = "file";
         fileInput.id = "invoiceFile";
         fileInput.accept = "image/*";
-        fileInput.setAttribute("capture", "environment");
+        /* Không set capture: để menu chọn ảnh của hệ điều hành hiện
+           cả "Chụp ảnh" lẫn "Chọn từ album/thư viện". */
         fileInput.hidden = true;
         fileInput.addEventListener("change", onInvoicePicked);
         inv.appendChild(fileInput);
         var preview = el("img");
         preview.id = "invoicePreview";
-        preview.alt = T("Ảnh invoice vừa chụp", "Invoice photo just taken");
+        preview.alt = T("Ảnh invoice vừa chọn", "Invoice photo just picked");
         if (labState.invoiceFile) {
           if (labState.invoicePreviewUrl) URL.revokeObjectURL(labState.invoicePreviewUrl);
           labState.invoicePreviewUrl = URL.createObjectURL(labState.invoiceFile);
@@ -11247,10 +11260,11 @@
         }, 15000);
       }
 
-      /* --- Invoice photo: chụp invoice khi hàng tới, nén ảnh rồi gửi
-         POST saveInvoice về máy chủ; backend lưu ảnh vào Drive + ghi
-         Sheet và trả { ok:true, url }. Giá trị đợt hàng gửi lên luôn
-         là tiếng Việt để khớp dữ liệu Sheet, chỉ nhãn hiển thị dịch. --- */
+      /* --- Invoice photo: chụp / chọn ảnh invoice trong album khi
+         hàng tới, nén ảnh rồi gửi POST saveInvoice về máy chủ;
+         backend lưu ảnh vào Drive + ghi Sheet và trả { ok:true,
+         url }. Giá trị đợt hàng gửi lên luôn là tiếng Việt để khớp
+         dữ liệu Sheet, chỉ nhãn hiển thị dịch. --- */
       var INVOICE_DELIVERIES = ["Thứ 2 — Gà/Bò", "Thứ 5 — Heo/Xà lách", "Thứ 6 — Hàng Sydney", "Khác"];
       function invoiceDeliveryLabel(v) {
         if (v === "Thứ 2 — Gà/Bò") return T("Thứ 2 — Gà/Bò", "Mon — Chicken/Beef");
@@ -11332,7 +11346,7 @@
           if (m) m.textContent = t;
         }
         if (!labState.invoiceFile) {
-          setMsg(T("Chưa có ảnh — bấm nút “Chụp hình invoice khi hàng tới” để chụp invoice trước rồi mới lưu được.", "No photo yet — tap “Photo the invoice when goods arrive” to take the invoice photo first, then save it."));
+          setMsg(T("Chưa có ảnh — bấm nút “Chụp / chọn ảnh invoice khi hàng tới” để lấy ảnh invoice trước rồi mới lưu được.", "No photo yet — tap “Take / pick the invoice photo when goods arrive” to get the invoice photo first, then save it."));
           return;
         }
         compressInvoiceImage(labState.invoiceFile).then(function (dataUrl) {
@@ -11344,7 +11358,7 @@
           a.remove();
           showToast(T("Đã lưu ảnh invoice về máy — mở thư mục Tải xuống để gửi đi khi cần.", "Invoice photo saved — find it in your Downloads to forward when needed."));
         }).catch(function () {
-          setMsg(T("Lưu ảnh không được — thử chụp lại ảnh invoice rồi lưu lại.", "Couldn't save the photo — retake the invoice photo and save again."));
+          setMsg(T("Lưu ảnh không được — thử chọn lại ảnh invoice rồi lưu lại.", "Couldn't save the photo — pick the invoice photo again and save again."));
         });
       }
       function invoiceDoneNote() {
@@ -11371,7 +11385,7 @@
           if (msgEl) msgEl.textContent = t;
         }
         if (!labState.invoiceFile) {
-          setMsg(T("Chưa có ảnh — bấm nút “Chụp hình invoice khi hàng tới” để chụp invoice trước.", "No photo yet — tap “Photo the invoice when goods arrive” to take the invoice photo first."));
+          setMsg(T("Chưa có ảnh — bấm nút “Chụp / chọn ảnh invoice khi hàng tới” để lấy ảnh invoice trước.", "No photo yet — tap “Take / pick the invoice photo when goods arrive” to get the invoice photo first."));
           return;
         }
         if (!labState.invoiceDelivery) {
