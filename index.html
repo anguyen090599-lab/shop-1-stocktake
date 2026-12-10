@@ -2337,11 +2337,16 @@
         tab: "shortage"
       };
 
-      /* ================= Tên người thực hiện — BẮT BUỘC =================
-         Mọi luồng ghi dữ liệu lên máy chủ (báo thiếu, đặt / sửa đơn,
-         ghi chuyển + xác nhận đã nhận, nhắn tin, nháp + snapshot
-         stocktake, lưu invoice) đều phải có tên người thực hiện:
-         truy vết bằng tên là đủ ở quy mô hiện tại, không thêm đăng
+      /* ================= Tên người thực hiện — BẮT BUỘC KHI TẠO MỚI =================
+         Tên người thực hiện chỉ bắt buộc ở các thao tác TẠO MỚI
+         (báo thiếu mới, đặt đơn mới, ghi lượt chuyển mới, nhắn tin
+         mới, lưu invoice mới — cộng xác nhận "Đã nhận" và nháp +
+         snapshot stocktake, giữ nguyên như hiện tại). Thao tác
+         XOÁ và SỬA / cập nhật bản ghi đã có KHÔNG cần tên (quyết
+         định của Andy 2026-12-10): xoá chỉ cần hộp xác nhận, sửa
+         đơn chạy ngay không bị chặn vì thiếu tên — máy có sẵn
+         tên thì vẫn gửi kèm như cũ, chưa có thì gửi trống. Truy
+         vết bằng tên là đủ ở quy mô hiện tại, không thêm đăng
          nhập / PIN. Tên chọn nhanh: các tên trong PEOPLE cộng thêm
          "Sếp" (English: "Boss" — hai chữ này coi là cùng một người
          khi đánh dấu đã chọn). Ai không có trong danh sách thì bấm
@@ -2724,8 +2729,8 @@
          hiện hộp xác nhận (clearAllConfirming), xác nhận xong trang
          gửi lần lượt từng món với trạng thái "Đã nhập lại" — cùng
          action reportShortage như nút "Đã nhập đủ" của từng món.
-         Tên người thực hiện bắt buộc: chưa chọn tên thì không gửi
-         món nào lên máy chủ. */
+         Đây là thao tác XOÁ nên KHÔNG cần tên người thực hiện —
+         chỉ cần hộp xác nhận là xoá ngay. */
       var clearAllConfirming = false;
       var clearAllBusy = false;
       var clearAllError = "";
@@ -5971,8 +5976,9 @@
          web là yêu cầu mới nhất của shop đó khi đối chiếu nhu cầu:
          đơn web và email, cái nào mới hơn thì lấy). Không đăng
          nhập: ai có link, chọn shop + tick món là đặt được — tên
-         người đặt / người sửa BẮT BUỘC (truy vết bằng tên, không
-         cần đăng nhập), số lượng từng món không bắt buộc. Đơn đã
+         người đặt BẮT BUỘC khi đặt đơn mới (truy vết bằng tên,
+         không cần đăng nhập); sửa / xoá đơn đã có thì KHÔNG cần
+         tên. Số lượng từng món không bắt buộc. Đơn đã
          gửi có thể sửa (action updateOrder) hoặc xoá (action
          deleteOrder) ngay trong mục "Đơn web gần đây".
          Nếu máy chủ chưa nhận action này (backend chưa cập nhật),
@@ -6277,12 +6283,15 @@
         form.appendChild(cShop);
 
         /* 2 · Tên người đặt (gõ tự do — nhân viên các shop không
-           nằm trong danh sách người báo của Shop 1). BẮT BUỘC:
-           khi sửa đơn cũ, đây là tên NGƯỜI ĐANG SỬA và được lưu
-           lại cùng đơn sau khi cập nhật. Có chip chọn nhanh các
-           tên chính + "Khác" để tự gõ. */
+           nằm trong danh sách người báo của Shop 1). BẮT BUỘC
+           khi đặt đơn mới; khi SỬA đơn cũ thì không bắt buộc —
+           cập nhật không bị chặn vì thiếu tên, có tên thì gửi
+           kèm như cũ. Có chip chọn nhanh các tên chính + "Khác"
+           để tự gõ. */
         var cName = el("div", "card");
-        var lName = el("label", "field-label", T("2 · Tên của bạn (bắt buộc)", "2 · Your name (required)"));
+        var lName = el("label", "field-label", orderState.editing
+          ? T("2 · Tên của bạn (không bắt buộc khi sửa đơn)", "2 · Your name (optional when editing)")
+          : T("2 · Tên của bạn (bắt buộc)", "2 · Your name (required)"));
         lName.setAttribute("for", "orderPersonInput");
         cName.appendChild(lName);
         var nameInput = document.createElement("input");
@@ -6872,12 +6881,14 @@
         if (orderState.sending) return;
         var errs = {};
         if (!orderState.shop) errs.shop = T("Chọn shop của bạn trước.", "Choose your shop first.");
-        /* Tên người đặt / người sửa BẮT BUỘC (kể cả khi cập nhật
-           đơn cũ — tên trong form là tên người đang sửa và được
-           lưu lại sau cập nhật): trống tên thì không gửi đơn lên
-           máy chủ. Tên đã nhớ trên thiết bị, tự điền sẵn, vẫn
-           tính là hợp lệ. */
-        if (!orderState.personName.trim()) errs.person = nameRequiredError();
+        /* Tên người đặt BẮT BUỘC chỉ khi ĐẶT ĐƠN MỚI (thao tác
+           tạo mới). Đang SỬA / cập nhật đơn đã có thì KHÔNG cần
+           tên (quyết định của Andy 2026-12-10 — sửa và xoá đều
+           không cần tên, giống nút xoá đơn): cập nhật chạy ngay
+           không bị chặn vì thiếu tên; form có sẵn tên thì vẫn gửi
+           kèm như cũ, để trống thì gửi trống. Tên đã nhớ trên
+           thiết bị, tự điền sẵn, vẫn tính là hợp lệ. */
+        if (!orderState.editing && !orderState.personName.trim()) errs.person = nameRequiredError();
         if (orderState.selected.length === 0) errs.item = T("Chọn ít nhất một mặt hàng trong danh sách.", "Choose at least one item from the list.");
         /* Số lượng là tùy chọn: món chưa ghi số lượng vẫn gửi được,
            Shop 1 sẽ đối chiếu lại với shop khi chuẩn bị hàng. */
@@ -6885,6 +6896,12 @@
         orderState.sendError = "";
         orderState.sentFallback = null;
         if (Object.keys(errs).length > 0) {
+          /* Lần gửi này lỗi validation thì huỷ luôn cờ bỏ qua hộp
+             xác nhận ghi đè: trước đây đã bấm nút đỏ trong hộp hỏi
+             mà lần submit đó lỗi (vd bỏ tick hết món) là cờ còn
+             nguyên, lần bấm "Cập nhật đơn" sau bỏ qua luôn bước
+             hỏi lại dù nội dung đã khác hẳn. */
+          orderState.updateBypass = false;
           renderOrderForm();
           if (errs.person) {
             var ni = document.getElementById("orderPersonInput");
@@ -7335,24 +7352,21 @@
          giữ trong orderState.editing để lúc gửi đi action
          updateOrder kèm theo. */
       function startEditOrder(o) {
-        var items = [];
-        if (Array.isArray(o.items)) {
-          o.items.forEach(function (it) {
-            if (typeof it === "string") items.push({ name: it, qty: "", note: "", status: "Hết hàng" });
-            else if (it && typeof it === "object" && it.item) {
-              items.push({
-                name: String(it.item),
-                qty: it.quantity ? String(it.quantity) : "",
-                note: it.note ? String(it.note) : "",
-                status: it.status ? String(it.status) : "Hết hàng"
-              });
-            }
-          });
-        } else if (typeof o.items === "string" && o.items) {
-          items.push({ name: o.items, qty: "", note: "", status: "Hết hàng" });
-        } else if (o.item) {
-          items.push({ name: String(o.item), qty: o.quantity ? String(o.quantity) : "", note: "", status: "Hết hàng" });
-        }
+        /* Chuẩn hoá món bằng ĐÚNG hàm của phần hiển thị
+           (orderItemsOf): trước đây hàm này tự tách riêng, nên
+           đơn mà máy chủ trả items dạng một chuỗi nối dấu phẩy
+           bị nạp thành MỘT "món" mang tên cả chuỗi — bấm Cập
+           nhật là ghi đè đơn gốc bằng món sai đó. Nay mọi dạng
+           (mảng object / mảng chuỗi / chuỗi phẩy / đơn một món)
+           đều ra đúng từng món như danh sách đang hiện. */
+        var items = orderItemsOf(o).map(function (it) {
+          return {
+            name: it.name,
+            qty: it.quantity || "",
+            note: it.note || "",
+            status: it.status || "Hết hàng"
+          };
+        });
         orderState.shop = o.shop ? String(o.shop) : "";
         orderState.personName = o.reporter ? String(o.reporter) : "";
         orderState.selected = items;
@@ -8611,10 +8625,15 @@
         topReset.setAttribute("aria-label", T("Xoá toàn bộ số đã nhập trong bảng " + list.label + " để đếm lại từ đầu", "Clear all numbers entered in the " + list.label + " list and start over"));
         topReset.setAttribute("aria-expanded", clearNumbersConfirming[listId] ? "true" : "false");
         topReset.addEventListener("click", function () {
-          if (totalsOf(listId).counted > 0) {
+          if (stocktakeEnteredCount(listId) > 0) {
             /* Đang có số: nút chỉ mở / đóng hộp xác nhận — xoá
                thật chỉ xảy ra khi bấm nút "Xoá hết" trong hộp,
-               nên chạm đúp vào nút này cũng không mất số. */
+               nên chạm đúp vào nút này cũng không mất số. Điều
+               kiện tính MỌI số đã nhập (tồn HOẶC đặt thêm) qua
+               stocktakeEnteredCount: trước đây chỉ tính số tồn
+               (totalsOf().counted) nên bảng mới nhập số Đặt thêm
+               là bấm nút này xoá ngay không qua hộp hỏi — mất
+               số mà không hề được cảnh báo. */
             clearNumbersConfirming[listId] = !clearNumbersConfirming[listId];
             renderStocktake(listId);
             return;
@@ -8623,8 +8642,8 @@
         });
         topBar.appendChild(topReset);
         section.appendChild(topBar);
-        if (clearNumbersConfirming[listId] && totalsOf(listId).counted > 0) {
-          var cnCount = totalsOf(listId).counted;
+        if (clearNumbersConfirming[listId] && stocktakeEnteredCount(listId) > 0) {
+          var cnCount = stocktakeEnteredCount(listId);
           var cnBox = el("div", "confirm-box danger");
           cnBox.style.margin = "0 0 0.75rem";
           cnBox.appendChild(el("p", "confirm-title",
