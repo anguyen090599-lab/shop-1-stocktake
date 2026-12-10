@@ -1073,6 +1073,12 @@
       }
       .chat-download-btn svg { flex-shrink: 0; }
       .chat-download-hint { margin: 0.5rem 0 0; font-size: 0.8125rem; color: var(--dim); text-align: center; }
+      /* Hàng nút trên board hỏi–đáp: Thu gọn / Mở rộng lịch sử
+         (dùng lại .compact-toggle-btn) + Xoá lịch sử để reset khi
+         board quá nặng (dùng lại .clear-all-btn). Hộp xác nhận xoá
+         dùng .confirm-box.danger như các thao tác xoá khác. */
+      .msg-board-tools { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+      #msgBoard .confirm-box { margin-top: 0.75rem; }
       #toast {
         position: fixed; left: 1rem; right: 1rem; bottom: calc(1.5rem + max(env(safe-area-inset-bottom, 0px), 0px)); z-index: 50;
         border-radius: 0.75rem; background: var(--text); color: var(--bg);
@@ -1654,7 +1660,11 @@
          tin) + filename; khi liệt kê, mỗi tin nhắn có thể có thêm
          imageUrl (ảnh thành viên đính kèm) và replyImageUrl (ảnh
          trợ lí gửi kèm câu trả lời) — trang hiện các ảnh đó trên
-         board hỏi–đáp khi máy chủ trả về.
+         board hỏi–đáp khi máy chủ trả về. Nút "Xoá lịch sử" trên
+         board gửi action clearMessages để reset (xoá toàn bộ)
+         lịch sử chat khi board quá nặng; máy chủ chưa hỗ trợ
+         action này thì trang báo lỗi rõ ngay trong hộp xác nhận
+         và giữ nguyên lịch sử, không giả vờ đã xoá.
          Dữ liệu lưu vào Sheet "Shop 1 — Dữ liệu stocktake". */
       var SERVER_URL = "https://script.google.com/macros/s/AKfycbycDbLAi5Ou8OV8mwVZQ2MLoY8LqJGvKe6QbwRB-WqVoVDh2CemOS9wTRGEaqVIouRJtg/exec";
 
@@ -1693,6 +1703,12 @@
          và khôi phục lại như cũ. */
       var restockGuard = {};
       var orderDeleteGuard = {};
+      /* Chốt chặn tương tự cho xoá lịch sử chat: sau khi máy chủ
+         xác nhận clearMessages, một bản GET bắt đầu từ trước lúc
+         xoá nhưng trả về sau có thể nạp lại lịch sử cũ — giữ mốc
+         này để applyListData bỏ qua tin nhắn trong lúc chốt còn
+         hiệu lực (xem clearChatHistory ở tab Nhắn tin). */
+      var chatClearGuardUntil = 0;
 
       /* Hiển thị lạc quan khi GỬI (optimistic send): bấm gửi đơn /
          lượt chuyển / báo thiếu là mục vừa nhập hiện ngay trong
@@ -1897,6 +1913,16 @@
           return true;
         });
         serverData.messages = Array.isArray(data.messages) ? data.messages : [];
+        if (chatClearGuardUntil > guardNow) {
+          /* Vừa xoá xong lịch sử chat: bản list này có thể đã được
+             máy chủ chụp từ trước lúc xoá — bỏ qua phần tin nhắn
+             của nó cho tới khi chốt hết hạn, tránh lịch sử vừa xoá
+             hiện lại. Tin mới gửi sau đó sẽ hiện ở vòng tải kế tiếp
+             sau khi chốt hết hạn. */
+          if (serverData.messages.length) serverData.messages = [];
+        } else if (chatClearGuardUntil) {
+          chatClearGuardUntil = 0;
+        }
         serverData.demand = (data.demand && typeof data.demand === "object" && !Array.isArray(data.demand)) ? data.demand : null;
         serverData.demandUpdated = typeof data.demandUpdated === "string" ? data.demandUpdated : "";
         serverData.orders = (Array.isArray(data.orders) ? data.orders : []).filter(function (o) {
@@ -9084,7 +9110,7 @@
       }
 
       /* ================= Tab: Nhắn tin cho trợ lí ================= */
-      var msgState = { text: "", error: "", personError: "", notice: "", sendError: "", sending: false, photoFile: null, photoPreviewUrl: "", photoConfirming: false };
+      var msgState = { text: "", error: "", personError: "", notice: "", sendError: "", sending: false, photoFile: null, photoPreviewUrl: "", photoConfirming: false, historyCollapsed: false, clearConfirming: false, clearBusy: false, clearError: "" };
 
       function renderMessagesTab() {
         var panel = $("#panel-messages");
@@ -9222,7 +9248,72 @@
           return;
         }
         if (msgs.length === 0) {
+          /* Board trống: dọn trạng thái xác nhận xoá còn treo để
+             hộp xác nhận không bất ngờ hiện lại khi có tin mới. */
+          msgState.clearConfirming = false;
+          msgState.clearError = "";
           board.appendChild(el("p", "empty-note", T("Chưa có tin nhắn nào.", "No messages yet.")));
+          return;
+        }
+        /* Thu gọn / mở rộng lịch sử + Xoá lịch sử (reset): board
+           hỏi–đáp dài ra theo thời gian nên có nút thu gọn giấu cả
+           danh sách cho gọn trang (trạng thái giữ trong msgState
+           nên vòng làm mới 15 giây vẽ lại vẫn giữ nguyên), và nút
+           xoá lịch sử để reset khi board quá nặng — xoá phải xác
+           nhận ngay tại chỗ như mọi thao tác xoá khác trên trang. */
+        var tools = el("div", "msg-board-tools");
+        var collapseBtn = el("button", "compact-toggle-btn", msgState.historyCollapsed
+          ? T("Mở rộng lịch sử", "Expand history") + " ▾"
+          : T("Thu gọn lịch sử", "Collapse history") + " ▴");
+        collapseBtn.type = "button";
+        collapseBtn.setAttribute("aria-expanded", msgState.historyCollapsed ? "false" : "true");
+        collapseBtn.addEventListener("click", function () {
+          var y = window.scrollY;
+          msgState.historyCollapsed = !msgState.historyCollapsed;
+          renderMessageBoard();
+          window.scrollTo(0, y);
+        });
+        tools.appendChild(collapseBtn);
+        var clearBtn = el("button", "clear-all-btn", T("Xoá lịch sử", "Clear history"));
+        clearBtn.type = "button";
+        clearBtn.addEventListener("click", function () {
+          msgState.clearConfirming = true;
+          msgState.clearError = "";
+          renderMessageBoard();
+        });
+        tools.appendChild(clearBtn);
+        board.appendChild(tools);
+        if (msgState.clearConfirming) {
+          var cBox = el("div", "confirm-box danger");
+          cBox.appendChild(el("p", "confirm-title", T(
+            "Xoá toàn bộ lịch sử chat (" + msgs.length + " tin) trên hệ thống?",
+            "Delete the entire chat history (" + msgs.length + " messages) from the system?")));
+          cBox.appendChild(el("p", "confirm-sub", T(
+            "Mọi tin hỏi–đáp của tất cả thành viên sẽ bị xoá hẳn, không khôi phục được. Cần giữ lại thì bấm Huỷ, mở rộng lịch sử và bấm “Tải lịch sử chat” để lưu một bản trước khi xoá.",
+            "Every Q&A message from all members will be permanently deleted and cannot be recovered. To keep a copy, tap Cancel, expand the history and use “Download chat history” to save one first.")));
+          if (msgState.clearError) cBox.appendChild(el("p", "err-text", msgState.clearError));
+          var cActions = el("div", "confirm-actions");
+          var cCancel = el("button", "confirm-cancel", T("Huỷ", "Cancel"));
+          cCancel.type = "button";
+          cCancel.disabled = msgState.clearBusy;
+          cCancel.addEventListener("click", function () {
+            msgState.clearConfirming = false;
+            msgState.clearError = "";
+            renderMessageBoard();
+          });
+          var cOk = el("button", "confirm-ok danger", msgState.clearBusy ? T("Đang xoá…", "Deleting…") : T("Xoá hết lịch sử", "Delete all history"));
+          cOk.type = "button";
+          cOk.disabled = msgState.clearBusy;
+          cOk.addEventListener("click", clearChatHistory);
+          cActions.appendChild(cCancel);
+          cActions.appendChild(cOk);
+          cBox.appendChild(cActions);
+          board.appendChild(cBox);
+        }
+        if (msgState.historyCollapsed) {
+          board.appendChild(el("p", "empty-note", T(
+            "Lịch sử đang thu gọn — bấm “Mở rộng lịch sử” ở trên để xem " + msgs.length + " tin hỏi–đáp.",
+            "History is collapsed — tap “Expand history” above to see the " + msgs.length + " Q&A messages.")));
           return;
         }
         /* Xuất file lịch sử chat cho thành viên: tải xuống một file
@@ -9260,6 +9351,39 @@
           ul.appendChild(li);
         });
         board.appendChild(ul);
+      }
+
+      /* Xoá toàn bộ lịch sử chat trên máy chủ (reset board khi
+         lịch sử quá dài/nặng): gửi action clearMessages và CHỜ máy
+         chủ xác nhận mới dọn board — khác xoá đơn (xoá lạc quan)
+         vì đây là xoá hàng loạt không khôi phục được. Máy chủ xác
+         nhận thì board trống ngay, đặt chốt chặn 12 giây để một
+         bản GET chụp từ trước lúc xoá không nạp lại lịch sử cũ,
+         rồi tải lại dữ liệu cho đồng bộ. Gửi lỗi (máy chủ chưa hỗ
+         trợ action này hoặc rớt mạng) thì báo rõ ngay trong hộp
+         xác nhận và giữ nguyên lịch sử, không mất gì. */
+      function clearChatHistory() {
+        if (msgState.clearBusy) return;
+        msgState.clearBusy = true;
+        msgState.clearError = "";
+        renderMessageBoard();
+        apiPost({ action: "clearMessages" }).then(function () {
+          msgState.clearBusy = false;
+          msgState.clearConfirming = false;
+          msgState.clearError = "";
+          chatClearGuardUntil = Date.now() + 12000;
+          serverData.messages = [];
+          lastRenderSig = liveDataSig();
+          renderMessageBoard();
+          showToast(T("Đã xoá toàn bộ lịch sử chat.", "Chat history cleared."));
+          refreshData();
+        }).catch(function () {
+          msgState.clearBusy = false;
+          msgState.clearError = T(
+            "Xoá lịch sử chưa thành công — máy chủ có thể chưa hỗ trợ xoá lịch sử chat, hoặc mạng đang chập chờn. Lịch sử vẫn còn nguyên, thử lại sau.",
+            "Couldn't clear the history — the server may not support clearing chat history yet, or the connection dropped. The history is unchanged; try again later.");
+          renderMessageBoard();
+        });
       }
 
       /* ================= Xuất lịch sử chat (cho thành viên) =================
