@@ -1232,6 +1232,18 @@
       .invoice-archive-list li + li { border-top: 1px solid var(--border); }
       .invoice-archive-list .ia-main { min-width: 0; overflow-wrap: anywhere; }
       .invoice-archive-list .ia-time { color: var(--dim); white-space: nowrap; font-size: 0.8125rem; }
+      /* ---------- Invoice mới nhất (mục trên trang chính) ---------- */
+      #invoiceMainSection { scroll-margin-top: 6.5rem; }
+      #invoiceMainPreview { width: 100%; border-radius: 0.75rem; max-height: 20rem; object-fit: contain; background: var(--surface-alt); border: 1px solid var(--border); }
+      .inv-latest { margin-top: 1rem; }
+      .inv-latest-img { width: 100%; border-radius: 0.75rem; max-height: 24rem; object-fit: contain; background: var(--surface-alt); border: 1px solid var(--border); display: block; }
+      .inv-latest-meta { font-size: 0.875rem; color: var(--dim); margin-top: 0.5rem; overflow-wrap: anywhere; }
+      .inv-latest-meta strong { color: var(--text); }
+      .inv-overview { margin-top: 0.75rem; border: 1px solid var(--border); border-left: 4px solid var(--green); border-radius: 0.75rem; background: var(--surface); padding: 0.75rem 0.875rem; font-size: 0.9375rem; }
+      .inv-overview-title { font-weight: 800; font-size: 0.8125rem; letter-spacing: 0.03em; text-transform: uppercase; color: var(--dim); margin-bottom: 0.375rem; }
+      .inv-overview p { margin: 0.3rem 0; overflow-wrap: anywhere; }
+      .inv-overview p.inv-alert { background: var(--accent-tint); border: 1.5px solid var(--accent); color: var(--accent-strong); border-radius: 0.5rem; padding: 0.55rem 0.65rem; font-weight: 700; }
+      .inv-overview p.inv-pending { color: var(--dim); font-style: italic; }
 
       /* ---------- Biểu đồ lưu chuyển hàng (Lab) ---------- */
       .chart-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.25rem; }
@@ -1481,6 +1493,10 @@
             <span class="t-sub" id="tabTransferSub">Giữa các shop phụ</span>
             <span class="tab-badge tnum" id="transferBadge" hidden></span>
           </button>
+          <button type="button" role="tab" class="tab-btn" data-tab="invoice" aria-selected="false">
+            <span class="t-label" id="tabInvoiceLabel">Invoice</span>
+            <span class="t-sub" id="tabInvoiceSub">Chụp &amp; đối chiếu giá</span>
+          </button>
         </div>
       </nav>
 
@@ -1511,6 +1527,7 @@
           <div class="section-head"><h2 id="reportTitle">Báo hàng thiếu</h2></div>
           <div id="reportWrap"></div>
         </section>
+
       </div>
 
       <!-- ===== Tab: Sydney ===== -->
@@ -1524,6 +1541,22 @@
 
       <!-- ===== Tab: Chuyển hàng giữa các shop phụ ===== -->
       <div id="panel-transfer" role="tabpanel" aria-label="Ghi nhận chuyển hàng giữa các shop phụ" class="panel-anim" hidden></div>
+
+      <!-- ===== Tab: Invoice (chụp / chọn ảnh invoice và khung invoice mới nhất) ===== -->
+      <div id="panel-invoice" role="tabpanel" aria-label="Danh mục invoice" class="panel-anim" hidden>
+        <!-- ===== Invoice mới nhất: tab riêng ngang hàng với các
+             tab chính — chụp / chọn ảnh invoice (không cần mở Kho
+             3D & Lab). Khung dưới luôn hiện invoice mới nhất kèm
+             tổng quan đối chiếu của nó —
+             trợ lí đọc ảnh, đối chiếu với invoice trước CÙNG đợt và
+             ghi tổng quan lên máy chủ; invoice mới lưu vào sẽ thay
+             thế phần hiển thị này. Nội dung do renderInvoiceMain()
+             dựng vào #invoiceMainWrap. ===== -->
+        <section class="block-loose" aria-label="Invoice mới nhất" id="invoiceMainSection">
+          <div class="section-head"><h2 id="invoiceMainTitle">Invoice mới nhất</h2></div>
+          <div id="invoiceMainWrap"></div>
+        </section>
+      </div>
 
       <!-- ===== Panel: Nhắn tin cho trợ lí (mở từ nút pill ở góc trên) ===== -->
       <div id="panel-messages" role="tabpanel" aria-label="Nhắn tin cho trợ lí của Andy" class="panel-anim" hidden></div>
@@ -2006,6 +2039,7 @@
         lastRenderSig = liveDataSig();
         if (confirmItem === null && !leavingItem) renderShortages();
         renderMessageBoard();
+        if (typeof renderInvoiceMain === "function") renderInvoiceMain();
         if (typeof renderOrderRecent === "function") renderOrderRecent();
         if (typeof renderTransferRecent === "function") renderTransferRecent();
         if (typeof updateOrderBadge === "function") updateOrderBadge();
@@ -2063,6 +2097,7 @@
           if (changed || pendingPruned || shortageNotice || shortageSendError) {
             if (confirmItem === null && !leavingItem) renderShortages();
             renderMessageBoard();
+            if (typeof renderInvoiceMain === "function") renderInvoiceMain();
             if (typeof renderOrderRecent === "function") renderOrderRecent();
             if (typeof renderTransferRecent === "function") renderTransferRecent();
             var ovModal = document.getElementById("overviewModal");
@@ -2278,6 +2313,8 @@
         set("tabOrderSub", T("Cho Shop 2, 3, 4, 5", "For Shops 2, 3, 4, 5"));
         set("tabTransferLabel", T("Chuyển hàng", "Transfers"));
         set("tabTransferSub", T("Giữa các shop phụ", "Between sub-shops"));
+        set("tabInvoiceLabel", T("Invoice", "Invoices"));
+        set("tabInvoiceSub", T("Chụp & đối chiếu giá", "Snap & price check"));
         set("storyFillLabel", T("Tiến độ kiểm kê", "Stocktake progress"));
         set("currentShortagesTitle", T("Đang thiếu hiện tại", "Currently low / out"));
         set("reportTitle", T("Báo hàng thiếu", "Report low stock"));
@@ -2288,6 +2325,7 @@
         set("quickHistoryText", T("Lịch sử report", "Report history"));
         set("quickOverviewText", T("Tổng quan hôm nay", "Today's overview"));
         set("overviewDialogTitle", T("Tổng quan hôm nay", "Today's overview"));
+        set("invoiceMainTitle", T("Invoice mới nhất", "Latest invoice"));
         set("overviewCloseBtn", T("Đóng", "Close"));
         var ocx = document.getElementById("overviewCloseX");
         if (ocx) ocx.setAttribute("aria-label", T("Đóng", "Close"));
@@ -2381,6 +2419,7 @@
         applyStaticLanguage();
         renderShortages();
         renderReportForm();
+        if (typeof renderInvoiceMain === "function") renderInvoiceMain();
         var rModal = document.getElementById("reportModal");
         var rPrev = document.getElementById("reportPreview");
         if (rModal && rPrev && !rModal.hidden && typeof buildCurrentReportHTML === "function") {
@@ -3461,6 +3500,10 @@
         return {
           delivery: inv.delivery ? String(inv.delivery) : "",
           reporter: inv.reporter ? String(inv.reporter) : "",
+          supplier: inv.supplier ? String(inv.supplier) : "",
+          overview: inv.overview ? String(inv.overview) : "",
+          filename: inv.filename ? String(inv.filename) : "",
+          time: inv.time ? String(inv.time) : "",
           url: inv.url ? String(inv.url) : (inv.link ? String(inv.link) : ""),
           timeText: timeText,
           /* date: mốc thời gian dạng Date để report đối chiếu
@@ -3487,7 +3530,7 @@
         (serverData.invoices || []).forEach(function (inv) { push(normalizeServerInvoice(inv)); });
         if (typeof labState !== "undefined" && labState && Array.isArray(labState.invoiceArchive)) {
           labState.invoiceArchive.forEach(function (a) {
-            push({ delivery: a.delivery, reporter: a.reporter, url: a.url, timeText: a.timeText, date: null, session: true });
+            push({ delivery: a.delivery, reporter: a.reporter, supplier: a.supplier || "", overview: a.overview || "", filename: a.filename || "", time: a.time || "", localPreview: a.localPreview || "", url: a.url, timeText: a.timeText, date: null, session: true });
           });
         }
         return out;
@@ -11624,6 +11667,280 @@
         });
       }
 
+      /* --- Invoice mới nhất (mục trên trang chính) ---
+         Mục này đưa việc lưu invoice ra trang chính, không cần mở
+         Kho 3D & Lab: chụp / chọn ảnh (input KHÔNG capture — menu
+         của hệ điều hành cho cả chụp mới lẫn chọn từ album, giống
+         khối invoice trong Lab), chọn đợt hàng, nhà cung cấp (không
+         bắt buộc), tên người lưu (BẮT BUỘC như mọi thao tác tạo
+         mới), rồi gửi đúng action saveInvoice như khối Lab.
+         Khung "Invoice gần nhất" ở dưới luôn hiện invoice mới nhất
+         trong kho (dữ liệu máy chủ bền sau khi đóng trang, gộp bản
+         vừa lưu trong phiên qua allInvoices()) kèm ô TỔNG QUAN của
+         nó: tổng quan do trợ lí đọc ảnh rồi ghi lên máy chủ (cột
+         Tổng quan của tab Invoice, máy chủ trả kèm trong
+         inv.overview) — trang chỉ hiển thị, không tự đọc ảnh. Mỗi
+         invoice mới lưu vào sẽ thay thế phần hiển thị này; chưa có
+         tổng quan thì hiện dòng chờ. Giá / số lượng không ai phải
+         gõ tay — toàn bộ lấy từ ảnh. */
+      var invoiceMainState = { file: null, previewUrl: "", delivery: "", supplier: "", msg: "", sending: false };
+
+      /* Link ảnh máy chủ là link xem của Drive (file/d/<id>/view) —
+         không nhúng thẳng vào <img> được; đổi sang link thumbnail
+         của Drive (file đã được backend chia sẻ dạng anyone-with-
+         link khi lưu). Ảnh vừa lưu trong phiên thì ưu tiên bản xem
+         trước tại máy (localPreview). Link lạ giữ nguyên. */
+      function invoiceImgSrc(inv) {
+        if (!inv) return "";
+        if (inv.localPreview) return inv.localPreview;
+        var url = String(inv.url || "");
+        var m = url.match(/drive\.google\.com\/file\/d\/([^/]+)/);
+        if (m) return "https://drive.google.com/thumbnail?id=" + m[1] + "&sz=w1200";
+        return url;
+      }
+      function latestInvoiceMain() {
+        var all = allInvoices();
+        return all.length ? all[all.length - 1] : null;
+      }
+      function renderInvoiceMain() {
+        var wrap = document.getElementById("invoiceMainWrap");
+        if (!wrap) return;
+        wrap.innerHTML = "";
+        wrap.appendChild(el("p", "lab-note", T(
+          "Mỗi khi hàng tới: chụp hoặc chọn ảnh invoice trong album, chọn đợt hàng, ghi tên người lưu rồi bấm Lưu invoice. Khung dưới luôn giữ invoice mới nhất kèm tổng quan đối chiếu với invoice trước CÙNG đợt — đặc biệt là khi nhà cung cấp âm thầm đổi giá.",
+          "Whenever goods arrive: take or pick the invoice photo, choose the delivery round, enter your name and tap Save invoice. The panel below always keeps the latest invoice with a short overview cross-checked against the previous invoice of the SAME round — especially if a supplier quietly changed prices.")));
+        var card = el("div", "card spot-card");
+        var row = el("div", "tool-row");
+        row.style.gridTemplateColumns = "1fr";
+        var capBtn = el("button", "tool-btn magnetic");
+        capBtn.type = "button";
+        capBtn.id = "invoiceMainBtn";
+        capBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>' + T("Chụp / chọn ảnh invoice khi hàng tới", "Take / pick the invoice photo when goods arrive") + "</span>";
+        capBtn.addEventListener("click", function () {
+          var input = document.getElementById("invoiceMainFile");
+          if (input) input.click();
+        });
+        row.appendChild(capBtn);
+        card.appendChild(row);
+        var blk = el("div", "invoice-block");
+        var fileInput = document.createElement("input");
+        fileInput.type = "file";
+        fileInput.id = "invoiceMainFile";
+        fileInput.accept = "image/*";
+        /* Không set capture: để menu chọn ảnh của hệ điều hành hiện
+           cả "Chụp ảnh" lẫn "Chọn từ album/thư viện". */
+        fileInput.hidden = true;
+        fileInput.addEventListener("change", onInvoiceMainPicked);
+        blk.appendChild(fileInput);
+        var preview = el("img");
+        preview.id = "invoiceMainPreview";
+        preview.alt = T("Ảnh invoice vừa chọn", "Invoice photo just picked");
+        if (invoiceMainState.file) {
+          if (invoiceMainState.previewUrl) URL.revokeObjectURL(invoiceMainState.previewUrl);
+          invoiceMainState.previewUrl = URL.createObjectURL(invoiceMainState.file);
+          preview.src = invoiceMainState.previewUrl;
+        } else {
+          preview.hidden = true;
+        }
+        blk.appendChild(preview);
+        blk.appendChild(el("span", "field-label", T("Đợt hàng", "Delivery")));
+        var dRow = el("div", "chip-row");
+        dRow.style.marginTop = "0";
+        INVOICE_DELIVERIES.forEach(function (dv) {
+          var chip = el("button", "chip" + (invoiceMainState.delivery === dv ? " selected" : ""), invoiceDeliveryLabel(dv));
+          chip.type = "button";
+          chip.addEventListener("click", function () {
+            invoiceMainState.delivery = dv;
+            dRow.querySelectorAll(".chip").forEach(function (c) { c.classList.remove("selected"); });
+            chip.classList.add("selected");
+          });
+          dRow.appendChild(chip);
+        });
+        blk.appendChild(dRow);
+        blk.appendChild(el("span", "field-label", T("Nhà cung cấp (không bắt buộc)", "Supplier (optional)")));
+        var supInput = document.createElement("input");
+        supInput.type = "text";
+        supInput.className = "text-input";
+        supInput.id = "invoiceMainSupplier";
+        supInput.placeholder = T("VD: Sydney Food Service", "E.g. Sydney Food Service");
+        supInput.value = invoiceMainState.supplier || "";
+        supInput.addEventListener("input", function () { invoiceMainState.supplier = supInput.value; });
+        blk.appendChild(supInput);
+        blk.appendChild(el("span", "field-label", T("Người lưu (bắt buộc)", "Saved by (required)")));
+        var pWrap = el("div");
+        buildPersonPicker(pWrap, function () {
+          if (invoiceMainState.msg) {
+            invoiceMainState.msg = "";
+            var mm = document.getElementById("invoiceMainMsg");
+            if (mm) mm.textContent = "";
+          }
+        });
+        blk.appendChild(pWrap);
+        var imsg = el("p", "lab-note");
+        imsg.id = "invoiceMainMsg";
+        imsg.style.margin = "0";
+        imsg.textContent = invoiceMainState.msg;
+        blk.appendChild(imsg);
+        var sendBtn = el("button", "primary-btn magnetic", invoiceMainState.sending ? T("Đang gửi…", "Sending…") : T("Lưu invoice", "Save invoice"));
+        sendBtn.type = "button";
+        sendBtn.id = "invoiceMainSendBtn";
+        sendBtn.disabled = !!invoiceMainState.sending;
+        sendBtn.addEventListener("click", sendInvoiceMain);
+        blk.appendChild(sendBtn);
+        card.appendChild(blk);
+        wrap.appendChild(card);
+
+        /* --- Invoice gần nhất + tổng quan của nó --- */
+        var latestBox = el("div", "inv-latest");
+        var latest = latestInvoiceMain();
+        latestBox.appendChild(el("span", "field-label", T("Invoice gần nhất", "Most recent invoice")));
+        if (!latest) {
+          latestBox.appendChild(el("p", "lab-note", T(
+            "Chưa có invoice nào. Khi hàng tới, chụp invoice đầu tiên ở khung phía trên — invoice mới nhất sẽ luôn hiện ở đây kèm tổng quan đối chiếu.",
+            "No invoices yet. When goods arrive, capture the first invoice in the box above — the latest invoice will always show here with its cross-checked overview.")));
+        } else {
+          var src = invoiceImgSrc(latest);
+          if (src) {
+            var img = el("img", "inv-latest-img");
+            img.src = src;
+            img.alt = T("Ảnh invoice gần nhất", "Most recent invoice photo");
+            img.loading = "lazy";
+            latestBox.appendChild(img);
+          }
+          var meta = el("p", "inv-latest-meta");
+          var parts = [];
+          parts.push(invoiceDeliveryLabel(latest.delivery || "Khác"));
+          if (latest.supplier) parts.push(latest.supplier);
+          if (latest.reporter) parts.push(T("người lưu: ", "saved by ") + latest.reporter);
+          if (latest.timeText) parts.push(latest.timeText);
+          meta.innerHTML = "<strong>" + escapeHtml(parts.join(" · ")) + "</strong>";
+          if (latest.url) {
+            meta.appendChild(document.createTextNode(" · "));
+            var vlink = el("a", null, T("Xem ảnh gốc", "View original photo"));
+            vlink.href = latest.url;
+            vlink.target = "_blank";
+            vlink.rel = "noopener";
+            meta.appendChild(vlink);
+          }
+          latestBox.appendChild(meta);
+          var ov = el("div", "inv-overview");
+          ov.appendChild(el("div", "inv-overview-title", T("Tổng quan lần giao này", "This delivery at a glance")));
+          var ovText = String(latest.overview || "").trim();
+          if (!ovText) {
+            ov.appendChild(el("p", "inv-pending", T(
+              "Đang chờ tổng quan — trợ lí sẽ đọc ảnh, đối chiếu với invoice trước cùng đợt (giá từng món, món mới / món thiếu, chênh lệch tổng tiền) và ghi vào đây. Có giá tăng âm thầm sẽ được báo riêng cho Andy.",
+              "Waiting for the overview — the assistant will read the photo, cross-check it against the previous invoice of the same round (per-item prices, new / missing items, total difference) and post it here. Any quiet price increase is also flagged to Andy separately.")));
+          } else {
+            ovText.split(/\n+/).forEach(function (line) {
+              line = line.trim();
+              if (!line) return;
+              var p = el("p", line.indexOf("⚠") === 0 ? "inv-alert" : null, line);
+              ov.appendChild(p);
+            });
+          }
+          latestBox.appendChild(ov);
+        }
+        wrap.appendChild(latestBox);
+        if (typeof syncPickers === "function") syncPickers();
+      }
+      function onInvoiceMainPicked(ev) {
+        var input = ev.target;
+        var f = input.files && input.files[0];
+        if (!f) return;
+        invoiceMainState.file = f;
+        invoiceMainState.msg = T("Đã có ảnh invoice — chọn đợt hàng, chọn tên người lưu, rồi bấm “Lưu invoice”.", "Invoice photo ready — pick the delivery round, pick who is saving it, then tap “Save invoice”.");
+        renderInvoiceMain();
+        input.value = "";
+      }
+      function invoiceMainFilename() {
+        var f = invoiceMainState.file;
+        var base = f && f.name ? f.name.replace(/\.[^.]+$/, "") : "";
+        base = base.replace(/[^\w\- ]+/g, "").trim();
+        return (base || "invoice") + ".jpg";
+      }
+      function sendInvoiceMain() {
+        function setMsg(t) {
+          invoiceMainState.msg = t;
+          var m = document.getElementById("invoiceMainMsg");
+          if (m) m.textContent = t;
+        }
+        if (invoiceMainState.sending) return;
+        if (!invoiceMainState.file) {
+          setMsg(T("Chưa có ảnh — bấm nút “Chụp / chọn ảnh invoice khi hàng tới” để lấy ảnh invoice trước.", "No photo yet — tap “Take / pick the invoice photo when goods arrive” to get the invoice photo first."));
+          return;
+        }
+        if (!invoiceMainState.delivery) {
+          setMsg(T("Hãy chọn đợt hàng của invoice này.", "Pick which delivery this invoice belongs to."));
+          return;
+        }
+        /* Tên người lưu BẮT BUỘC (quy tắc chung của trang cho mọi
+           thao tác tạo mới): chưa có tên thì chặn ngay, tô sáng hàng
+           chọn người trong đúng mục này. */
+        if (!hasPersonName()) {
+          setMsg(nameRequiredError());
+          var sec = document.getElementById("invoiceMainSection");
+          var prow = sec ? sec.querySelector(".person-row") : null;
+          if (prow) {
+            prow.classList.add("invalid");
+            var pbtn = prow.querySelector("[data-person-btn]");
+            if (pbtn) pbtn.focus();
+          }
+          return;
+        }
+        var reporter = state.person || "";
+        var delivery = invoiceMainState.delivery;
+        var supplier = String(invoiceMainState.supplier || "").trim();
+        var filename = invoiceMainFilename();
+        invoiceMainState.sending = true;
+        renderInvoiceMain();
+        setMsg(T("Đang nén ảnh và lưu invoice…", "Compressing and saving the invoice…"));
+        compressInvoiceImage(invoiceMainState.file).then(function (dataUrl) {
+          return fetchTimeout(SERVER_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              action: "saveInvoice",
+              reporter: reporter,
+              delivery: delivery,
+              supplier: supplier,
+              image: dataUrl,
+              filename: filename
+            })
+          }, 90000).then(function (res) {
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            return res.json();
+          }).then(function (j) {
+            if (!j || j.ok !== true) throw new Error("Server error");
+            /* Hiện ngay invoice vừa lưu làm invoice gần nhất (kèm
+               bản xem trước tại máy), tổng quan ở trạng thái chờ —
+               vòng tải máy chủ kế tiếp sẽ thay bằng bản trên máy chủ
+               (khử trùng theo link ảnh trong allInvoices()). */
+            labState.invoiceArchive.push({
+              delivery: delivery,
+              supplier: supplier,
+              reporter: reporter,
+              url: j.url || "",
+              filename: filename,
+              time: reportNowText(),
+              timeText: fmtServerTime(reportNowText()) || reportNowText(),
+              localPreview: dataUrl,
+              overview: ""
+            });
+            invoiceMainState.file = null;
+            invoiceMainState.msg = "";
+            invoiceMainState.sending = false;
+            renderInvoiceMain();
+            showToast(T("Đã lưu invoice. Tổng quan đối chiếu sẽ hiện dưới ảnh mới nhất.", "Invoice saved. Its cross-checked overview will appear under the latest photo."));
+            var sb = document.getElementById("invoiceMainSendBtn");
+            if (sb && typeof burstAt === "function") burstAt(sb);
+          });
+        }).catch(function () {
+          invoiceMainState.sending = false;
+          renderInvoiceMain();
+          setMsg(T("Lưu chưa được — kiểm tra mạng rồi bấm Lưu lại.", "Couldn't save — check the connection and tap Save again."));
+        });
+      }
+
       /* --- Scroll story: steps light up as they enter view --- */
       var storyObserver = null;
       function observeStorySteps() {
@@ -11713,8 +12030,8 @@
       }
 
       /* ================= Tabs =================
-         Hàng tab chính có 5 mục: Hàng đang thiếu, Sydney, Packaging,
-         Đặt hàng, Chuyển hàng. Hai panel còn lại mở bằng lối vào
+         Hàng tab chính có 6 mục: Hàng đang thiếu, Sydney, Packaging,
+         Đặt hàng, Chuyển hàng, Invoice. Hai panel còn lại mở bằng lối vào
          riêng tách hẳn khỏi hàng tab: Nhắn tin mở từ nút pill ở góc
          trên cùng; Kho 3D & Lab ẨN MẶC ĐỊNH — chỉ hiện khi bấm nút
          / icon trên tô phở 3D (bấm lại, hoặc nút "Ẩn" ở đầu Lab,
@@ -11730,7 +12047,7 @@
         });
         var labBtn = document.getElementById("bowlLabBtn");
         if (labBtn) labBtn.classList.toggle("active", id === "lab");
-        ["shortage", "sydney", "packaging", "order", "transfer", "messages", "lab"].forEach(function (t) {
+        ["shortage", "sydney", "packaging", "order", "transfer", "invoice", "messages", "lab"].forEach(function (t) {
           var p = $("#panel-" + t);
           if (!p) return;
           p.hidden = t !== id;
@@ -11887,6 +12204,7 @@
          thường lệ. Chưa có bản lưu (lần mở đầu tiên) thì bỏ qua,
          trang hoạt động như trước. */
       try { restoreListCache(); } catch (e) { /* bản lưu hỏng — mở trang như lần đầu */ }
+      if (typeof renderInvoiceMain === "function") renderInvoiceMain();
       refreshData();
       /* Nhịp làm mới nền: 30 giây và CHỈ khi trang đang hiện.
          Trước đây mọi điện thoại của thành viên đều tải lại toàn
