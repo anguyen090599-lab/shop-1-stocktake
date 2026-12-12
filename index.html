@@ -323,7 +323,10 @@
       }
       .card + .card { margin-top: 0.75rem; }
       .empty-note { border: 1px solid var(--border); border-radius: 0.75rem; background: var(--surface); padding: 1.25rem 1rem; font-size: 0.875rem; color: var(--dim); margin: 0; }
-      .count-pill { border-radius: 9999px; background: var(--accent-tint); padding: 0.25rem 0.625rem; font-size: 0.75rem; font-weight: 700; color: var(--accent-strong); }
+      /* Pill đếm số lượng là thông tin phụ trung tính: nền xám + chữ
+         mực đậm. Màu đỏ chỉ dành cho tình trạng Hết hàng và thao
+         tác nguy hiểm, để mắt không bị nhiễu đỏ khắp trang. */
+      .count-pill { border-radius: 9999px; background: var(--surface-alt); padding: 0.25rem 0.625rem; font-size: 0.75rem; font-weight: 800; color: var(--text); }
       .updated-line { margin: -0.5rem 0 0.75rem; font-size: 0.875rem; color: var(--dim); }
       .notice-ok { border-radius: 0.75rem; background: var(--green-bg); padding: 0.75rem 1rem; font-size: 0.875rem; font-weight: 500; color: var(--green); margin: 0 0 0.75rem; }
       .notice-err { border-radius: 0.75rem; background: var(--accent-tint); padding: 0.75rem 1rem; font-size: 0.875rem; font-weight: 500; color: var(--accent); margin: 0 0 0.75rem; }
@@ -460,7 +463,7 @@
       .r-table tr.is-out td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
       .r-badge { display: inline-block; border-radius: 9999px; padding: 0.1875rem 0.625rem; font-size: 0.75rem; font-weight: 800; white-space: nowrap; }
       .r-badge-out { background: var(--accent); color: #fff; }
-      .r-badge-low { background: #e8930c; color: #fff; }
+      .r-badge-low { background: #e8930c; color: #2e2003; }
       .r-badge-other { background: var(--surface-alt); color: var(--text); }
       .r-empty { border: 1px dashed var(--border); border-radius: 0.75rem; padding: 1rem; margin: 0.875rem 0 0; font-weight: 600; text-align: center; color: var(--dim); }
       .r-foot { margin: 1rem 0 0; font-size: 0.8125rem; color: var(--dim); border-top: 1px solid var(--border); padding-top: 0.625rem; }
@@ -477,10 +480,21 @@
       }
 
       /* ---------- Badges & pickers ---------- */
-      .badge { display: inline-block; flex-shrink: 0; border-radius: 9999px; padding: 0.25rem 0.625rem; font-size: 0.75rem; font-weight: 600; }
-      .badge-out { background: var(--accent-tint); color: var(--accent-strong); }
-      .badge-low { background: var(--amber-bg); color: var(--amber); }
-      .badge-in { background: var(--green-bg); color: var(--green); }
+      /* Nhãn tình trạng: pill ĐẶC màu, chữ đậm tương phản cao để
+         liếc là thấy ngay — đỏ đặc chữ trắng = Hết hàng, cam đặc
+         chữ nâu đậm = Sắp hết (chữ trắng trên cam chỉ ~2,4:1, quá
+         mờ), xanh đặc = Đã nhập lại (cùng kiểu pill đặc của
+         .r-badge trong report). Trước đây là chữ đỏ/cam trên nền
+         tint nhạt, quá giống màu chữ đỏ của tiêu đề category nên
+         nhìn lẫn nhau. */
+      .badge { display: inline-block; flex-shrink: 0; border-radius: 9999px; padding: 0.25rem 0.6875rem; font-size: 0.8125rem; font-weight: 800; letter-spacing: 0.01em; white-space: nowrap; }
+      .badge-out { background: var(--accent); color: #fff; }
+      .badge-low { background: #e8930c; color: #2e2003; }
+      .badge-in { background: var(--green); color: #fff; }
+      @media (prefers-color-scheme: dark) {
+        /* Xanh lá ở chế độ tối sáng hơn nên chữ chuyển đậm cho dễ đọc. */
+        .badge-in { color: #14261a; }
+      }
       .person-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
       .person-row.invalid { border-radius: 0.75rem; outline: 2px solid var(--accent); padding: 0.25rem; }
       .person-btn {
@@ -548,17 +562,27 @@
       .shop-order-entry { padding: 0.75rem 0; }
       .shop-order-entry + .shop-order-entry { border-top: 1px dashed var(--border); }
       .order-bullets { list-style: none; margin: 0.5rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.4375rem; }
-      .order-bullets li { display: flex; align-items: flex-start; gap: 0.5625rem; font-size: 0.875rem; line-height: 1.45; }
+      .order-bullets li { display: flex; align-items: flex-start; gap: 0.5625rem; font-size: 0.9375rem; line-height: 1.45; }
       .order-bullets li::before {
         content: ""; width: 0.5rem; height: 0.5rem; border-radius: 9999px;
         background: var(--shop-accent); flex-shrink: 0; margin-top: 0.4375rem;
       }
       .order-bullets li.more-line::before { background: transparent; }
       .order-bullet-main { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-      .order-bullet-name { font-weight: 600; }
-      .order-bullet-extra { color: var(--dim); font-weight: 500; }
+      .order-bullet-name { font-weight: 700; }
+      /* Số lượng trong đơn: ô số riêng có viền + nền xám nhạt, số đậm
+         màu mực — khác hẳn tên món (chữ thường đậm) và nhãn tình
+         trạng (pill đặc màu) để lướt đơn gấp vẫn bắt đúng số ngay.
+         Trước đây số lượng chỉ là chữ xám mờ " × 5" sau tên món. */
+      .order-bullet-extra {
+        display: inline-block; margin-left: 0.5rem; padding: 0.0625rem 0.5rem;
+        border: 1px solid var(--border); border-radius: 0.375rem;
+        background: var(--surface-alt); color: var(--text);
+        font-size: 0.875rem; font-weight: 800; font-variant-numeric: tabular-nums;
+        white-space: nowrap; vertical-align: 0.0625rem;
+      }
       .order-bullet-note { display: block; font-size: 0.8125rem; color: var(--dim); overflow-wrap: anywhere; }
-      .badge-sm { padding: 0.125rem 0.5rem; font-size: 0.6875rem; font-weight: 700; vertical-align: 0.125rem; margin-left: 0.375rem; }
+      .badge-sm { padding: 0.1875rem 0.5625rem; font-size: 0.75rem; font-weight: 800; vertical-align: 0.125rem; margin-left: 0.375rem; }
       .order-more-note { font-size: 0.8125rem; color: var(--dim); font-weight: 600; }
       .shop-order-toggle {
         width: 100%; border: none; border-top: 1px dashed var(--border);
@@ -572,12 +596,20 @@
          các món trong lượt chuyển hàng đều được chia theo category
          của catalog: mỗi nhóm có một hàng tiêu đề (tên category + số
          món) để lướt nhanh tới đúng nhóm hàng cần tìm. */
+      /* Tiêu đề category là NHÃN CẤU TRÚC: chữ mực đậm, viết hoa,
+         giãn chữ nhẹ, màu riêng nằm ở ô icon của category — tuyệt
+         đối không dùng đỏ/cam để khỏi lẫn với nhãn tình trạng
+         Hết hàng / Sắp hết (trước đây tên category cũng đỏ đậm
+         --accent-strong y như chữ của nhãn Hết hàng). */
       .cat-group-head { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
-      .cat-group-name { font-family: var(--font-display); font-weight: 800; letter-spacing: -0.01em; }
+      .cat-group-name {
+        font-family: var(--font-display); font-weight: 800; color: var(--text);
+        text-transform: uppercase; letter-spacing: 0.045em;
+      }
       .cat-group-count {
         margin-left: auto; border-radius: 9999px; background: var(--surface-alt);
-        color: var(--dim); padding: 0.125rem 0.5625rem;
-        font-size: 0.6875rem; font-weight: 700; white-space: nowrap;
+        color: var(--text); padding: 0.125rem 0.5625rem;
+        font-size: 0.6875rem; font-weight: 800; white-space: nowrap;
       }
       /* Hàng đang thiếu: mỗi category là một khối riêng có dải tiêu đề. */
       .shortage-groups { display: flex; flex-direction: column; gap: 0.75rem; }
@@ -589,12 +621,12 @@
         padding: 0.5625rem 1rem; background: var(--surface-alt);
         border-bottom: 1px solid var(--border);
       }
-      .shortage-cat-group .cat-group-name { font-size: 0.9375rem; color: var(--accent-strong); }
+      .shortage-cat-group .cat-group-name { font-size: 1rem; }
       .shortage-cat-group .cat-group-count { background: var(--surface); }
       .shortage-cat-group .shortage-list { border: none; border-radius: 0; }
       /* Tiêu đề category nhỏ bên trong một đơn / một lượt chuyển. */
       .cat-group-head.in-entry { margin-top: 0.625rem; }
-      .cat-group-head.in-entry .cat-group-name { font-size: 0.8125rem; color: var(--accent-strong); }
+      .cat-group-head.in-entry .cat-group-name { font-size: 0.8125rem; }
       .cat-group-head.in-entry .cat-group-count { margin-left: 0; }
       /* Gạch đầu dòng ngoài khối shop (lượt chuyển) dùng màu nhấn chung
          thay cho màu riêng của shop; trong khối shop vẫn giữ màu shop. */
@@ -652,8 +684,11 @@
       .shortage-list li + li { border-top: 1px solid var(--border); }
       .shortage-top { display: flex; align-items: flex-start; gap: 0.75rem; }
       .shortage-main { min-width: 0; flex: 1; }
-      .shortage-name { font-weight: 600; margin: 0; overflow-wrap: anywhere; }
+      .shortage-name { font-weight: 700; font-size: 1rem; margin: 0; overflow-wrap: anywhere; }
       .shortage-meta { margin: 0.125rem 0 0; font-size: 0.875rem; color: var(--dim); }
+      /* Số lượng còn lại trong dòng meta: số đậm màu mực, nổi hẳn
+         khỏi phần chữ xám (người báo, giờ) để đọc nhanh khi gấp. */
+      .shortage-qty { color: var(--text); font-weight: 800; font-size: 0.9375rem; }
       .restock-btn {
         margin-top: 0.625rem; width: 100%; border-radius: 0.75rem;
         border: 1px solid var(--green); background: var(--green-bg);
@@ -958,7 +993,7 @@
       .totals-bar .t-label { font-size: 0.875rem; color: var(--dim); }
       .totals-bar .t-value { font-size: 1.125rem; font-weight: 800; color: var(--accent); }
       .group-card { overflow: hidden; border: 1px solid var(--border); border-radius: 0.75rem; background: var(--surface); }
-      .group-card h3 { background: var(--surface-alt); padding: 0.5rem 1rem; font-size: 0.9375rem; font-weight: 800; letter-spacing: -0.01em; margin: 0; }
+      .group-card h3 { background: var(--surface-alt); padding: 0.5rem 1rem; font-size: 0.9375rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.045em; margin: 0; }
       .group-card ul { list-style: none; margin: 0; padding: 0 1rem; }
       .group-card li { padding: 0.75rem 0; }
       .group-card li + li { border-top: 1px solid var(--border); }
@@ -1009,8 +1044,8 @@
       .group-card h3 .cat-name { flex: 1; min-width: 0; }
       .cat-count-pill {
         border-radius: 9999px; background: var(--surface); border: 1px solid var(--border);
-        color: var(--dim); padding: 0.125rem 0.5625rem;
-        font-size: 0.6875rem; font-weight: 700; white-space: nowrap;
+        color: var(--text); padding: 0.125rem 0.5625rem;
+        font-size: 0.6875rem; font-weight: 800; white-space: nowrap;
       }
       .cat-toggle-btn {
         flex-shrink: 0; border: 1px solid var(--accent); border-radius: 9999px;
@@ -1900,13 +1935,14 @@
          do script thiết kế lại dựng) ===== -->
     <nav class="bottom-nav" id="bottomNav" aria-label="Điều hướng chính"></nav>
 
-    <!-- ===== Chọn vai trò: chỉ hiện lần mở đầu tiên trên mỗi máy
-         (hoặc khi bấm Đổi vai trò trong mục Thêm) ===== -->
+    <!-- ===== Chọn vai trò: hiện mỗi lần mở trang / đăng nhập
+         (thành viên có thể đổi shop làm việc mỗi ngày), và khi
+         bấm Đổi vai trò trong mục Thêm ===== -->
     <div class="sheet-overlay" id="rolePicker" hidden>
       <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="rolePickerTitle">
         <div class="pho-mark" aria-hidden="true"><svg width="54" height="40" viewBox="0 0 54 40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path class="steam s1" d="M20 12c-1.8-2.2-1.8-4.4 0-6.6"/><path class="steam s2" d="M27 13c-1.8-2.4-1.8-4.8 0-7.2"/><path class="steam s3" d="M34 12c-1.8-2.2-1.8-4.4 0-6.6"/><path d="M8 18h38"/><path d="M11 18c0 7.5 6.6 13 16 13s16-5.5 16-13"/><path d="M18 35h18"/></svg></div>
-        <h2 class="sheet-title" id="rolePickerTitle">Bạn làm việc ở shop nào?</h2>
-        <p class="sheet-sub" id="rolePickerSub">Chọn một lần — trang sẽ chỉ hiện những việc của nhóm bạn, gọn và nhanh hơn. Máy này sẽ nhớ lựa chọn của bạn.</p>
+        <h2 class="sheet-title" id="rolePickerTitle">Hôm nay bạn làm việc ở shop nào?</h2>
+        <p class="sheet-sub" id="rolePickerSub">Mỗi ngày bạn có thể làm ở shop khác nhau — chọn shop bạn làm hôm nay để trang hiện đúng việc của shop đó.</p>
         <div class="sheet-options">
           <button type="button" class="sheet-opt is-accent" id="roleOptOrderer">
             <span class="task-ico" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg></span>
@@ -1927,7 +1963,7 @@
              hiện khi bấm "Tôi ở Shop 2, 3, 4 hoặc 5"); các nút
              shop do script dựng từ ORDER_SHOPS. -->
         <div class="sheet-options" id="roleShopPick" hidden></div>
-        <p class="sheet-foot" id="rolePickerFoot">Đổi vai trò bất cứ lúc nào trong mục “Thêm” ở thanh dưới cùng.</p>
+        <p class="sheet-foot" id="rolePickerFoot">Bảng này hiện mỗi lần mở trang. Đổi vai trò giữa ngày trong mục “Thêm” ở thanh dưới cùng.</p>
         <button type="button" class="sheet-close" id="rolePickerClose" hidden>Đóng</button>
       </div>
     </div>
@@ -3644,8 +3680,11 @@
           sNameRow.appendChild(itemIconEl(s.item, g.cat));
           sNameRow.appendChild(el("p", "shortage-name", s.item));
           main.appendChild(sNameRow);
-          main.appendChild(el("p", "shortage-meta",
-            T("Còn lại: ", "Left: ") + (s.quantity || "—") + " · " + (s.reporter || "—") + " · " + fmtServerTime(s.time)));
+          var sMeta = el("p", "shortage-meta");
+          sMeta.appendChild(document.createTextNode(T("Còn lại: ", "Left: ")));
+          sMeta.appendChild(el("span", "shortage-qty tnum", s.quantity || "—"));
+          sMeta.appendChild(document.createTextNode(" · " + (s.reporter || "—") + " · " + fmtServerTime(s.time)));
+          main.appendChild(sMeta);
           if (s.note) main.appendChild(el("p", "shortage-meta", s.note));
           top.appendChild(main);
           top.appendChild(statusBadge(s.status));
@@ -4828,7 +4867,7 @@
         ".r-table tr.is-out td:first-child{box-shadow:inset 3px 0 0 #a4261b}",
         ".r-badge{display:inline-block;border-radius:9999px;padding:0.1875rem 0.625rem;font-size:0.75rem;font-weight:800;white-space:nowrap}",
         ".r-badge-out{background:#a4261b;color:#ffffff}",
-        ".r-badge-low{background:#e8930c;color:#ffffff}",
+        ".r-badge-low{background:#e8930c;color:#2e2003}",
         ".r-badge-other{background:#ececea;color:#2a2724}",
         ".r-empty{border:1px dashed #e3e1dc;border-radius:12px;padding:1rem;margin:0.875rem 0 0;font-weight:600;text-align:center;color:#8b8680}",
         ".r-foot{margin:1rem 0 0;font-size:0.8125rem;color:#8b8680;border-top:1px solid #e3e1dc;padding-top:0.625rem}",
@@ -7870,7 +7909,7 @@
                     "badge badge-sm " + (it.status === "Sắp hết" ? "badge-low" : "badge-out"),
                     statusLabel(it.status)));
                 }
-                if (it.quantity) main.appendChild(el("span", "order-bullet-extra", " × " + it.quantity));
+                if (it.quantity) main.appendChild(el("span", "order-bullet-extra", "× " + it.quantity));
                 if (it.note) main.appendChild(el("span", "order-bullet-note", it.note));
                 li.appendChild(main);
                 bullets.appendChild(li);
@@ -8895,7 +8934,7 @@
                 tLi.appendChild(itemIconEl(it.item, cg.cat, true));
                 var tMain = el("span", "order-bullet-main");
                 tMain.appendChild(el("span", "order-bullet-name", it.item));
-                if (it.quantity) tMain.appendChild(el("span", "order-bullet-extra", " × " + it.quantity));
+                if (it.quantity) tMain.appendChild(el("span", "order-bullet-extra", "× " + it.quantity));
                 tLi.appendChild(tMain);
                 tBullets.appendChild(tLi);
               });
@@ -12594,8 +12633,11 @@
          — không đổi luồng gửi / nhận nào:
          1) Vai trò lưu trên máy (memberPrefs.uiRole qua
             rememberPref): "orderer" = thành viên Shop 2–5 đặt
-            hàng; "shop1" = thành viên Shop 1 làm stocktake. Chưa
-            có vai trò thì hiện bảng chọn vai trò một lần.
+            hàng; "shop1" = thành viên Shop 1 làm stocktake. Vì
+            mỗi thành viên có thể đổi shop làm việc mỗi ngày,
+            bảng chọn vai trò hiện MỖI LẦN mở trang để xác nhận
+            lại shop hôm nay; lựa chọn lần trước chỉ dùng để
+            gợi ý / giữ nguyên nhanh, không tự áp dụng lặng lẽ.
          2) Panel Trang chủ (panel-home): thẻ việc theo vai trò,
             số liệu đọc thẳng từ dữ liệu máy chủ đã tải.
          3) Thanh điều hướng dưới đáy 5 mục theo vai trò.
@@ -12935,14 +12977,12 @@
             head.appendChild(el("h2", "home-hello", T("Chào bạn 👋", "Hi there 👋")));
             head.appendChild(el("p", "home-sub", T("Chọn vai trò của bạn để trang chỉ hiện đúng việc của nhóm bạn.", "Pick your role so the page only shows your group's tasks.")));
             panel.appendChild(head);
-            var grid0 = el("div", "home-grid");
-            grid0.appendChild(taskCard({
-              icon: "user", primary: true,
-              title: T("Chọn vai trò của tôi", "Choose my role"),
-              sub: T("Shop 2–5 đặt hàng · Shop 1 kiểm kho — chọn một lần, máy nhớ luôn.", "Shops 2–5 order · Shop 1 counts stock — pick once, this device remembers."),
-              act: function () { openRolePicker(); }
-            }));
-            panel.appendChild(grid0);
+            /* Không vẽ thêm thẻ nút "Chọn vai trò" ở đây: khi
+               chưa có vai trò, bảng chọn vai trò tự mở phủ lên
+               trên và không có nút Đóng (bắt buộc chọn một vai
+               trò mới vào được trang), nên một nút bấm nằm dưới
+               lớp phủ đó không bao giờ bấm được — bảng chọn là
+               giao diện chọn duy nhất ở trạng thái này. */
             return;
           }
 
@@ -13161,8 +13201,16 @@
           var close = document.getElementById("rolePickerClose");
           if (close) {
             close.hidden = !uiRole;
-            close.textContent = T("Đóng", "Close");
+            if (uiRole === "shop1") close.textContent = T("Giữ nguyên: Shop 1", "Keep: Shop 1");
+            else if (uiRole === "orderer") {
+              var keepLbl = myShopLabel();
+              close.textContent = T("Giữ nguyên: ", "Keep: ") + (keepLbl || T("Shop 2–5 (đặt hàng)", "Shops 2–5 (ordering)"));
+            } else close.textContent = T("Đóng", "Close");
           }
+          var oo = document.getElementById("roleOptOrderer");
+          var o1 = document.getElementById("roleOptShop1");
+          if (oo) oo.classList.toggle("is-accent", uiRole === "orderer");
+          if (o1) o1.classList.toggle("is-accent", uiRole === "shop1");
           var t = document.getElementById("rolePickerTitle");
           var s = document.getElementById("rolePickerSub");
           var f = document.getElementById("rolePickerFoot");
@@ -13170,9 +13218,17 @@
           var os = document.getElementById("roleOrdererSub");
           var st = document.getElementById("roleShop1Title");
           var ss = document.getElementById("roleShop1Sub");
-          if (t) t.textContent = T("Bạn làm việc ở shop nào?", "Which shop do you work at?");
-          if (s) s.textContent = T("Chọn một lần — trang sẽ chỉ hiện những việc của nhóm bạn, gọn và nhanh hơn. Máy này sẽ nhớ lựa chọn của bạn.", "Pick once — the page will only show your group's tasks, simpler and faster. This device remembers your choice.");
-          if (f) f.textContent = T("Đổi vai trò bất cứ lúc nào trong mục “Thêm” ở thanh dưới cùng.", "Change your role any time in “More” on the bottom bar.");
+          if (t) t.textContent = T("Hôm nay bạn làm việc ở shop nào?", "Which shop are you working at today?");
+          if (s) {
+            var prevNote = "";
+            if (uiRole === "shop1") prevNote = T(" Lần trước bạn chọn Shop 1 — nếu hôm nay vẫn ở Shop 1, bấm “Giữ nguyên” bên dưới.", " Last time you picked Shop 1 — if you're still at Shop 1 today, tap “Keep” below.");
+            else if (uiRole === "orderer") {
+              var prevLbl = myShopLabel();
+              prevNote = T(" Lần trước bạn chọn ", " Last time you picked ") + (prevLbl || T("Shop 2–5", "Shops 2–5")) + T(" — nếu hôm nay vẫn ở shop đó, bấm “Giữ nguyên” bên dưới.", " — if you're still at that shop today, tap “Keep” below.");
+            }
+            s.textContent = T("Mỗi ngày bạn có thể làm ở shop khác nhau — chọn shop bạn làm hôm nay để trang hiện đúng việc của shop đó.", "You may work at a different shop each day — pick the shop you're at today so the page shows that shop's tasks.") + prevNote;
+          }
+          if (f) f.textContent = T("Bảng này hiện mỗi lần mở trang. Đổi vai trò giữa ngày trong mục “Thêm” ở thanh dưới cùng.", "This appears every time you open the page. Change your role mid-day in “More” on the bottom bar.");
           if (ot) ot.textContent = T("Tôi ở Shop 2, 3, 4 hoặc 5", "I'm at Shop 2, 3, 4 or 5");
           if (os) os.textContent = T("Đặt hàng cho shop của mình, xem đơn của shop, xác nhận chuyển hàng và nhắn tin cho trợ lí.", "Place orders for your shop, see your shop's orders, confirm transfers and message the assistant.");
           if (st) st.textContent = T("Tôi ở Shop 1", "I'm at Shop 1");
@@ -13208,7 +13264,7 @@
           var box = document.getElementById("roleShopPick");
           if (!box || typeof ORDER_SHOPS === "undefined" || !ORDER_SHOPS.length) { chooseRole("orderer"); return; }
           box.innerHTML = "";
-          box.appendChild(el("p", "sheet-sub", T("Bạn ở shop nào? Chọn đúng shop của bạn — trang sẽ nhớ shop này cho form đặt hàng và mục Đơn của tôi.", "Which shop are you at? Pick your exact shop — the page remembers it for the order form and My orders.")));
+          box.appendChild(el("p", "sheet-sub", T("Hôm nay bạn ở shop nào? Chọn đúng shop bạn làm hôm nay — shop này dùng cho form đặt hàng và mục Đơn của tôi.", "Which shop are you at today? Pick the exact shop you're working at today — it's used for the order form and My orders.")));
           ORDER_SHOPS.forEach(function (s) {
             var b = el("button", "sheet-opt" + (myShopId() === s.id ? " is-accent" : ""));
             b.type = "button";
@@ -13256,7 +13312,12 @@
         buildNav();
         renderHome();
         switchTab("home", false);
-        if (!uiRole) openRolePicker();
+        /* Hỏi lại vai trò MỖI LẦN mở trang / đăng nhập: thành
+           viên có thể đổi shop làm việc mỗi ngày, nên không tự
+           áp dụng lặng lẽ lựa chọn đã lưu. Ai đã có vai trò thì
+           nút “Giữ nguyên: …” trong bảng cho phép vào nhanh
+           khi hôm nay vẫn làm ở shop cũ. */
+        openRolePicker();
 
         /* Dữ liệu nền về (chu kỳ 30 giây) hoặc đổi ngôn ngữ: thẻ
            việc + badge tự cập nhật theo, chỉ vẽ lại khi số liệu
