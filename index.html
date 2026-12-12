@@ -10612,7 +10612,11 @@
          món trao đổi" kèm nhóm hàng (catOfItem), shop đi / shop đến
          và ngày giờ. Bốn biểu đồ tương tác, có animation:
          1) Cột theo thời gian — chuyển qua lại "Theo ngày" (7 ngày
-            gần nhất) / "Theo tuần" (4 tuần gần nhất); mỗi cột CHIA
+            gần nhất, kết thúc ở ngày mai) / "Theo tuần" (4 tuần
+            gần nhất); đơn web được ĐẨY LÊN 1 NGÀY (đặt hôm nay là
+            hàng cho ngày mai nên tính vào cột ngày mai — xem
+            chartDate trong exchangeEvents), lượt chuyển giữ đúng
+            ngày chuyển thật; mỗi cột CHIA
             THEO SHOP NHẬN (các đoạn màu xếp chồng, mỗi shop một
             màu — thay cho cách chia/lọc theo loại hàng trước đây);
             chạm vào một cột để xem chi tiết các món trong kỳ đó ở
@@ -10717,6 +10721,20 @@
         var mon = new Date(base - dow * 86400000);
         return sydneyWallDate(mon.getUTCFullYear(), mon.getUTCMonth() + 1, mon.getUTCDate(), 0, 0);
       }
+      /* Ngày Sydney KẾ TIẾP của d, giữ nguyên giờ tường: cộng 1
+         ngày trên LỊCH Sydney (qua Date.UTC trên năm/tháng/ngày
+         Sydney rồi dựng lại bằng sydneyWallDate) chứ không cộng
+         24 giờ tuyệt đối — ngày đổi giờ DST ở Sydney dài 23/25
+         giờ nên cộng 24 giờ có thể vẫn nằm trong cùng một ngày
+         lịch. Dùng để đẩy đơn web lên 1 ngày trên biểu đồ (đơn
+         đặt hôm nay là hàng cho ngày mai) và để cửa sổ biểu đồ
+         kết thúc ở ngày mai. */
+      function nextSydneyDay(d) {
+        if (!d) return null;
+        var p = sydneyPartsOf(d.getTime());
+        var nxt = new Date(Date.UTC(p.year, p.month - 1, p.day) + 86400000);
+        return sydneyWallDate(nxt.getUTCFullYear(), nxt.getUTCMonth() + 1, nxt.getUTCDate(), p.hour, p.minute);
+      }
       /* Mọi lượt món trao đổi: đơn web của các shop phụ + chuyển
          giữa các shop phụ. Với đơn web, hàng đi TỪ Shop 1 XUỐNG
          shop đặt (shop đặt là nơi NHẬN) — trước đây trang ghi
@@ -10725,11 +10743,19 @@
          không có hàng nào đi ngược lên Shop 1 từ đơn web. date có
          thể null khi máy chủ không trả giờ đọc được — lượt đó vẫn
          tính vào biểu đồ nhóm hàng và cặp shop, chỉ không vào
-         được biểu đồ thời gian. */
+         được biểu đồ thời gian.
+         chartDate là ngày BIỂU ĐỒ tính cho lượt đó: đơn web các
+         shop đặt là đặt cho NGÀY MAI (đặt hôm nay, ngày mai mới
+         lấy hàng) nên chartDate của đơn web = date + 1 ngày
+         Sydney; lượt chuyển là hàng đã đi thật trong ngày nên
+         chartDate = date. date gốc giữ nguyên cho các tính toán
+         khác (tốc độ sử dụng trong report) — chỉ biểu đồ theo
+         thời gian đọc chartDate. */
       function exchangeEvents() {
         var events = [];
         (serverData.orders || []).forEach(function (o) {
           var d = parseServerDate(o.time);
+          var chartD = d ? nextSydneyDay(d) : null;
           var toShop = o.shop ? String(o.shop) : "";
           var items = [];
           if (Array.isArray(o.items)) {
@@ -10741,13 +10767,13 @@
             items.push({ item: String(o.item), quantity: o.quantity ? String(o.quantity) : "" });
           }
           items.forEach(function (it) {
-            events.push({ date: d, from: "Shop 1", to: toShop, item: it.item, cat: catOfItem(it.item) || T("Khác", "Other"), qty: it.quantity });
+            events.push({ date: d, chartDate: chartD, from: "Shop 1", to: toShop, item: it.item, cat: catOfItem(it.item) || T("Khác", "Other"), qty: it.quantity });
           });
         });
         transfersData().forEach(function (t) {
           var d = parseServerDate(t.time);
           t.items.forEach(function (it) {
-            events.push({ date: d, from: t.fromShop, to: t.toShop, item: it.item, cat: catOfItem(it.item) || T("Khác", "Other"), qty: it.quantity });
+            events.push({ date: d, chartDate: d, from: t.fromShop, to: t.toShop, item: it.item, cat: catOfItem(it.item) || T("Khác", "Other"), qty: it.quantity });
           });
         });
         return events;
@@ -10759,26 +10785,40 @@
       function chartBuckets(events) {
         var buckets = [];
         var now = new Date();
+        /* Đơn web được đẩy lên 1 ngày (chartDate) nên cửa sổ biểu
+           đồ cũng kết thúc ở NGÀY MAI Sydney: cột cuối là ngày mai
+           — nơi đơn đặt hôm nay hiện lên — thay vì hôm nay như
+           trước. Nếu vẫn kết thúc ở hôm nay, toàn bộ đơn vừa đặt
+           hôm nay sẽ bị đẩy ra ngoài cửa sổ và biến mất khỏi biểu
+           đồ cho tới ngày mai. */
+        var endDate = nextSydneyDay(now) || now;
         var i, start, key, label;
         if (chartState.range === "day") {
           /* 7 ngày gần nhất tính theo LỊCH SYDNEY (trước đây theo
              lịch của thiết bị nên máy lệch múi giờ là các cột ngày
-             cũng lệch, không khớp khoá ngày của sự kiện). */
-          var nowP = sydneyPartsOf(now.getTime());
-          var todayUTC = Date.UTC(nowP.year, nowP.month - 1, nowP.day);
+             cũng lệch, không khớp khoá ngày của sự kiện), kết
+             thúc ở ngày mai như ghi chú trên. */
+          var endP = sydneyPartsOf(endDate.getTime());
+          var endUTC = Date.UTC(endP.year, endP.month - 1, endP.day);
           for (i = 6; i >= 0; i--) {
-            start = new Date(todayUTC - i * 86400000);
+            start = new Date(endUTC - i * 86400000);
             key = start.getUTCFullYear() + "-" + pad2(start.getUTCMonth() + 1) + "-" + pad2(start.getUTCDate());
             label = pad2(start.getUTCDate()) + "/" + pad2(start.getUTCMonth() + 1);
             buckets.push({ key: key, label: label, events: [] });
           }
           events.forEach(function (ev) {
-            if (!ev.date) return;
-            var k = dayKey(ev.date);
+            var cd = ev.chartDate || ev.date;
+            if (!cd) return;
+            var k = dayKey(cd);
             buckets.forEach(function (b) { if (b.key === k) b.events.push(ev); });
           });
         } else {
-          var ws = weekStart(now);
+          /* Tuần cuối là tuần chứa ngày mai: thường trùng tuần
+             hiện tại, riêng khi hôm nay là Chủ nhật thì ngày mai
+             đã sang tuần mới và tuần mới đó thành cột cuối — đơn
+             đặt Chủ nhật (tính vào thứ 2 tuần mới) không bị rơi
+             ra ngoài cửa sổ. */
+          var ws = weekStart(endDate);
           var wsP = sydneyPartsOf(ws.getTime());
           var wsUTC = Date.UTC(wsP.year, wsP.month - 1, wsP.day);
           for (i = 3; i >= 0; i--) {
@@ -10788,8 +10828,9 @@
             buckets.push({ key: key, label: label, events: [] });
           }
           events.forEach(function (ev) {
-            if (!ev.date) return;
-            var k = "W" + dayKey(weekStart(ev.date));
+            var cd = ev.chartDate || ev.date;
+            if (!cd) return;
+            var k = "W" + dayKey(weekStart(cd));
             buckets.forEach(function (b) { if (b.key === k) b.events.push(ev); });
           });
         }
@@ -10876,8 +10917,8 @@
         card1.appendChild(el("span", "field-label", T("Lưu chuyển theo thời gian", "Exchanges over time") +
           (chartState.shop ? " — " + chartState.shop : "")));
         card1.appendChild(el("p", "lab-note", T(
-          "Mỗi cột chia theo shop nhận hàng, mỗi shop một màu. Chạm vào tên shop ở chú thích dưới biểu đồ để chỉ xem shop đó; chạm lại để xem tất cả.",
-          "Each bar is split by the receiving shop, one colour per shop. Tap a shop in the legend below the chart to see only that shop; tap again to show all.")));
+          "Đơn web được tính vào ngày hôm sau ngày đặt — ngày shop lấy hàng (đơn đặt hôm nay hiện ở cột ngày mai). Lượt chuyển tính đúng ngày chuyển. Mỗi cột chia theo shop nhận hàng, mỗi shop một màu. Chạm vào tên shop ở chú thích dưới biểu đồ để chỉ xem shop đó; chạm lại để xem tất cả.",
+          "Web orders are counted on the day after they are placed — the day the shop takes the stock (an order placed today appears in tomorrow's bar). Transfers are counted on the day they happen. Each bar is split by the receiving shop, one colour per shop. Tap a shop in the legend below the chart to see only that shop; tap again to show all.")));
         var maxCount = 1;
         buckets.forEach(function (b) { if (b.visEvents.length > maxCount) maxCount = b.visEvents.length; });
         if (!chartState.periodKey || !buckets.some(function (b) { return b.key === chartState.periodKey; })) {
@@ -11272,8 +11313,8 @@
         s3.setAttribute("aria-label", T("Biểu đồ lưu chuyển hàng", "Stock flow charts"));
         s3.appendChild(el("div", "section-head")).appendChild(el("h2", null, T("Biểu đồ lưu chuyển hàng", "Stock flow charts")));
         s3.appendChild(el("p", "lab-note", T(
-          "Số liệu từ đơn web các shop phụ đặt từ Shop 1 (hàng đi từ Shop 1 xuống shop đặt) và các lượt chuyển thẳng giữa các shop phụ (tab Chuyển hàng). Đổi xem theo ngày / theo tuần, cột thời gian chia theo shop nhận, chạm vào cột để xem chi tiết, chạm vào tên shop ở chú thích để lọc theo shop.",
-          "Figures come from sub-shop web orders placed with Shop 1 (stock flows from Shop 1 down to the ordering shop) and direct transfers between sub-shops (Transfers tab). Switch between day and week views; the time bars are split by receiving shop — tap a bar for details, tap a shop in the legend to filter by shop.")));
+          "Số liệu từ đơn web các shop phụ đặt từ Shop 1 (hàng đi từ Shop 1 xuống shop đặt) và các lượt chuyển thẳng giữa các shop phụ (tab Chuyển hàng). Đơn web là hàng đặt cho ngày mai nên trên biểu đồ theo thời gian, đơn được tính vào ngày hôm sau ngày đặt — đúng ngày shop lấy hàng; lượt chuyển tính đúng ngày chuyển. Đổi xem theo ngày / theo tuần, cột thời gian chia theo shop nhận, chạm vào cột để xem chi tiết, chạm vào tên shop ở chú thích để lọc theo shop.",
+          "Figures come from sub-shop web orders placed with Shop 1 (stock flows from Shop 1 down to the ordering shop) and direct transfers between sub-shops (Transfers tab). Web orders are stock ordered for tomorrow, so on the time chart each order is counted on the day after it was placed — the day the shop actually takes the stock; transfers are counted on the day they happen. Switch between day and week views; the time bars are split by receiving shop — tap a bar for details, tap a shop in the legend to filter by shop.")));
         var controls = el("div", "chart-controls");
         var seg = el("div", "seg-toggle");
         seg.setAttribute("role", "group");
