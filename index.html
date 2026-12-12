@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="vi">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
-    <title>Shop 1 — Stocktake công khai</title>
+    <title>Shop 1 — Public stocktake</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <!-- Làm ấm kết nối tới máy chủ dữ liệu (Apps Script) ngay từ
@@ -1756,10 +1756,10 @@
           <span id="topMsgText">Nhắn tin cho trợ lí</span>
         </button>
         <div class="lang-bar-right">
-          <span class="lang-bar-label" id="langLabel">Ngôn ngữ</span>
+          <span class="lang-bar-label" id="langLabel">Language</span>
           <div class="lang-toggle" role="group" aria-label="Language / Ngôn ngữ">
-            <button type="button" id="langBtnVi" class="lang-btn active" aria-pressed="true">Tiếng Việt</button>
-            <button type="button" id="langBtnEn" class="lang-btn" aria-pressed="false">English</button>
+            <button type="button" id="langBtnVi" class="lang-btn" aria-pressed="false">Tiếng Việt</button>
+            <button type="button" id="langBtnEn" class="lang-btn active" aria-pressed="true">English</button>
           </div>
         </div>
       </div>
@@ -2078,7 +2078,7 @@
           <div class="guide-step-main">
             <h3 id="g1Title">1 · Báo hàng thiếu</h3>
             <ul>
-              <li id="g1a">Mở tab “Hàng đang thiếu”, tick món hết / sắp hết, chọn tình trạng từng món.</li>
+              <li id="g1a">Mở tab “Hàng đang thiếu”, tick món hết / sắp hết, chọn tình trạng từng món. Ghi số lượng còn lại lớn hơn 0 thì trang tự chuyển món thành “Sắp hết”.</li>
               <li id="g1b">Ghi TÊN của bạn rồi bấm Gửi.</li>
               <li id="g1c">Hàng đã nhập về: bấm “Đã nhập lại” ở danh sách đang thiếu.</li>
             </ul>
@@ -2092,7 +2092,7 @@
             <h3 id="g2Title">2 · Đặt hàng (Shop 2–5)</h3>
             <ul>
               <li id="g2a">Mở tab “Đặt hàng”, chọn shop của bạn, ghi TÊN.</li>
-              <li id="g2b">Tick món cần đặt — số lượng không bắt buộc.</li>
+              <li id="g2b">Tick món cần đặt — số lượng không bắt buộc. Món có ghi số lượng còn lại thì trang tự chuyển tình trạng thành “Sắp hết”.</li>
               <li id="g2c">Hoặc chụp / chọn ảnh list viết tay trong album, trang tự tick món cho bạn.</li>
             </ul>
           </div>
@@ -2612,6 +2612,30 @@
         var n = parseFloat(t.replace(",", "."));
         return isNaN(n) || n < 0 ? null : n;
       }
+      /* Luật tự động theo số lượng còn lại (Andy, 2026-12-12):
+         món nào thành viên ghi SỐ LƯỢNG CÒN LẠI lớn hơn 0 thì món
+         đó CHƯA hết sạch — tình trạng tự chuyển thành "Sắp hết",
+         kể cả khi đang để mặc định "Hết hàng"; ghi đúng 0 thì tự
+         về "Hết hàng". Ô để trống hoặc ghi chữ không đọc được số
+         (vd "còn ít") thì giữ nguyên tình trạng đã chọn. Luật chạy
+         ngay mỗi lần số lượng thay đổi (gõ tay / chip / nút − + /
+         điền từ ảnh quét) ở cả form báo thiếu (ô "Số lượng còn
+         lại") và form đặt hàng của shop phụ; sau đó thành viên vẫn
+         bấm đổi tình trạng tay được nếu cần — trang tôn trọng lựa
+         chọn tay gần nhất, không ghi đè lúc gửi. */
+      function statusForRemainingQty(qty, currentStatus) {
+        var n = parseNum(qty);
+        if (n == null) return currentStatus;
+        return n > 0 ? "Sắp hết" : "Hết hàng";
+      }
+      /* Áp luật lên một entry {qty, status}: trả true nếu tình
+         trạng vừa đổi (để nơi gọi đồng bộ lại nút tình trạng). */
+      function applyRemainingQtyRule(entry) {
+        var next = statusForRemainingQty(entry.qty, entry.status || "Hết hàng");
+        var changed = next !== entry.status;
+        entry.status = next;
+        return changed;
+      }
       function norm(s) {
         return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
       }
@@ -2722,8 +2746,12 @@
       /* ================= Language (VI / EN) =================
          Internal values sent to the server (status names, category
          filter value "Tất cả") always stay Vietnamese so existing
-         Sheet data keeps matching; only the displayed text changes. */
-      var lang = "vi";
+         Sheet data keeps matching; only the displayed text changes.
+         Default language is ENGLISH on every page open (Andy,
+         2026-12-12): the choice is deliberately NOT saved anywhere,
+         so switching to Vietnamese with the toggle only lasts for
+         the current visit — the next open starts in English again. */
+      var lang = "en";
       function T(vi, en) { return lang === "en" ? en : vi; }
       function statusLabel(status) {
         if (lang !== "en") return status;
@@ -2770,12 +2798,12 @@
         var gcx = document.getElementById("guideCloseX");
         if (gcx) gcx.setAttribute("aria-label", T("Đóng", "Close"));
         set("g1Title", T("1 · Báo hàng thiếu", "1 · Report low stock"));
-        set("g1a", T("Mở tab “Hàng đang thiếu”, tick món hết / sắp hết, chọn tình trạng từng món.", "Open the “Low stock” tab, tick items that are out / low and pick each item's status."));
+        set("g1a", T("Mở tab “Hàng đang thiếu”, tick món hết / sắp hết, chọn tình trạng từng món. Ghi số lượng còn lại lớn hơn 0 thì trang tự chuyển món thành “Sắp hết”.", "Open the “Low stock” tab, tick items that are out / low and pick each item's status. Entering a remaining quantity above 0 auto-sets the item to “Low stock”."));
         set("g1b", T("Ghi TÊN của bạn rồi bấm Gửi.", "Enter YOUR NAME, then tap Send."));
         set("g1c", T("Hàng đã nhập về: bấm “Đã nhập lại” ở danh sách đang thiếu.", "Once an item is back in: tap “Restocked” in the current shortage list."));
         set("g2Title", T("2 · Đặt hàng (Shop 2–5)", "2 · Order stock (Shops 2–5)"));
         set("g2a", T("Mở tab “Đặt hàng”, chọn shop của bạn, ghi TÊN.", "Open the “Order stock” tab, pick your shop and enter your NAME."));
-        set("g2b", T("Tick món cần đặt — số lượng không bắt buộc.", "Tick the items you need — quantities are optional."));
+        set("g2b", T("Tick món cần đặt — số lượng không bắt buộc. Món có ghi số lượng còn lại thì trang tự chuyển tình trạng thành “Sắp hết”.", "Tick the items you need — quantities are optional. An item with a remaining quantity is auto-set to “Low stock”."));
         set("g2c", T("Hoặc chụp / chọn ảnh list viết tay trong album, trang tự tick món cho bạn.", "Or take / pick a photo of a handwritten list from your album and the page ticks the items for you."));
         set("g3Title", T("3 · Chuyển hàng", "3 · Transfers"));
         set("g3a", T("Mở tab “Chuyển hàng”, chọn shop gửi → shop nhận.", "Open the “Transfers” tab and pick the sending shop → receiving shop."));
@@ -3261,6 +3289,9 @@
               x.classList.toggle("selected", on);
               x.setAttribute("aria-pressed", on ? "true" : "false");
             });
+            /* Form nào có luật theo số lượng (báo thiếu / đặt
+               hàng) thì tự chạy luật sau khi chip đổi số. */
+            if (typeof entry.onQtyChanged === "function") entry.onQtyChanged();
           });
           row.appendChild(b);
         });
@@ -3360,6 +3391,7 @@
           entry.qty = suffix ? String(next) + " " + suffix : String(next);
           input.value = entry.qty;
           syncChips();
+          if (typeof entry.onQtyChanged === "function") entry.onQtyChanged();
         }
         minus.addEventListener("click", function () { step(-1); });
         plus.addEventListener("click", function () { step(1); });
@@ -6491,6 +6523,13 @@
         var sg = el("div", "status-grid");
         sg.setAttribute("role", "radiogroup");
         sg.setAttribute("aria-label", T("Tình trạng của ", "Status of ") + entry.name);
+        function syncStatusButtons() {
+          sg.querySelectorAll(".status-btn").forEach(function (x) {
+            var on = x.getAttribute("data-status") === entry.status;
+            x.classList.toggle("selected", on);
+            x.setAttribute("aria-checked", on ? "true" : "false");
+          });
+        }
         ["Hết hàng", "Sắp hết"].forEach(function (s) {
           var b = el("button", "status-btn" + (entry.status === s ? " selected" : ""), statusLabel(s));
           b.type = "button";
@@ -6499,18 +6538,25 @@
           b.setAttribute("aria-checked", entry.status === s ? "true" : "false");
           b.addEventListener("click", function () {
             entry.status = s;
-            sg.querySelectorAll(".status-btn").forEach(function (x) {
-              var on = x.getAttribute("data-status") === s;
-              x.classList.toggle("selected", on);
-              x.setAttribute("aria-checked", on ? "true" : "false");
-            });
+            syncStatusButtons();
           });
           sg.appendChild(b);
         });
         det.appendChild(sg);
+        /* Luật số lượng còn lại: mỗi lần số lượng của món này
+           thay đổi (gõ tay, chip, nút − + đều đi qua đây) thì
+           tình trạng tự cập nhật theo luật và nút tình trạng
+           sáng lại cho khớp. */
+        entry.onQtyChanged = function () {
+          if (applyRemainingQtyRule(entry)) syncStatusButtons();
+        };
 
         var ql = el("span", "opt-qty-label", T("Số lượng còn lại (không bắt buộc)", "Quantity left (optional)"));
         det.appendChild(ql);
+        var qHint = el("span", "opt-qty-label", T("Còn số lượng (> 0) thì trang tự chuyển thành “Sắp hết”; ghi 0 thì tự thành “Hết hàng”.", "A quantity above 0 auto-sets “Low stock”; entering 0 auto-sets “Out of stock”."));
+        qHint.style.marginTop = "0.125rem";
+        qHint.style.fontWeight = "500";
+        det.appendChild(qHint);
         var q = document.createElement("input");
         q.type = "text"; q.className = "text-input";
         q.value = entry.qty;
@@ -6518,6 +6564,7 @@
         q.setAttribute("aria-label", T("Số lượng còn lại của ", "Quantity left for ") + entry.name);
         q.addEventListener("input", function () {
           entry.qty = q.value;
+          entry.onQtyChanged();
         });
         var qtyChipsRow = buildQtyChips(entry, q);
         det.appendChild(buildQtyStepper(entry, q, qtyChipsRow));
@@ -7338,6 +7385,13 @@
         var sg = el("div", "status-grid");
         sg.setAttribute("role", "radiogroup");
         sg.setAttribute("aria-label", T("Tình trạng của ", "Status of ") + entry.name);
+        function syncOrderStatusButtons() {
+          sg.querySelectorAll(".status-btn").forEach(function (x) {
+            var on = x.getAttribute("data-order-status") === entry.status;
+            x.classList.toggle("selected", on);
+            x.setAttribute("aria-checked", on ? "true" : "false");
+          });
+        }
         ["Hết hàng", "Sắp hết"].forEach(function (s) {
           var b = el("button", "status-btn" + (entry.status === s ? " selected" : ""), statusLabel(s));
           b.type = "button";
@@ -7346,23 +7400,35 @@
           b.setAttribute("aria-checked", entry.status === s ? "true" : "false");
           b.addEventListener("click", function () {
             entry.status = s;
-            sg.querySelectorAll(".status-btn").forEach(function (x) {
-              var on = x.getAttribute("data-order-status") === s;
-              x.classList.toggle("selected", on);
-              x.setAttribute("aria-checked", on ? "true" : "false");
-            });
+            syncOrderStatusButtons();
           });
           sg.appendChild(b);
         });
         det.appendChild(sg);
+        /* Cùng luật số lượng còn lại như form báo thiếu: mỗi lần
+           số lượng của món thay đổi (gõ tay, chip, nút − +) thì
+           tình trạng tự cập nhật theo luật — còn số lượng thì
+           "Sắp hết", đúng 0 thì "Hết hàng" — và nút tình trạng
+           sáng lại cho khớp; bấm đổi tay sau đó vẫn được tôn
+           trọng như lựa chọn gần nhất. */
+        entry.onQtyChanged = function () {
+          if (applyRemainingQtyRule(entry)) syncOrderStatusButtons();
+        };
         var ql = el("span", "opt-qty-label", T("Số lượng cần đặt (không bắt buộc)", "Quantity needed (optional)"));
         det.appendChild(ql);
+        var qHint = el("span", "opt-qty-label", T("Có ghi số lượng còn lại (> 0) thì trang tự chuyển tình trạng thành “Sắp hết” — hết sạch thì bấm lại “Hết hàng”.", "A remaining quantity above 0 auto-sets the status to “Low stock” — tap “Out of stock” if it's completely gone."));
+        qHint.style.marginTop = "0.125rem";
+        qHint.style.fontWeight = "500";
+        det.appendChild(qHint);
         var q = document.createElement("input");
         q.type = "text"; q.className = "text-input";
         q.value = entry.qty;
         q.placeholder = T("Ví dụ: 2 thùng, 5kg, 10 chai… — bỏ trống cũng gửi được", "E.g. 2 boxes, 5kg, 10 bottles… — you can leave this blank");
         q.setAttribute("aria-label", T("Số lượng cần đặt của ", "Quantity needed for ") + entry.name);
-        q.addEventListener("input", function () { entry.qty = q.value; });
+        q.addEventListener("input", function () {
+          entry.qty = q.value;
+          entry.onQtyChanged();
+        });
         var qtyChipsRow = buildQtyChips(entry, q);
         det.appendChild(buildQtyStepper(entry, q, qtyChipsRow));
         det.appendChild(qtyChipsRow);
@@ -7499,9 +7565,11 @@
           if (match) {
             var entry = orderSelectedEntry(match);
             if (!entry) {
-              orderState.selected.push({ name: match, qty: parsed.qty || "", note: "", status: "Hết hàng" });
+              /* Dòng quét có đọc được số lượng = món còn số lượng
+                 → theo luật tự để "Sắp hết" ngay từ lúc điền. */
+              orderState.selected.push({ name: match, qty: parsed.qty || "", note: "", status: statusForRemainingQty(parsed.qty || "", "Hết hàng") });
               added++;
-            } else if (parsed.qty && !entry.qty) { entry.qty = parsed.qty; }
+            } else if (parsed.qty && !entry.qty) { entry.qty = parsed.qty; applyRemainingQtyRule(entry); }
           } else {
             var key = norm(parsed.raw);
             if (seenAsk[key]) return;
@@ -7588,8 +7656,8 @@
         if (!ask) return;
         if (chosenName) {
           var entry = orderSelectedEntry(chosenName);
-          if (!entry) orderState.selected.push({ name: chosenName, qty: ask.qty || "", note: "", status: "Hết hàng" });
-          else if (ask.qty && !entry.qty) entry.qty = ask.qty;
+          if (!entry) orderState.selected.push({ name: chosenName, qty: ask.qty || "", note: "", status: statusForRemainingQty(ask.qty || "", "Hết hàng") });
+          else if (ask.qty && !entry.qty) { entry.qty = ask.qty; applyRemainingQtyRule(entry); }
           if (orderState.selected.length > 0) orderState.errors.item = "";
           showToast(T("Đã thêm món: ", "Added item: ") + chosenName);
         }
@@ -12954,7 +13022,7 @@
         }
         function countsSig() {
           var sy = stockProgress("sydney"), pk = stockProgress("packaging");
-          return [uiRole, (typeof lang !== "undefined" ? lang : "vi"),
+          return [uiRole, (typeof lang !== "undefined" ? lang : "en"),
             shortageListSafe().length, recentOrdersSafe().length,
             pendingTransfers().length, sy.entered, pk.entered,
             (serverData && serverData.loaded) ? 1 : 0, myShopId()].join("|");
