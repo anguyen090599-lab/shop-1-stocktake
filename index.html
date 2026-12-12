@@ -10612,10 +10612,13 @@
          món trao đổi" kèm nhóm hàng (catOfItem), shop đi / shop đến
          và ngày giờ. Bốn biểu đồ tương tác, có animation:
          1) Cột theo thời gian — chuyển qua lại "Theo ngày" (7 ngày
-            gần nhất, kết thúc ở ngày mai) / "Theo tuần" (4 tuần
-            gần nhất); đơn web được ĐẨY LÊN 1 NGÀY (đặt hôm nay là
-            hàng cho ngày mai nên tính vào cột ngày mai — xem
-            chartDate trong exchangeEvents), lượt chuyển giữ đúng
+            gần nhất, kết thúc ở ngày biểu đồ xa nhất của đơn đặt
+            hôm nay) / "Theo tuần" (4 tuần gần nhất); đơn web được
+            tính vào NGÀY MỞ CỬA KẾ TIẾP của shop đặt (đặt hôm nay
+            là hàng cho ngày mở cửa tiếp theo — xem chartDate
+            trong exchangeEvents; Shop 5 đóng cửa Chủ nhật, Shop 3
+            đóng cửa Chủ nhật và thứ 2 nên đơn cuối tuần của hai
+            shop này dồn sang thứ 2 / thứ 3), lượt chuyển giữ đúng
             ngày chuyển thật; mỗi cột CHIA
             THEO SHOP NHẬN (các đoạn màu xếp chồng, mỗi shop một
             màu — thay cho cách chia/lọc theo loại hàng trước đây);
@@ -10726,14 +10729,41 @@
          Sydney rồi dựng lại bằng sydneyWallDate) chứ không cộng
          24 giờ tuyệt đối — ngày đổi giờ DST ở Sydney dài 23/25
          giờ nên cộng 24 giờ có thể vẫn nằm trong cùng một ngày
-         lịch. Dùng để đẩy đơn web lên 1 ngày trên biểu đồ (đơn
-         đặt hôm nay là hàng cho ngày mai) và để cửa sổ biểu đồ
-         kết thúc ở ngày mai. */
+         lịch. Là bước cơ bản để tính ngày biểu đồ của đơn web
+         (chartDayForOrder bên dưới) và mốc kết thúc cửa sổ biểu
+         đồ. */
       function nextSydneyDay(d) {
         if (!d) return null;
         var p = sydneyPartsOf(d.getTime());
         var nxt = new Date(Date.UTC(p.year, p.month - 1, p.day) + 86400000);
         return sydneyWallDate(nxt.getUTCFullYear(), nxt.getUTCMonth() + 1, nxt.getUTCDate(), p.hour, p.minute);
+      }
+      /* Ngày BIỂU ĐỒ của một đơn web: ngày shop đặt MỞ CỬA kế
+         tiếp sau ngày đặt — ngày shop thật sự lấy hàng. Luật gốc
+         là ngày hôm sau ngày đặt, nhưng nếu ngày đó rơi vào ngày
+         shop đóng cửa thì lùi tiếp tới ngày mở cửa gần nhất:
+         Shop 5 đóng cửa Chủ nhật (đơn đặt thứ 7 hoặc Chủ nhật
+         tính vào thứ 2); Shop 3 đóng cửa Chủ nhật và thứ 2 (đơn
+         đặt từ thứ 7 — và cả Chủ nhật, thứ 2 — tính vào thứ 3).
+         Thứ trong tuần lấy theo LỊCH Sydney (năm/tháng/ngày
+         Sydney đưa qua Date.UTC rồi getUTCDay: 0 = Chủ nhật,
+         1 = thứ 2), không theo giờ thiết bị. Shop không có ngày
+         đóng cửa cố định thì giữ nguyên ngày hôm sau. */
+      var SHOP_CLOSED_WEEKDAYS = { "Shop 3": [0, 1], "Shop 5": [0] };
+      function sydneyWeekday(d) {
+        var p = sydneyPartsOf(d.getTime());
+        return new Date(Date.UTC(p.year, p.month - 1, p.day)).getUTCDay();
+      }
+      function chartDayForOrder(d, shopName) {
+        if (!d) return null;
+        var closed = SHOP_CLOSED_WEEKDAYS[String(shopName || "")] || [];
+        var cur = nextSydneyDay(d);
+        var guard = 0;
+        while (cur && closed.indexOf(sydneyWeekday(cur)) >= 0 && guard < 7) {
+          cur = nextSydneyDay(cur);
+          guard++;
+        }
+        return cur;
       }
       /* Mọi lượt món trao đổi: đơn web của các shop phụ + chuyển
          giữa các shop phụ. Với đơn web, hàng đi TỪ Shop 1 XUỐNG
@@ -10745,18 +10775,22 @@
          tính vào biểu đồ nhóm hàng và cặp shop, chỉ không vào
          được biểu đồ thời gian.
          chartDate là ngày BIỂU ĐỒ tính cho lượt đó: đơn web các
-         shop đặt là đặt cho NGÀY MAI (đặt hôm nay, ngày mai mới
-         lấy hàng) nên chartDate của đơn web = date + 1 ngày
-         Sydney; lượt chuyển là hàng đã đi thật trong ngày nên
-         chartDate = date. date gốc giữ nguyên cho các tính toán
-         khác (tốc độ sử dụng trong report) — chỉ biểu đồ theo
-         thời gian đọc chartDate. */
+         shop đặt là đặt cho ngày shop MỞ CỬA kế tiếp (đặt hôm
+         nay, ngày mở cửa tiếp theo mới lấy hàng) nên chartDate
+         của đơn web = chartDayForOrder(date, shop đặt) — thường
+         là date + 1 ngày Sydney, riêng Shop 5 (đóng cửa Chủ
+         nhật) đơn thứ 7/Chủ nhật tính vào thứ 2 và Shop 3 (đóng
+         cửa Chủ nhật + thứ 2) đơn từ thứ 7 tính vào thứ 3; lượt
+         chuyển là hàng đã đi thật trong ngày nên chartDate =
+         date. date gốc giữ nguyên cho các tính toán khác (tốc
+         độ sử dụng trong report) — chỉ biểu đồ theo thời gian
+         đọc chartDate. */
       function exchangeEvents() {
         var events = [];
         (serverData.orders || []).forEach(function (o) {
           var d = parseServerDate(o.time);
-          var chartD = d ? nextSydneyDay(d) : null;
           var toShop = o.shop ? String(o.shop) : "";
+          var chartD = d ? chartDayForOrder(d, toShop) : null;
           var items = [];
           if (Array.isArray(o.items)) {
             o.items.forEach(function (it) {
@@ -10785,19 +10819,27 @@
       function chartBuckets(events) {
         var buckets = [];
         var now = new Date();
-        /* Đơn web được đẩy lên 1 ngày (chartDate) nên cửa sổ biểu
-           đồ cũng kết thúc ở NGÀY MAI Sydney: cột cuối là ngày mai
-           — nơi đơn đặt hôm nay hiện lên — thay vì hôm nay như
-           trước. Nếu vẫn kết thúc ở hôm nay, toàn bộ đơn vừa đặt
-           hôm nay sẽ bị đẩy ra ngoài cửa sổ và biến mất khỏi biểu
-           đồ cho tới ngày mai. */
+        /* Đơn web được tính vào ngày mở cửa kế tiếp của shop đặt
+           (chartDate) nên cửa sổ biểu đồ phải kết thúc ở ngày
+           chartDate XA NHẤT mà một đơn đặt HÔM NAY có thể rơi
+           vào: thường là ngày mai, riêng cuối tuần thì xa hơn —
+           hôm nay thứ 7, đơn Shop 3 tính vào thứ 3 tuần sau. Lấy
+           mốc kết thúc là ngày biểu đồ lớn nhất trong các shop
+           phụ cho thời điểm hiện tại; nếu vẫn kết thúc ở ngày
+           mai, đơn vừa đặt cho ngày mở cửa xa hơn sẽ bị đẩy ra
+           ngoài cửa sổ và biến mất khỏi biểu đồ cho tới khi cửa
+           sổ trượt tới. */
         var endDate = nextSydneyDay(now) || now;
+        ["Shop 2", "Shop 3", "Shop 4", "Shop 5"].forEach(function (s) {
+          var cd = chartDayForOrder(now, s);
+          if (cd && cd.getTime() > endDate.getTime()) endDate = cd;
+        });
         var i, start, key, label;
         if (chartState.range === "day") {
           /* 7 ngày gần nhất tính theo LỊCH SYDNEY (trước đây theo
              lịch của thiết bị nên máy lệch múi giờ là các cột ngày
              cũng lệch, không khớp khoá ngày của sự kiện), kết
-             thúc ở ngày mai như ghi chú trên. */
+             thúc ở mốc endDate như ghi chú trên. */
           var endP = sydneyPartsOf(endDate.getTime());
           var endUTC = Date.UTC(endP.year, endP.month - 1, endP.day);
           for (i = 6; i >= 0; i--) {
@@ -10813,11 +10855,11 @@
             buckets.forEach(function (b) { if (b.key === k) b.events.push(ev); });
           });
         } else {
-          /* Tuần cuối là tuần chứa ngày mai: thường trùng tuần
-             hiện tại, riêng khi hôm nay là Chủ nhật thì ngày mai
-             đã sang tuần mới và tuần mới đó thành cột cuối — đơn
-             đặt Chủ nhật (tính vào thứ 2 tuần mới) không bị rơi
-             ra ngoài cửa sổ. */
+          /* Tuần cuối là tuần chứa mốc endDate: thường trùng
+             tuần hiện tại, riêng cuối tuần thì endDate có thể đã
+             sang tuần mới (ví dụ hôm nay thứ 7, đơn Shop 3 tính
+             vào thứ 3 tuần sau) và tuần mới đó thành cột cuối —
+             đơn vừa đặt không bị rơi ra ngoài cửa sổ. */
           var ws = weekStart(endDate);
           var wsP = sydneyPartsOf(ws.getTime());
           var wsUTC = Date.UTC(wsP.year, wsP.month - 1, wsP.day);
@@ -10917,8 +10959,8 @@
         card1.appendChild(el("span", "field-label", T("Lưu chuyển theo thời gian", "Exchanges over time") +
           (chartState.shop ? " — " + chartState.shop : "")));
         card1.appendChild(el("p", "lab-note", T(
-          "Đơn web được tính vào ngày hôm sau ngày đặt — ngày shop lấy hàng (đơn đặt hôm nay hiện ở cột ngày mai). Lượt chuyển tính đúng ngày chuyển. Mỗi cột chia theo shop nhận hàng, mỗi shop một màu. Chạm vào tên shop ở chú thích dưới biểu đồ để chỉ xem shop đó; chạm lại để xem tất cả.",
-          "Web orders are counted on the day after they are placed — the day the shop takes the stock (an order placed today appears in tomorrow's bar). Transfers are counted on the day they happen. Each bar is split by the receiving shop, one colour per shop. Tap a shop in the legend below the chart to see only that shop; tap again to show all.")));
+          "Đơn web được tính vào ngày mở cửa kế tiếp của shop đặt — ngày shop lấy hàng (thường là cột ngày mai; riêng Shop 5 đóng cửa Chủ nhật nên đơn đặt thứ 7 hoặc Chủ nhật tính vào thứ 2, Shop 3 đóng cửa Chủ nhật và thứ 2 nên đơn đặt từ thứ 7 tính vào thứ 3). Lượt chuyển tính đúng ngày chuyển. Mỗi cột chia theo shop nhận hàng, mỗi shop một màu. Chạm vào tên shop ở chú thích dưới biểu đồ để chỉ xem shop đó; chạm lại để xem tất cả.",
+          "Web orders are counted on the ordering shop's next open day — the day the shop takes the stock (usually tomorrow's bar; Shop 5 is closed on Sundays, so orders placed on Saturday or Sunday count on Monday, and Shop 3 is closed on Sundays and Mondays, so orders placed from Saturday count on Tuesday). Transfers are counted on the day they happen. Each bar is split by the receiving shop, one colour per shop. Tap a shop in the legend below the chart to see only that shop; tap again to show all.")));
         var maxCount = 1;
         buckets.forEach(function (b) { if (b.visEvents.length > maxCount) maxCount = b.visEvents.length; });
         if (!chartState.periodKey || !buckets.some(function (b) { return b.key === chartState.periodKey; })) {
@@ -11313,8 +11355,8 @@
         s3.setAttribute("aria-label", T("Biểu đồ lưu chuyển hàng", "Stock flow charts"));
         s3.appendChild(el("div", "section-head")).appendChild(el("h2", null, T("Biểu đồ lưu chuyển hàng", "Stock flow charts")));
         s3.appendChild(el("p", "lab-note", T(
-          "Số liệu từ đơn web các shop phụ đặt từ Shop 1 (hàng đi từ Shop 1 xuống shop đặt) và các lượt chuyển thẳng giữa các shop phụ (tab Chuyển hàng). Đơn web là hàng đặt cho ngày mai nên trên biểu đồ theo thời gian, đơn được tính vào ngày hôm sau ngày đặt — đúng ngày shop lấy hàng; lượt chuyển tính đúng ngày chuyển. Đổi xem theo ngày / theo tuần, cột thời gian chia theo shop nhận, chạm vào cột để xem chi tiết, chạm vào tên shop ở chú thích để lọc theo shop.",
-          "Figures come from sub-shop web orders placed with Shop 1 (stock flows from Shop 1 down to the ordering shop) and direct transfers between sub-shops (Transfers tab). Web orders are stock ordered for tomorrow, so on the time chart each order is counted on the day after it was placed — the day the shop actually takes the stock; transfers are counted on the day they happen. Switch between day and week views; the time bars are split by receiving shop — tap a bar for details, tap a shop in the legend to filter by shop.")));
+          "Số liệu từ đơn web các shop phụ đặt từ Shop 1 (hàng đi từ Shop 1 xuống shop đặt) và các lượt chuyển thẳng giữa các shop phụ (tab Chuyển hàng). Đơn web là hàng đặt cho ngày mở cửa kế tiếp của shop đặt nên trên biểu đồ theo thời gian, đơn được tính vào ngày mở cửa tiếp theo đó — đúng ngày shop lấy hàng (thường là ngày hôm sau ngày đặt; Shop 5 đóng cửa Chủ nhật nên đơn thứ 7/Chủ nhật tính vào thứ 2, Shop 3 đóng cửa Chủ nhật và thứ 2 nên đơn từ thứ 7 tính vào thứ 3); lượt chuyển tính đúng ngày chuyển. Đổi xem theo ngày / theo tuần, cột thời gian chia theo shop nhận, chạm vào cột để xem chi tiết, chạm vào tên shop ở chú thích để lọc theo shop.",
+          "Figures come from sub-shop web orders placed with Shop 1 (stock flows from Shop 1 down to the ordering shop) and direct transfers between sub-shops (Transfers tab). Web orders are stock for the ordering shop's next open day, so on the time chart each order is counted on that next open day — the day the shop actually takes the stock (usually the day after it was placed; Shop 5 is closed on Sundays, so Saturday/Sunday orders count on Monday, and Shop 3 is closed on Sundays and Mondays, so orders from Saturday count on Tuesday); transfers are counted on the day they happen. Switch between day and week views; the time bars are split by receiving shop — tap a bar for details, tap a shop in the legend to filter by shop.")));
         var controls = el("div", "chart-controls");
         var seg = el("div", "seg-toggle");
         seg.setAttribute("role", "group");
