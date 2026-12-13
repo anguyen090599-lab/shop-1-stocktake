@@ -8073,12 +8073,21 @@
       /* Đơn web gần đây: chỉ hiện khi máy chủ trả orders kèm
          action=list (backend đã cập nhật). Chưa có thì hiện ghi chú
          trống trung thực, không bịa đơn mẫu.
-         - ẨN HIỂN THỊ đơn cũ hơn 20 tiếng: chỉ lọc ở khâu vẽ danh
+         - ẨN HIỂN THỊ đơn cũ hơn 20 tiếng (hạn hiển thị tính bằng
+           orderDisplayExpiryMs bên dưới): chỉ lọc ở khâu vẽ danh
            sách này — serverData.orders trên trang và dữ liệu trên
            máy chủ giữ nguyên, không xoá gì, nên report cho sếp và
            đối chiếu nhu cầu vẫn dùng được đơn mới nhất của mỗi
            shop bất kể tuổi đơn. Đơn không đọc được giờ thì giữ lại
            — không giấu dữ liệu chưa rõ giờ.
+         - NGOẠI LỆ SHOP ĐANG ĐÓNG CỬA: đơn của Shop 3 / Shop 5 mà
+           quãng từ ngày đặt tới ngày mở cửa kế tiếp có ngày shop
+           đóng cửa (đặt cuối tuần, hoặc đặt đúng ngày shop đóng)
+           thì KHÔNG bị ẩn theo mốc 20 tiếng — đơn được giữ hiển
+           thị tới TỐI ngày mở cửa kế tiếp của shop đó (ngày shop
+           thật sự dùng đơn, cùng ngày biểu đồ trong Lab tính cho
+           đơn), để đơn không biến mất trước khi shop mở lại và
+           kịp dùng. Xem orderDisplayExpiryMs.
          - Đơn được GỘP THEO NGÀY (giờ Australia/Sydney): mỗi ngày
            một nhóm thu gọn/mở rộng được như Lịch sử report, ngày
            mới nhất trên cùng và mở sẵn; bên trong mỗi ngày, đơn
@@ -8090,6 +8099,69 @@
          chưa khớp bản máy chủ. Dùng chung cho danh sách "Đơn web
          gần đây" và badge số đơn trên tab Đặt hàng để hai nơi
          không bao giờ lệch nhau. */
+      /* Hạn hiển thị ("reset") của MỘT đơn web, trả về mốc ms mà
+         sau đó đơn bị ẩn khỏi danh sách Đơn web gần đây, badge số
+         đơn và số đếm trên thẻ Trang chủ (cả ba nơi dùng chung
+         hàm này nên không bao giờ lệch nhau). Luật thường: giờ đặt
+         + 20 tiếng như trước. Ngoại lệ cho shop có ngày đóng cửa
+         cố định (SHOP_CLOSED_WEEKDAYS ở phần Lab: Shop 3 đóng Chủ
+         nhật + thứ 2, Shop 5 đóng Chủ nhật): nếu trong quãng từ
+         ngày đặt tới ngày mở cửa kế tiếp của shop (chartDayForOrder
+         — cùng hàm tính ngày biểu đồ trong Lab) có BẤT KỲ ngày
+         đóng cửa nào — đơn đặt thứ 7 cho Shop 5 (Chủ nhật đóng,
+         dùng thứ 2), đơn đặt từ thứ 7 cho Shop 3 (dùng thứ 3),
+         hoặc đơn đặt đúng ngày shop đang đóng — thì hạn hiển thị
+         kéo dài tới 23:59 giờ Sydney của ngày mở cửa kế tiếp đó,
+         lấy mốc nào muộn hơn trong hai mốc. Nhờ vậy đơn đặt trước
+         / trong ngày đóng cửa vẫn còn nguyên trên danh sách khi
+         shop mở lại và chỉ ẩn sau tối hôm đó. Đơn của shop không
+         vướng ngày đóng cửa nào (kể cả đơn giữa tuần của chính
+         Shop 3 / Shop 5) giữ nguyên mốc 20 tiếng. Đơn không đọc
+         được giờ đặt thì không có hạn (Infinity) — giữ lại như
+         trước, không giấu dữ liệu chưa rõ giờ. Đây chỉ là hạn
+         HIỂN THỊ: dữ liệu gốc trên máy chủ không đổi. Các hàm giờ
+         Sydney / ngày đóng cửa dùng ở đây được khai báo ở phần
+         Lab phía dưới cùng script — chúng đã chạy xong khởi tạo
+         trước mọi lần vẽ danh sách. */
+      function orderDisplayExpiryMs(o) {
+        var d = null;
+        try { d = parseServerDate(o && o.time); } catch (e) { d = null; }
+        if (!d) return Infinity;
+        var base = d.getTime() + 20 * 60 * 60 * 1000;
+        var closedMap = (typeof SHOP_CLOSED_WEEKDAYS !== "undefined" && SHOP_CLOSED_WEEKDAYS) || {};
+        var shop = String((o && o.shop) || "");
+        var closed = closedMap[shop] || [];
+        if (!closed.length) return base;
+        var useDay = null;
+        try { useDay = chartDayForOrder(d, shop); } catch (e) { useDay = null; }
+        if (!useDay) return base;
+        /* Quét từng ngày Sydney từ ngày đặt tới ngày dùng: có
+           ngày đóng cửa nào chen vào thì đơn mới thuộc diện giữ
+           lại; không có thì thôi, giữ mốc 20 tiếng như thường. */
+        var hasClosure = false;
+        try {
+          var cur = d, guard = 0, useKey = dayKey(useDay);
+          while (cur && guard < 8) {
+            if (closed.indexOf(sydneyWeekday(cur)) >= 0) { hasClosure = true; break; }
+            if (dayKey(cur) === useKey) break;
+            cur = nextSydneyDay(cur);
+            guard++;
+          }
+        } catch (e) { hasClosure = false; }
+        if (!hasClosure) return base;
+        var p = null, evening = null;
+        try {
+          p = sydneyPartsOf(useDay.getTime());
+          evening = sydneyWallDate(p.year, p.month, p.day, 23, 59);
+        } catch (e) { evening = null; }
+        if (!evening) return base;
+        return Math.max(base, evening.getTime() + 59 * 1000);
+      }
+      /* Đơn còn nằm trong cửa sổ hiển thị tại thời điểm nowMs
+         hay không — dùng chung cho mọi bộ lọc đơn "gần đây". */
+      function orderWithinDisplayWindow(o, nowMs) {
+        return nowMs <= orderDisplayExpiryMs(o);
+      }
       function displayOrdersList() {
         var pendingOrigKeys = {};
         pendingOrders.forEach(function (p) { if (p._origKey) pendingOrigKeys[p._origKey] = true; });
@@ -8100,17 +8172,18 @@
         }));
       }
       /* Badge trên tab Đặt hàng: hiện TỔNG SỐ ĐƠN của các shop
-         phụ, cùng cửa sổ 20 tiếng và cùng cách đếm với pill
-         "N đơn" ở đầu mục Đơn web gần đây — giống cách tab Hàng
-         đang thiếu hiện tổng số món đang thiếu. Không có đơn nào
+         phụ, cùng cửa sổ hiển thị (20 tiếng, riêng đơn của shop
+         đang đóng cửa giữ tới tối ngày mở cửa kế tiếp — xem
+         orderDisplayExpiryMs) và cùng cách đếm với pill "N đơn"
+         ở đầu mục Đơn web gần đây — giống cách tab Hàng đang
+         thiếu hiện tổng số món đang thiếu. Không có đơn nào
          trong cửa sổ thì ẩn badge. */
       function updateOrderBadge() {
         var badge = $("#orderBadge");
         if (!badge) return;
-        var cutoff = Date.now() - 20 * 60 * 60 * 1000;
+        var nowMs = Date.now();
         var n = displayOrdersList().filter(function (o) {
-          var d = parseServerDate(o.time);
-          return !d || d.getTime() >= cutoff;
+          return orderWithinDisplayWindow(o, nowMs);
         }).length;
         if (n > 0) { badge.hidden = false; badge.textContent = String(n); }
         else { badge.hidden = true; }
@@ -8142,17 +8215,19 @@
             "No web orders recorded yet. Orders you send above will appear here once the server confirms them.")));
           return;
         }
-        /* Lọc hiển thị 20 tiếng: đơn cũ hơn chỉ ẩn khỏi danh sách
-           này, dữ liệu gốc không đổi (xem ghi chú đầu hàm). */
-        var orderCutoff = Date.now() - 20 * 60 * 60 * 1000;
+        /* Lọc theo cửa sổ hiển thị: đơn thường ẩn sau 20 tiếng,
+           riêng đơn của shop đang đóng cửa giữ tới tối ngày mở
+           cửa kế tiếp (orderDisplayExpiryMs) — đơn cũ hơn chỉ ẩn
+           khỏi danh sách này, dữ liệu gốc không đổi (xem ghi chú
+           đầu hàm). */
+        var nowMs = Date.now();
         var visibleOrders = orders.filter(function (o) {
-          var d = parseServerDate(o.time);
-          return !d || d.getTime() >= orderCutoff;
+          return orderWithinDisplayWindow(o, nowMs);
         });
         if (visibleOrders.length === 0) {
           section.appendChild(el("p", "empty-note", T(
-            "Không có đơn web nào trong 20 tiếng gần đây — đơn cũ hơn đã ẩn khỏi danh sách này nhưng vẫn giữ trên hệ thống để đối chiếu nhu cầu trong report cho sếp.",
-            "No web orders in the last 20 hours — older orders are hidden from this list but kept on the system for the boss's demand cross-checks.")));
+            "Không có đơn web nào đang hiện — đơn thường ẩn khỏi danh sách sau 20 tiếng, riêng đơn của shop đang đóng cửa được giữ tới tối ngày mở cửa kế tiếp; đơn cũ hơn vẫn giữ trên hệ thống để đối chiếu nhu cầu trong report cho sếp.",
+            "No web orders are showing — orders normally hide from this list after 20 hours, but orders for a currently closed shop are kept until the evening of its next open day; older orders stay on the system for the boss's demand cross-checks.")));
           return;
         }
         head.appendChild(el("span", "count-pill tnum", String(visibleOrders.length) + T(" đơn", " orders")));
@@ -12839,11 +12914,12 @@
         function recentOrdersSafe() {
           var list = [];
           try { list = displayOrdersList() || []; } catch (e) { list = (serverData && serverData.orders) || []; }
-          var cutoff = Date.now() - 20 * 60 * 60 * 1000;
+          /* Cùng cửa sổ hiển thị với danh sách Đơn web gần đây:
+             20 tiếng, riêng đơn của shop đang đóng cửa giữ tới
+             tối ngày mở cửa kế tiếp (orderDisplayExpiryMs). */
+          var nowMs = Date.now();
           return list.filter(function (o) {
-            var d = null;
-            try { d = parseServerDate(o.time); } catch (e) { d = null; }
-            return !d || d.getTime() >= cutoff;
+            try { return orderWithinDisplayWindow(o, nowMs); } catch (e) { return true; }
           });
         }
         function transfersSafe() {
@@ -13151,17 +13227,18 @@
                 : T("Tìm món hoặc chụp ảnh list viết tay — chọn shop của bạn ở bước đầu.", "Search items or photo a handwritten list — pick your shop in the first step."),
               act: function () { goPanel("order"); }
             }));
-            /* "Đơn của tôi" = TOÀN BỘ đơn web của Shop 2–5 trong
-               20 giờ qua (cùng danh sách mà nút Đơn của tôi mở
-               ra): trước đây thẻ này chỉ đếm đơn của đúng shop
-               được nhớ trên máy, nên máy nhớ Shop 5 thì chỉ thấy
-               "1" dù hệ thống đang có 4 đơn — gây hiểu nhầm là
-               mất đơn. */
+            /* "Đơn của tôi" = TOÀN BỘ đơn web của Shop 2–5 đang
+               còn trong cửa sổ hiển thị (20 giờ qua; đơn của shop
+               đang đóng cửa giữ tới tối ngày mở cửa kế tiếp —
+               cùng danh sách mà nút Đơn của tôi mở ra): trước đây
+               thẻ này chỉ đếm đơn của đúng shop được nhớ trên
+               máy, nên máy nhớ Shop 5 thì chỉ thấy "1" dù hệ
+               thống đang có 4 đơn — gây hiểu nhầm là mất đơn. */
             grid.appendChild(taskCard({
               icon: "list",
               title: T("Đơn của tôi", "My orders"),
               sub: orders.length
-                ? T("Tất cả đơn của Shop 2, 3, 4, 5 trong 20 giờ qua — bấm để xem / sửa / xoá.", "All orders from Shops 2, 3, 4, 5 in the last 20 hours — tap to view / edit / delete.")
+                ? T("Tất cả đơn của Shop 2, 3, 4, 5 trong 20 giờ qua — đơn của shop đang đóng cửa giữ tới tối ngày mở cửa kế tiếp. Bấm để xem / sửa / xoá.", "All orders from Shops 2, 3, 4, 5 in the last 20 hours — orders for a closed shop are kept until the evening of its next open day. Tap to view / edit / delete.")
                 : T("Chưa có đơn nào trong 20 giờ qua.", "No orders in the last 20 hours."),
               count: orders.length || null,
               act: goMyOrders
@@ -13209,7 +13286,7 @@
               icon: "cart",
               title: T("Đơn các shop gửi về", "Orders from the shops"),
               sub: orders.length
-                ? orders.length + T(" đơn web trong 20 giờ qua từ Shop 2–5.", " web orders in the last 20 hours from Shops 2–5.")
+                ? orders.length + T(" đơn web trong 20 giờ qua từ Shop 2–5 (đơn của shop đang đóng cửa giữ tới tối ngày mở cửa kế tiếp).", " web orders in the last 20 hours from Shops 2–5 (orders for a closed shop are kept until the evening of its next open day).")
                 : T("Chưa có đơn web nào trong 20 giờ qua.", "No web orders in the last 20 hours."),
               count: orders.length || null,
               act: goMyOrders
