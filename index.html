@@ -867,6 +867,29 @@
         display: flex; align-items: center; justify-content: center; padding: 0;
       }
       .step-btn:active { background: var(--accent-tint); }
+      /* ---------- Chọn đơn vị cho từng món ----------
+         Ô chọn đơn vị đứng ngay dưới hàng số lượng trong phần
+         chỉnh của món đã tick (báo thiếu / đặt hàng) và trong
+         lưới ô nhập của mỗi dòng stocktake: danh sách đơn vị hay
+         dùng + lựa chọn tự ghi (ô chữ hiện ra khi chọn "Đơn vị
+         khác"). Giá trị đã chọn đi kèm số lượng khi gửi / lưu
+         nháp / xuất report như một phần của số lượng. */
+      .unit-row { display: flex; gap: 0.5rem; align-items: stretch; margin-top: 0.375rem; }
+      .unit-select {
+        flex: 1; min-width: 0; border-radius: 0.75rem; border: 1px solid var(--border);
+        background: var(--bg); color: var(--text); padding: 0.625rem 0.75rem;
+        font-size: 1rem; font-family: inherit;
+      }
+      .unit-select:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
+      .unit-row .text-input { margin-top: 0; flex: 1; min-width: 0; }
+      .row-inputs select.unit-select {
+        margin-top: 0.25rem; width: 100%; border-radius: 0.5rem;
+        padding: 0.5rem 0.625rem; flex: none;
+      }
+      .row-inputs input.unit-custom-input {
+        margin-top: 0.375rem; width: 100%; border-radius: 0.5rem; border: 1px solid var(--border);
+        background: var(--bg); color: var(--text); padding: 0.5rem 0.625rem; font-size: 1rem;
+      }
       /* Chọn nhiều món: vòng tick trên từng dòng catalog. Món được
          tick thì hàng mở rộng ngay tại chỗ: nút tình trạng + ô số
          lượng nằm trong chính hàng đó, không còn thẻ chi tiết riêng
@@ -2103,7 +2126,7 @@
           <div class="guide-step-main">
             <h3 id="g1Title">1 · Báo hàng thiếu</h3>
             <ul>
-              <li id="g1a">Mở tab “Hàng đang thiếu”, tick món hết / sắp hết, chọn tình trạng từng món. Ghi số lượng còn lại lớn hơn 0 thì trang tự chuyển món thành “Sắp hết”.</li>
+              <li id="g1a">Mở tab “Hàng đang thiếu”, tick món hết / sắp hết, chọn tình trạng từng món. Ghi số lượng còn lại lớn hơn 0 thì trang tự chuyển món thành “Sắp hết”. Mỗi món chọn được đơn vị riêng (thùng, kg, chai… hoặc tự ghi) đi kèm số lượng.</li>
               <li id="g1b">Ghi TÊN của bạn rồi bấm Gửi.</li>
               <li id="g1c">Hàng đã nhập về: bấm “Đã nhập lại” ở danh sách đang thiếu.</li>
             </ul>
@@ -2117,7 +2140,7 @@
             <h3 id="g2Title">2 · Đặt hàng (Shop 2–5)</h3>
             <ul>
               <li id="g2a">Mở tab “Đặt hàng”, chọn shop của bạn, ghi TÊN.</li>
-              <li id="g2b">Tick món cần đặt — số lượng không bắt buộc. Món có ghi số lượng còn lại thì trang tự chuyển tình trạng thành “Sắp hết”.</li>
+              <li id="g2b">Tick món cần đặt — số lượng không bắt buộc, và mỗi món chọn được đơn vị riêng (thùng, kg, chai… hoặc tự ghi) đi kèm số lượng. Món có ghi số lượng còn lại thì trang tự chuyển tình trạng thành “Sắp hết”.</li>
               <li id="g2c">Hoặc chụp / chọn ảnh list viết tay trong album, trang tự tick món cho bạn.</li>
             </ul>
           </div>
@@ -2142,7 +2165,7 @@
           <div class="guide-step-main">
             <h3 id="g4Title">4 · Kiểm kho Sydney &amp; Packaging</h3>
             <ul>
-              <li id="g4a">Mở tab tương ứng, nhập số còn lại của từng món — trang tự lưu nháp.</li>
+              <li id="g4a">Mở tab tương ứng, nhập số còn lại của từng món — trang tự lưu nháp. Đơn vị của mỗi món đổi được ngay trong dòng của món đó nếu đơn vị mặc định của bảng không đúng.</li>
               <li id="g4b">Đếm xong thì xuất report.</li>
               <li id="g4c">Xem lại các lần đếm cũ ở mục “Lịch sử report”.</li>
             </ul>
@@ -2661,6 +2684,172 @@
         entry.status = next;
         return changed;
       }
+      /* ================= Đơn vị cho từng món =================
+         Mỗi món trong form báo thiếu, form đặt hàng và hai bảng
+         stocktake nay có thêm lựa chọn ĐƠN VỊ riêng (Andy yêu
+         cầu): chọn trong danh sách đơn vị hay dùng bên dưới,
+         hoặc chọn "Đơn vị khác" rồi tự ghi (vd "thùng 20L",
+         "khay"). Giá trị lưu / gửi lên máy chủ luôn là TIẾNG
+         VIỆT (cùng quy ước với tình trạng), nhãn tiếng Anh chỉ
+         để hiển thị. Đơn vị không phải trường riêng trên máy
+         chủ: ở các form, nó được ghép vào cuối chuỗi số lượng
+         khi gửi ("2" + "thùng" → quantity "2 thùng") nên danh
+         sách thiếu, đơn web, report và đối chiếu nhu cầu đọc
+         lại đúng như trước; ở bảng stocktake, nó lưu trong
+         values[key].unit của nháp / snapshot và đè lên đơn vị
+         mặc định của bảng khi hiển thị + xuất report. */
+      var UNIT_OPTIONS = [
+        { v: "cái", en: "pcs" }, { v: "thùng", en: "box" }, { v: "hộp", en: "pack" },
+        { v: "gói", en: "packet" }, { v: "bao", en: "bag" }, { v: "bịch", en: "pouch" },
+        { v: "chai", en: "bottle" }, { v: "lon", en: "can" }, { v: "kg", en: "kg" },
+        { v: "g", en: "g" }, { v: "lít", en: "litre" }, { v: "ml", en: "ml" },
+        { v: "tá", en: "dozen" }, { v: "cuộn", en: "roll" }, { v: "bó", en: "bunch" },
+        { v: "phần", en: "portion" }
+      ];
+      /* Tên gọi khác (không dấu / tiếng Anh / viết tắt hay gặp
+         trong đơn và bảng stocktake) → đơn vị chuẩn ở trên, để
+         chuỗi số lượng có sẵn như "2 boxes" hay "5kg" được tách
+         đúng số + đơn vị khi nạp vào form sửa. */
+      var UNIT_ALIASES = {
+        thung: "thùng", box: "thùng", boxes: "thùng", carton: "thùng",
+        hop: "hộp", pack: "hộp", packs: "hộp",
+        goi: "gói", pkt: "gói", packet: "gói", packets: "gói", pk: "gói",
+        bao: "bao", bag: "bao", bags: "bao",
+        bich: "bịch",
+        chai: "chai", bot: "chai", bottle: "chai", bottles: "chai",
+        lon: "lon", can: "lon", cans: "lon", tin: "lon",
+        kg: "kg", kgs: "kg", kilo: "kg",
+        g: "g", gr: "g", gram: "g", grams: "g",
+        lit: "lít", l: "lít", litre: "lít", liter: "lít", litres: "lít", liters: "lít",
+        ml: "ml",
+        ta: "tá", dozen: "tá",
+        cuon: "cuộn", roll: "cuộn", rolls: "cuộn",
+        bo: "bó", bch: "bó", bunch: "bó",
+        cai: "cái", pc: "cái", pcs: "cái", piece: "cái", pieces: "cái", each: "cái", ea: "cái",
+        phan: "phần", portion: "phần"
+      };
+      function canonicalUnitOf(word) {
+        if (!word) return "";
+        return UNIT_ALIASES[norm(String(word).trim())] || "";
+      }
+      function isKnownUnitValue(v) {
+        if (!v) return false;
+        for (var i = 0; i < UNIT_OPTIONS.length; i++) if (UNIT_OPTIONS[i].v === v) return true;
+        return false;
+      }
+      /* Tách chuỗi số lượng tự do ("2 thùng", "5kg", "1 box",
+         "2") thành { qty: phần số, unit: đơn vị, hasNum } để
+         nạp vào ô số + ô chọn đơn vị khi sửa đơn / điền từ ảnh
+         quét. Phần đuôi là MỘT từ lạ (vd "2 drum") thì giữ làm
+         đơn vị tự ghi; chuỗi không bắt đầu bằng số, hoặc đuôi
+         nhiều từ không nhận ra, thì để nguyên cả chuỗi trong
+         qty (hasNum = false) — không đoán bừa. */
+      function splitQtyUnit(str) {
+        var raw = String(str == null ? "" : str).trim();
+        var out = { qty: raw, unit: "", hasNum: false };
+        if (!raw) return out;
+        var m = raw.match(/^(\d+(?:[.,]\d+)?)\s*(.*)$/);
+        if (!m) return out;
+        var rest = (m[2] || "").trim();
+        if (!rest) { out.qty = m[1]; out.hasNum = true; return out; }
+        var cu = canonicalUnitOf(rest);
+        if (cu) { out.qty = m[1]; out.unit = cu; out.hasNum = true; return out; }
+        if (/^\S+$/.test(rest) && !/\d/.test(rest)) { out.qty = m[1]; out.unit = rest; out.hasNum = true; return out; }
+        return out;
+      }
+      /* Ghép số lượng + đơn vị đã chọn thành chuỗi gửi đi.
+         Số lượng đã có sẵn đơn vị ở cuối: đơn vị chọn sau
+         THẮNG (thay đơn vị cũ) vì đó là lựa chọn gần nhất của
+         thành viên; chưa chọn đơn vị thì giữ nguyên chuỗi. */
+      function composeQty(entry) {
+        var raw = String(entry.qty == null ? "" : entry.qty).trim();
+        var unit = String(entry.unit == null ? "" : entry.unit).trim();
+        if (!unit || !raw) return raw;
+        var p = splitQtyUnit(raw);
+        if (p.hasNum) return p.qty + " " + unit;
+        var toks = norm(raw).split(/[^a-z0-9]+/);
+        for (var i = 0; i < toks.length; i++) if (UNIT_ALIASES[toks[i]]) return raw;
+        return raw + " " + unit;
+      }
+      /* Ô chọn đơn vị dùng chung cho cả 3 nơi (báo thiếu / đặt
+         hàng / từng dòng stocktake): <select> gồm lựa chọn mặc
+         định (cfg.defaultText), danh sách đơn vị hay dùng, các
+         giá trị phụ của riêng nơi đó (cfg.extraValues — vd đơn
+         vị gốc của dòng stocktake như "pkt") và "Đơn vị khác"
+         kèm ô tự ghi hiện ra khi chọn. Đọc / ghi qua cfg.get /
+         cfg.set để mỗi nơi giữ đơn vị ở đúng chỗ của nó; đổi
+         đơn vị xong gọi cfg.onChange (stocktake lưu nháp +
+         vẽ lại dòng phụ, các form thì không cần). */
+      function buildUnitControl(cfg) {
+        var wrap = el("div", "unit-field");
+        if (cfg.labelText) {
+          var lab = el("span", "opt-qty-label", cfg.labelText);
+          if (cfg.labelStyle) lab.style.cssText = cfg.labelStyle;
+          wrap.appendChild(lab);
+        }
+        var row = el("div", "unit-row");
+        var sel = document.createElement("select");
+        sel.className = "unit-select";
+        sel.setAttribute("aria-label", T("Đơn vị của ", "Unit for ") + cfg.name);
+        var cur = cfg.get() || "";
+        var extras = (cfg.extraValues || []).slice();
+        /* Đơn vị tự ghi đang có (không thuộc danh sách hay dùng
+           cũng không phải giá trị phụ của nơi này): nó thành một
+           lựa chọn riêng trong select, đồng thời là giá trị điền
+           sẵn của ô tự ghi khi thành viên chọn "Đơn vị khác" để
+           sửa lại. */
+        var seedCustom = (cur && !isKnownUnitValue(cur) && extras.indexOf(cur) === -1) ? cur : "";
+        if (cur && !isKnownUnitValue(cur) && extras.indexOf(cur) === -1) extras.push(cur);
+        var opt0 = document.createElement("option");
+        opt0.value = "";
+        opt0.textContent = cfg.defaultText;
+        sel.appendChild(opt0);
+        UNIT_OPTIONS.forEach(function (u) {
+          var o = document.createElement("option");
+          o.value = u.v;
+          o.textContent = T(u.v, u.en);
+          sel.appendChild(o);
+        });
+        extras.forEach(function (x) {
+          if (!x || isKnownUnitValue(x)) return;
+          var o = document.createElement("option");
+          o.value = x;
+          o.textContent = x;
+          sel.appendChild(o);
+        });
+        var optC = document.createElement("option");
+        optC.value = "__custom";
+        optC.textContent = T("Đơn vị khác — tự ghi…", "Other unit — type your own…");
+        sel.appendChild(optC);
+        sel.value = cur;
+        if (sel.value !== cur) sel.value = cur ? "__custom" : "";
+        var custom = document.createElement("input");
+        custom.type = "text";
+        custom.className = "text-input unit-custom-input";
+        custom.placeholder = T("Tự ghi đơn vị, ví dụ: thùng 20L, khay, drum…", "Type a unit, e.g. 20L drum, tray…");
+        custom.setAttribute("aria-label", T("Đơn vị tự ghi của ", "Custom unit for ") + cfg.name);
+        custom.value = seedCustom;
+        custom.hidden = sel.value !== "__custom";
+        sel.addEventListener("change", function () {
+          if (sel.value === "__custom") {
+            custom.hidden = false;
+            cfg.set(custom.value.trim());
+          } else {
+            custom.hidden = true;
+            custom.value = "";
+            cfg.set(sel.value);
+          }
+          if (typeof cfg.onChange === "function") cfg.onChange();
+        });
+        custom.addEventListener("input", function () {
+          cfg.set(custom.value.trim());
+          if (typeof cfg.onChange === "function") cfg.onChange();
+        });
+        row.appendChild(sel);
+        row.appendChild(custom);
+        wrap.appendChild(row);
+        return wrap;
+      }
       function norm(s) {
         return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
       }
@@ -2823,19 +3012,19 @@
         var gcx = document.getElementById("guideCloseX");
         if (gcx) gcx.setAttribute("aria-label", T("Đóng", "Close"));
         set("g1Title", T("1 · Báo hàng thiếu", "1 · Report low stock"));
-        set("g1a", T("Mở tab “Hàng đang thiếu”, tick món hết / sắp hết, chọn tình trạng từng món. Ghi số lượng còn lại lớn hơn 0 thì trang tự chuyển món thành “Sắp hết”.", "Open the “Low stock” tab, tick items that are out / low and pick each item's status. Entering a remaining quantity above 0 auto-sets the item to “Low stock”."));
+        set("g1a", T("Mở tab “Hàng đang thiếu”, tick món hết / sắp hết, chọn tình trạng từng món. Ghi số lượng còn lại lớn hơn 0 thì trang tự chuyển món thành “Sắp hết”. Mỗi món chọn được đơn vị riêng (thùng, kg, chai… hoặc tự ghi) đi kèm số lượng.", "Open the “Low stock” tab, tick items that are out / low and pick each item's status. Entering a remaining quantity above 0 auto-sets the item to “Low stock”. Each item can carry its own unit (box, kg, bottle… or type your own) next to the quantity."));
         set("g1b", T("Ghi TÊN của bạn rồi bấm Gửi.", "Enter YOUR NAME, then tap Send."));
         set("g1c", T("Hàng đã nhập về: bấm “Đã nhập lại” ở danh sách đang thiếu.", "Once an item is back in: tap “Restocked” in the current shortage list."));
         set("g2Title", T("2 · Đặt hàng (Shop 2–5)", "2 · Order stock (Shops 2–5)"));
         set("g2a", T("Mở tab “Đặt hàng”, chọn shop của bạn, ghi TÊN.", "Open the “Order stock” tab, pick your shop and enter your NAME."));
-        set("g2b", T("Tick món cần đặt — số lượng không bắt buộc. Món có ghi số lượng còn lại thì trang tự chuyển tình trạng thành “Sắp hết”.", "Tick the items you need — quantities are optional. An item with a remaining quantity is auto-set to “Low stock”."));
+        set("g2b", T("Tick món cần đặt — số lượng không bắt buộc, và mỗi món chọn được đơn vị riêng (thùng, kg, chai… hoặc tự ghi) đi kèm số lượng. Món có ghi số lượng còn lại thì trang tự chuyển tình trạng thành “Sắp hết”.", "Tick the items you need — quantities are optional, and each item can carry its own unit (box, kg, bottle… or type your own) next to the quantity. An item with a remaining quantity is auto-set to “Low stock”."));
         set("g2c", T("Hoặc chụp / chọn ảnh list viết tay trong album, trang tự tick món cho bạn.", "Or take / pick a photo of a handwritten list from your album and the page ticks the items for you."));
         set("g3Title", T("3 · Chuyển hàng", "3 · Transfers"));
         set("g3a", T("Mở tab “Chuyển hàng”, chọn shop gửi → shop nhận.", "Open the “Transfers” tab and pick the sending shop → receiving shop."));
         set("g3b", T("Tick món, ghi TÊN rồi bấm Gửi.", "Tick the items, enter your NAME, then tap Send."));
         set("g3c", T("Shop nhận hàng xong: bấm “Đã nhận” và ghi tên người nhận.", "When the receiving shop gets the stock: tap “Received” and enter the receiver's name."));
         set("g4Title", T("4 · Kiểm kho Sydney & Packaging", "4 · Sydney & Packaging stocktake"));
-        set("g4a", T("Mở tab tương ứng, nhập số còn lại của từng món — trang tự lưu nháp.", "Open the matching tab and enter how many of each item are left — the page saves a draft as you go."));
+        set("g4a", T("Mở tab tương ứng, nhập số còn lại của từng món — trang tự lưu nháp. Đơn vị của mỗi món đổi được ngay trong dòng của món đó nếu đơn vị mặc định của bảng không đúng.", "Open the matching tab and enter how many of each item are left — the page saves a draft as you go. Each item's unit can be changed right in its row if the list's default unit doesn't fit."));
         set("g4b", T("Đếm xong thì xuất report.", "When the count is done, export the report."));
         set("g4c", T("Xem lại các lần đếm cũ ở mục “Lịch sử report”.", "Look back at past counts under “Report history”."));
         set("guideFoot", T("Chưa rõ chỗ nào? Bấm nút “Nhắn tin cho trợ lí” ở góc trên cùng của trang để hỏi ngay.", "Not sure about something? Tap “Message the assistant” at the very top of the page and ask right away."));
@@ -4640,7 +4829,7 @@
         if (pv == null || x.c.stock == null) return null;
         var delta = x.c.stock - pv;
         var t = T("Lần đếm trước", "Previous count") + (prev.timeText ? " (" + prev.timeText + ")" : "")
-          + ": " + numStr(pv) + (x.r.unit ? " " + x.r.unit : "")
+          + ": " + numStr(pv) + ((x.c.unit || x.r.unit) ? " " + (x.c.unit || x.r.unit) : "")
           + " · " + T("nay ", "now ") + numStr(x.c.stock)
           + (delta !== 0 ? " (" + (delta > 0 ? "+" : "−") + numStr(Math.abs(delta)) + ")" : " (" + T("không đổi", "unchanged") + ")");
         return { text: t, warn: delta > 0 };
@@ -4674,7 +4863,7 @@
               lines.push(T("Các món đã đếm không thay đổi so với lần đếm trước.", "Counted items are unchanged since the previous count."));
             }
             d.compare.changes.forEach(function (ch) {
-              var t = ch.x.r.name + ": " + numStr(ch.prev) + " → " + numStr(ch.x.c.stock) + (ch.x.r.unit ? " " + ch.x.r.unit : "")
+              var t = ch.x.r.name + ": " + numStr(ch.prev) + " → " + numStr(ch.x.c.stock) + ((ch.x.c.unit || ch.x.r.unit) ? " " + (ch.x.c.unit || ch.x.r.unit) : "")
                 + (ch.delta !== 0 ? " (" + (ch.delta > 0 ? "+" : "−") + numStr(Math.abs(ch.delta)) + ")" : "");
               if (ch.implied != null) t += " · " + T("hao hụt ~", "usage ~") + numStr(Math.round(ch.implied * 10) / 10) + T("/ngày", "/day");
               if (ch.x.c.stock === 0 && ch.prev === 0) t += " · " + T("vẫn đang hết hàng", "still out of stock");
@@ -4777,8 +4966,8 @@
               + itemXrefHTML(x.r.catalog || x.r.name, d.xi, stocktakeXrefOpts(x))
               + (pl ? '<span class="r-xref' + (pl.warn ? " warn" : "") + '">' + escapeHtml(pl.text) + "</span>" : "")
               + "</td>"
-              + '<td class="r-num" data-label="' + escapeHtml(L.stock) + '">' + escapeHtml(numStr(x.c.stock) + (x.r.unit ? " " + x.r.unit : "")) + "</td>"
-              + '<td class="r-num" data-label="' + escapeHtml(L.order) + '">' + escapeHtml(x.c.order != null ? numStr(x.c.order) + (x.r.unit ? " " + x.r.unit : "") + (x.c.orderCents != null ? " (~" + money(x.c.orderCents) + ")" : "") : "—") + "</td>"
+              + '<td class="r-num" data-label="' + escapeHtml(L.stock) + '">' + escapeHtml(numStr(x.c.stock) + ((x.c.unit || x.r.unit) ? " " + (x.c.unit || x.r.unit) : "")) + "</td>"
+              + '<td class="r-num" data-label="' + escapeHtml(L.order) + '">' + escapeHtml(x.c.order != null ? numStr(x.c.order) + ((x.c.unit || x.r.unit) ? " " + (x.c.unit || x.r.unit) : "") + (x.c.orderCents != null ? " (~" + money(x.c.orderCents) + ")" : "") : "—") + "</td>"
               + '<td class="r-num" data-label="' + escapeHtml(L.price) + '">' + escapeHtml(x.r.price != null ? money(Math.round(x.r.price * 100)) : "—") + "</td>"
               + "</tr>";
           });
@@ -4814,8 +5003,8 @@
                        "Nothing counted in the " + tabName + " table yet — open the " + tabName + " tab, enter On hand figures and export again."));
         }
         d.rows.forEach(function (x) {
-          lines.push("- " + x.r.name + " — " + T("Còn: ", "On hand: ") + numStr(x.c.stock) + (x.r.unit ? " " + x.r.unit : "")
-            + (x.c.order != null ? " · " + T("Đặt thêm: ", "Order: ") + numStr(x.c.order) + (x.r.unit ? " " + x.r.unit : "") + (x.c.orderCents != null ? " (~" + money(x.c.orderCents) + ")" : "") : "")
+          lines.push("- " + x.r.name + " — " + T("Còn: ", "On hand: ") + numStr(x.c.stock) + ((x.c.unit || x.r.unit) ? " " + (x.c.unit || x.r.unit) : "")
+            + (x.c.order != null ? " · " + T("Đặt thêm: ", "Order: ") + numStr(x.c.order) + ((x.c.unit || x.r.unit) ? " " + (x.c.unit || x.r.unit) : "") + (x.c.orderCents != null ? " (~" + money(x.c.orderCents) + ")" : "") : "")
             + (x.r.price != null ? " · " + T("Đơn giá: ", "Unit price: ") + money(Math.round(x.r.price * 100)) : "")
             + (x.c.stock === 0 ? " · " + T("HẾT HÀNG", "OUT OF STOCK") : ""));
           itemXrefEntries(x.r.catalog || x.r.name, d.xi, stocktakeXrefOpts(x)).forEach(function (e) {
@@ -5415,14 +5604,14 @@
         var outCount = 0;
         var rows = data.map(function (d2) {
           if (d2.c.stock === 0) outCount++;
-          var amountText = numStr(d2.c.stock) + (d2.r.unit ? " " + d2.r.unit : "");
+          var amountText = numStr(d2.c.stock) + ((d2.c.unit || d2.r.unit) ? " " + (d2.c.unit || d2.r.unit) : "");
           mc.font = F.amount;
           var amountW = Math.ceil(mc.measureText(amountText).width);
           mc.font = F.name;
           var nameLines = imgWrapLines(mc, d2.r.name, contentW - amountW - 24 - 28);
           var sub = d2.r.price != null ? T("Đơn giá: ", "Unit price: ") + money(Math.round(d2.r.price * 100)) : "";
           if (d2.c.order != null) {
-            var orderSub = T("Đặt thêm: ", "Order: ") + numStr(d2.c.order) + (d2.r.unit ? " " + d2.r.unit : "")
+            var orderSub = T("Đặt thêm: ", "Order: ") + numStr(d2.c.order) + ((d2.c.unit || d2.r.unit) ? " " + (d2.c.unit || d2.r.unit) : "")
               + (d2.c.orderCents != null ? " (~" + money(d2.c.orderCents) + ")" : "");
             sub = sub ? sub + " · " + orderSub : orderSub;
           }
@@ -5772,7 +5961,10 @@
           var stock = (typeof v === "object") ? parseNum(v.stock) : parseNum(v);
           var order = (typeof v === "object") ? parseNum(v.order) : null;
           if (stock == null && order == null) return;
-          out.push({ name: r.name, unit: r.unit, stock: stock, order: order, price: r.price });
+          /* Bản đếm đã lưu có ghi đơn vị riêng của món thì dùng
+             đơn vị đó (snapshot mới), không có thì đơn vị mặc
+             định của bảng như trước. */
+          out.push({ name: r.name, unit: (typeof v === "object" && v.unit) ? String(v.unit) : r.unit, stock: stock, order: order, price: r.price });
         });
         return out;
       }
@@ -5789,7 +5981,7 @@
           var MAXSHOW = 24;
           var parts = counted.slice(0, MAXSHOW).map(function (it) {
             var t = it.name + ": " + (it.stock != null ? numStr(it.stock) + (it.unit ? " " + it.unit : "") : "—");
-            if (it.order != null) t += T(" · đặt thêm ", " · order ") + numStr(it.order);
+            if (it.order != null) t += T(" · đặt thêm ", " · order ") + numStr(it.order) + (it.unit ? " " + it.unit : "");
             return t;
           });
           var txt = parts.join(" · ");
@@ -6242,7 +6434,7 @@
         if (selectedEntry(name)) {
           formState.selected = formState.selected.filter(function (x) { return x.name !== name; });
         } else {
-          formState.selected.push({ name: name, status: "Hết hàng", qty: "" });
+          formState.selected.push({ name: name, status: "Hết hàng", qty: "", unit: "" });
           bumpItemUse(name);
         }
         if (formState.selected.length > 0) formState.errors.item = "";
@@ -6594,6 +6786,17 @@
         var qtyChipsRow = buildQtyChips(entry, q);
         det.appendChild(buildQtyStepper(entry, q, qtyChipsRow));
         det.appendChild(qtyChipsRow);
+        /* Đơn vị riêng của món này: chọn trong danh sách hay
+           dùng hoặc tự ghi — ghép vào cuối số lượng khi gửi
+           (composeQty ở submitReport), không chọn thì số lượng
+           giữ nguyên như đã gõ. */
+        det.appendChild(buildUnitControl({
+          name: entry.name,
+          labelText: T("Đơn vị (không bắt buộc)", "Unit (optional)"),
+          defaultText: T("Không ghi đơn vị", "No unit"),
+          get: function () { return entry.unit || ""; },
+          set: function (v) { entry.unit = v; }
+        }));
         return det;
       }
       function renderSelectedCount() {
@@ -6633,7 +6836,7 @@
         /* Chụp lại giá trị tại thời điểm bấm gửi, để sửa form trong
            lúc đang gửi không làm lệch các món chưa gửi. */
         var queue = formState.selected.map(function (en) {
-          return { name: en.name, status: en.status, qty: en.qty.trim() };
+          return { name: en.name, status: en.status, qty: composeQty(en) };
         });
         var total = queue.length;
         var noteText = formState.note.trim();
@@ -6797,7 +7000,7 @@
         if (orderSelectedEntry(name)) {
           orderState.selected = orderState.selected.filter(function (x) { return x.name !== name; });
         } else {
-          orderState.selected.push({ name: name, qty: "", note: "", status: "Hết hàng" });
+          orderState.selected.push({ name: name, qty: "", note: "", status: "Hết hàng", unit: "" });
           bumpItemUse(name);
         }
         if (orderState.selected.length > 0) orderState.errors.item = "";
@@ -6849,8 +7052,8 @@
         head.appendChild(el("h2", null, T("Đặt hàng cho Shop 2, 3, 4, 5", "Order stock for Shops 2, 3, 4, 5")));
         section.appendChild(head);
         section.appendChild(el("p", "lab-note", T(
-          "Dành cho nhân viên Shop 2, 3, 4, 5 không đặt qua email được. Chọn shop của bạn, tick các món cần — với mỗi món, chọn thêm tình trạng ở shop bạn: “Hết hàng” nếu đã hết sạch, “Sắp hết” nếu còn ít. Tên người đặt là bắt buộc (để Shop 1 biết ai đặt / ai sửa đơn), số lượng không bắt buộc — bỏ trống vẫn gửi được, và mỗi món có ô ghi chú riêng. Cũng có thể chụp hoặc chọn ảnh danh sách viết tay trong album để trang tự điền món. Đơn gửi thẳng về hệ thống của Shop 1, không cần đăng nhập, và được tính là yêu cầu mới nhất của shop bạn khi đối chiếu với Shop 1. Gửi nhầm thì sửa hoặc xoá đơn ngay trong mục Đơn web gần đây bên dưới.",
-          "For staff at Shops 2, 3, 4, 5 who can't order by email. Pick your shop and tick the items you need — for each item, also pick your shop's status: “Out of stock” if it's completely gone, “Low stock” if only a little is left. Your name is required (so Shop 1 knows who placed / edited the order); quantities are optional, and each item has its own note field. You can also take a photo of a handwritten list or pick one from your album and the page fills the items in for you. The order goes straight into Shop 1's system, no sign-in needed, and counts as your shop's newest request when checked against Shop 1. Sent the wrong thing? Edit or delete the order right in Recent web orders below.")));
+          "Dành cho nhân viên Shop 2, 3, 4, 5 không đặt qua email được. Chọn shop của bạn, tick các món cần — với mỗi món, chọn thêm tình trạng ở shop bạn: “Hết hàng” nếu đã hết sạch, “Sắp hết” nếu còn ít. Tên người đặt là bắt buộc (để Shop 1 biết ai đặt / ai sửa đơn), số lượng không bắt buộc — bỏ trống vẫn gửi được, mỗi món chọn được đơn vị riêng (thùng, kg, chai… hoặc tự ghi) đi kèm số lượng, và mỗi món có ô ghi chú riêng. Cũng có thể chụp hoặc chọn ảnh danh sách viết tay trong album để trang tự điền món. Đơn gửi thẳng về hệ thống của Shop 1, không cần đăng nhập, và được tính là yêu cầu mới nhất của shop bạn khi đối chiếu với Shop 1. Gửi nhầm thì sửa hoặc xoá đơn ngay trong mục Đơn web gần đây bên dưới.",
+          "For staff at Shops 2, 3, 4, 5 who can't order by email. Pick your shop and tick the items you need — for each item, also pick your shop's status: “Out of stock” if it's completely gone, “Low stock” if only a little is left. Your name is required (so Shop 1 knows who placed / edited the order); quantities are optional, each item can carry its own unit (box, kg, bottle… or type your own) next to the quantity, and each item has its own note field. You can also take a photo of a handwritten list or pick one from your album and the page fills the items in for you. The order goes straight into Shop 1's system, no sign-in needed, and counts as your shop's newest request when checked against Shop 1. Sent the wrong thing? Edit or delete the order right in Recent web orders below.")));
         panel.appendChild(section);
 
         var formSection = el("section", "block");
@@ -7457,6 +7660,17 @@
         var qtyChipsRow = buildQtyChips(entry, q);
         det.appendChild(buildQtyStepper(entry, q, qtyChipsRow));
         det.appendChild(qtyChipsRow);
+        /* Đơn vị riêng của món này: chọn trong danh sách hay
+           dùng hoặc tự ghi — ghép vào cuối số lượng khi gửi đơn
+           (composeQty ở submitOrder), không chọn thì số lượng
+           giữ nguyên như đã gõ. */
+        det.appendChild(buildUnitControl({
+          name: entry.name,
+          labelText: T("Đơn vị (không bắt buộc)", "Unit (optional)"),
+          defaultText: T("Không ghi đơn vị", "No unit"),
+          get: function () { return entry.unit || ""; },
+          set: function (v) { entry.unit = v; }
+        }));
         /* Ghi chú riêng của món này (vd "lấy loại ít cay", "cần
            trước thứ 6") — đi kèm món khi gửi đơn, tách khỏi ghi chú
            chung của cả đơn ở mục 4. */
@@ -7591,10 +7805,19 @@
             var entry = orderSelectedEntry(match);
             if (!entry) {
               /* Dòng quét có đọc được số lượng = món còn số lượng
-                 → theo luật tự để "Sắp hết" ngay từ lúc điền. */
-              orderState.selected.push({ name: match, qty: parsed.qty || "", note: "", status: statusForRemainingQty(parsed.qty || "", "Hết hàng") });
+                 → theo luật tự để "Sắp hết" ngay từ lúc điền.
+                 Số lượng quét được ("2 thùng", "5kg") tách sẵn
+                 phần số vào ô số lượng, phần đơn vị vào ô chọn
+                 đơn vị để thành viên sửa riêng từng phần. */
+              var pq = splitQtyUnit(parsed.qty || "");
+              orderState.selected.push({ name: match, qty: pq.hasNum ? pq.qty : (parsed.qty || ""), unit: pq.unit || "", note: "", status: statusForRemainingQty(parsed.qty || "", "Hết hàng") });
               added++;
-            } else if (parsed.qty && !entry.qty) { entry.qty = parsed.qty; applyRemainingQtyRule(entry); }
+            } else if (parsed.qty && !entry.qty) {
+              var pq2 = splitQtyUnit(parsed.qty);
+              entry.qty = pq2.hasNum ? pq2.qty : parsed.qty;
+              if (pq2.unit && !entry.unit) entry.unit = pq2.unit;
+              applyRemainingQtyRule(entry);
+            }
           } else {
             var key = norm(parsed.raw);
             if (seenAsk[key]) return;
@@ -7681,8 +7904,15 @@
         if (!ask) return;
         if (chosenName) {
           var entry = orderSelectedEntry(chosenName);
-          if (!entry) orderState.selected.push({ name: chosenName, qty: ask.qty || "", note: "", status: statusForRemainingQty(ask.qty || "", "Hết hàng") });
-          else if (ask.qty && !entry.qty) { entry.qty = ask.qty; applyRemainingQtyRule(entry); }
+          if (!entry) {
+            var pq = splitQtyUnit(ask.qty || "");
+            orderState.selected.push({ name: chosenName, qty: pq.hasNum ? pq.qty : (ask.qty || ""), unit: pq.unit || "", note: "", status: statusForRemainingQty(ask.qty || "", "Hết hàng") });
+          } else if (ask.qty && !entry.qty) {
+            var pq3 = splitQtyUnit(ask.qty);
+            entry.qty = pq3.hasNum ? pq3.qty : ask.qty;
+            if (pq3.unit && !entry.unit) entry.unit = pq3.unit;
+            applyRemainingQtyRule(entry);
+          }
           if (orderState.selected.length > 0) orderState.errors.item = "";
           showToast(T("Đã thêm món: ", "Added item: ") + chosenName);
         }
@@ -7743,7 +7973,7 @@
           action: editing ? "updateOrder" : "placeOrder",
           shop: orderState.shop,
           reporter: orderState.personName.trim(),
-          items: orderState.selected.map(function (en) { return { item: en.name, quantity: en.qty.trim(), status: en.status || "Hết hàng", note: (en.note || "").trim() }; }),
+          items: orderState.selected.map(function (en) { return { item: en.name, quantity: composeQty(en), status: en.status || "Hết hàng", note: (en.note || "").trim() }; }),
           note: orderState.note.trim()
         };
         if (editing) {
@@ -7786,7 +8016,7 @@
           shop: orderState.shop,
           personName: orderState.personName,
           selected: orderState.selected.map(function (en) {
-            return { name: en.name, qty: en.qty, note: en.note, status: en.status };
+            return { name: en.name, qty: en.qty, note: en.note, status: en.status, unit: en.unit || "" };
           }),
           note: orderState.note,
           editing: editing ? {
@@ -8306,9 +8536,15 @@
            (mảng object / mảng chuỗi / chuỗi phẩy / đơn một món)
            đều ra đúng từng món như danh sách đang hiện. */
         var items = orderItemsOf(o).map(function (it) {
+          /* Số lượng của đơn gốc là chuỗi tự do ("2 thùng",
+             "5kg"): tách phần số vào ô số lượng và phần đơn vị
+             vào ô chọn đơn vị để sửa riêng từng phần; chuỗi
+             không tách được thì giữ nguyên trong ô số lượng. */
+          var pq = splitQtyUnit(it.quantity || "");
           return {
             name: it.name,
-            qty: it.quantity || "",
+            qty: pq.hasNum ? pq.qty : (it.quantity || ""),
+            unit: pq.unit || "",
             note: it.note || "",
             status: it.status || "Hết hàng"
           };
@@ -9225,13 +9461,18 @@
         if (stock === 0) flag = "Hết hàng";
         return {
           stock: stock, order: order,
+          /* Đơn vị hiệu lực của dòng: đơn vị thành viên đã chọn
+             cho món này (v.unit trong nháp) thắng đơn vị mặc
+             định của bảng (r.unit) — mọi chỗ hiển thị / xuất
+             report đọc c.unit là ra đúng đơn vị đang dùng. */
+          unit: (v && v.unit) ? String(v.unit) : (r ? r.unit : ""),
           orderCents: (order != null && r && r.price != null) ? Math.round(r.price * 100) * order : null,
           flag: flag, counted: stock != null
         };
       }
       function qtyTextFor(r, c) {
         if (c.flag === "Hết hàng") return "0";
-        if (c.stock != null) return numStr(c.stock) + (r.unit ? " " + r.unit : "");
+        if (c.stock != null) return numStr(c.stock) + ((c.unit || r.unit) ? " " + (c.unit || r.unit) : "");
         return "chưa đếm";
       }
 
@@ -9354,8 +9595,9 @@
             if (v == null) return;
             var s = (v && typeof v === "object") ? v.stock : v;
             var o = (v && typeof v === "object") ? v.order : null;
-            if ((s != null && String(s) !== "") || (o != null && String(o) !== "")) {
-              adopted[r.key] = { stock: s != null ? String(s) : "", order: o != null ? String(o) : "" };
+            var u = (v && typeof v === "object" && v.unit) ? String(v.unit) : "";
+            if ((s != null && String(s) !== "") || (o != null && String(o) !== "") || u !== "") {
+              adopted[r.key] = { stock: s != null ? String(s) : "", order: o != null ? String(o) : "", unit: u };
             }
           });
           draftHydrated[listId] = true;
@@ -9832,10 +10074,22 @@
             nm.style.flex = "1";
             nm.style.minWidth = "0";
             nm.appendChild(document.createTextNode(r.name));
-            var sub = "";
-            if (r.unit) sub += " · " + r.unit;
-            if (r.price != null) sub += " · " + money(Math.round(r.price * 100));
-            if (sub) nm.appendChild(el("span", "row-sub", sub));
+            /* Dòng phụ dưới tên món: đơn vị HIỆU LỰC (đơn vị
+               thành viên chọn cho món này nếu có, không thì đơn
+               vị mặc định của bảng) + đơn giá. Đổi đơn vị ở ô
+               chọn bên dưới là dòng này vẽ lại ngay qua
+               refreshSub, không dựng lại cả dòng. */
+            var subSpan = el("span", "row-sub", "");
+            function refreshSub() {
+              var eu = (st.values[r.key] && st.values[r.key].unit) ? String(st.values[r.key].unit) : (r.unit || "");
+              var s2 = "";
+              if (eu) s2 += " · " + eu;
+              if (r.price != null) s2 += " · " + money(Math.round(r.price * 100));
+              subSpan.textContent = s2;
+              subSpan.style.display = s2 ? "" : "none";
+            }
+            refreshSub();
+            nm.appendChild(subSpan);
             top.appendChild(nm);
             if (c.flag) {
               var bd = statusBadge(c.flag);
@@ -9878,6 +10132,28 @@
             });
             lab2.appendChild(inp2);
             inputs.appendChild(lab2);
+            /* Ô chọn ĐƠN VỊ của riêng dòng này, trải hết chiều
+               ngang lưới nhập: mặc định dùng đơn vị của bảng
+               (hiện trong ngoặc), chọn đơn vị khác hoặc tự ghi
+               thì đơn vị đó thay mặc định ở dòng phụ, trong
+               nháp lưu máy chủ và mọi bản xuất (CSV / text /
+               report / ảnh). Đổi đơn vị chạy onRowEdited như
+               gõ số: lưu nháp + cập nhật cờ như thường. */
+            var unitCtl = buildUnitControl({
+              name: r.name,
+              labelText: T("Đơn vị", "Unit"),
+              labelStyle: "margin-top:0;font-size:0.75rem",
+              defaultText: T("Mặc định", "Default") + (r.unit ? " (" + r.unit + ")" : ""),
+              extraValues: r.unit ? [r.unit] : [],
+              get: function () { return (st.values[r.key] && st.values[r.key].unit) || ""; },
+              set: function (v) {
+                if (!st.values[r.key]) st.values[r.key] = { stock: "", order: "" };
+                st.values[r.key].unit = v;
+              },
+              onChange: function () { refreshSub(); onRowEdited(listId, r, li); }
+            });
+            unitCtl.style.gridColumn = "1 / -1";
+            inputs.appendChild(unitCtl);
             li.appendChild(inputs);
             /* Chip số lượng hay dùng ngay dưới mỗi ô số: bấm là
                điền sẵn 1 / 2 / 5 / 10 / 1 thùng thay vì gõ. */
@@ -9992,7 +10268,7 @@
         var totals = totalsOf(listId);
         rowsOf(listId).forEach(function (r) {
           var c = calcOf(listId, r.key);
-          lines.push([r.cat, r.name, r.unit, r.price != null ? r.price.toFixed(2) : "",
+          lines.push([r.cat, r.name, c.unit || r.unit, r.price != null ? r.price.toFixed(2) : "",
             c.stock != null ? numStr(c.stock) : "",
             c.order != null ? numStr(c.order) : "",
             c.orderCents != null ? (c.orderCents / 100).toFixed(2) : "",
@@ -10029,8 +10305,9 @@
           if (!c.counted) return;
           any = true;
           if (c.flag) outCount++;
-          out.push("- " + r.name + T(": còn ", ": on hand ") + numStr(c.stock) + (r.unit ? " " + r.unit : "") +
-            (c.order != null ? T(" · đặt thêm ", " · order ") + numStr(c.order) + (r.unit ? " " + r.unit : "") + (c.orderCents != null ? " (~" + money(c.orderCents) + ")" : "") : "") +
+          var uTxt = c.unit || r.unit || "";
+          out.push("- " + r.name + T(": còn ", ": on hand ") + numStr(c.stock) + (uTxt ? " " + uTxt : "") +
+            (c.order != null ? T(" · đặt thêm ", " · order ") + numStr(c.order) + (uTxt ? " " + uTxt : "") + (c.orderCents != null ? " (~" + money(c.orderCents) + ")" : "") : "") +
             (c.flag ? " · " + statusLabel(c.flag).toUpperCase() : ""));
         });
         if (any) {
