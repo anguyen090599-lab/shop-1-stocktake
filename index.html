@@ -1309,12 +1309,37 @@
       .invoice-block { margin-top: 0.75rem; border-top: 1px solid var(--border); padding-top: 0.75rem; display: flex; flex-direction: column; gap: 0.75rem; }
       .invoice-block .notice-ok { margin: 0; }
       .invoice-block .notice-ok a { color: inherit; font-weight: 700; }
-      /* Kho ảnh invoice đã lưu (Lab) */
+      /* Kho ảnh invoice đã lưu (Lab): mọi thành viên xem lại ảnh
+         cũ ngay trên trang — bấm ảnh thu nhỏ để xem ảnh lớn. */
+      .invoice-archive-note { margin: 0.25rem 0 0; font-size: 0.8125rem; color: var(--dim); line-height: 1.5; }
       .invoice-archive-list { list-style: none; margin: 0.5rem 0 0; padding: 0; }
-      .invoice-archive-list li { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; padding: 0.5rem 0; font-size: 0.875rem; }
+      .invoice-archive-list li { display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 0; font-size: 0.875rem; }
       .invoice-archive-list li + li { border-top: 1px solid var(--border); }
-      .invoice-archive-list .ia-main { min-width: 0; overflow-wrap: anywhere; }
-      .invoice-archive-list .ia-time { color: var(--dim); white-space: nowrap; font-size: 0.8125rem; }
+      .invoice-archive-list .ia-main { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+      .invoice-archive-list .ia-time { color: var(--dim); font-size: 0.8125rem; }
+      .ia-thumb {
+        flex-shrink: 0; width: 4rem; height: 4rem; padding: 0; overflow: hidden; cursor: pointer;
+        border: 1px solid var(--border); border-radius: 0.625rem; background: var(--surface-alt);
+      }
+      .ia-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+      .ia-view-link { font-weight: 700; color: var(--accent); }
+      /* Trình xem ảnh invoice toàn màn hình, ngay trong trang —
+         thành viên không phải rời trang hay đăng nhập Google. */
+      .invoice-viewer { position: fixed; inset: 0; z-index: 110; display: flex; flex-direction: column; background: rgba(16, 14, 12, 0.94); }
+      .invoice-viewer[hidden] { display: none; }
+      .invoice-viewer-bar {
+        display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+        padding: calc(0.625rem + env(safe-area-inset-top, 0px)) 1rem 0.625rem; color: #fff;
+      }
+      .invoice-viewer-cap { font-size: 0.875rem; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+      .invoice-viewer-close {
+        flex-shrink: 0; border: none; border-radius: 9999px; background: rgba(255, 255, 255, 0.16); color: #fff;
+        width: 2.5rem; height: 2.5rem; min-height: 2.5rem; font-size: 1.125rem; font-weight: 700; line-height: 1;
+      }
+      .invoice-viewer-body { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 0.5rem 1rem; }
+      .invoice-viewer-body img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 0.5rem; }
+      .invoice-viewer-foot { padding: 0.625rem 1rem calc(0.875rem + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); text-align: center; }
+      .invoice-viewer-foot a { color: #fff; font-weight: 700; font-size: 0.9375rem; }
 
       /* ---------- Biểu đồ lưu chuyển hàng (Lab) ---------- */
       .chart-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.25rem; }
@@ -11317,8 +11342,8 @@
         s2.id = "invoiceSection";
         s2.appendChild(el("div", "section-head")).appendChild(el("h2", null, T("Lưu ảnh invoice", "Invoice photo archive")));
         s2.appendChild(el("p", "lab-note", T(
-          "Chụp hoặc chọn ảnh invoice trong album mỗi khi hàng tới rồi lưu vào kho dữ liệu để sau này đối chiếu với đơn và lượt chuyển. Ảnh chỉ được lưu làm dữ liệu — không gửi thông báo cho Andy.",
-          "Take a photo of each invoice or pick one from your album when goods arrive and save it to the data archive for later cross-checking against orders and transfers. Photos are kept as data only — no notification is sent to Andy.")));
+          "Chụp hoặc chọn ảnh invoice trong album mỗi khi hàng tới rồi lưu vào kho dữ liệu để sau này đối chiếu với đơn và lượt chuyển. Ảnh chỉ được lưu làm dữ liệu — không gửi thông báo cho Andy. Mọi thành viên đều xem lại được các ảnh invoice đã lưu ở cuối mục này.",
+          "Take a photo of each invoice or pick one from your album when goods arrive and save it to the data archive for later cross-checking against orders and transfers. Photos are kept as data only — no notification is sent to Andy. Every member can view previously saved invoice photos at the bottom of this section.")));
         var tools = el("div", "card spot-card");
         var row = el("div", "tool-row");
         row.style.gridTemplateColumns = "1fr";
@@ -11396,27 +11421,56 @@
         inv.appendChild(sendBtn);
         /* Toàn bộ invoice trong kho dữ liệu: danh sách máy chủ trả
            về gộp với invoice vừa lưu trong phiên này — đúng kho mà
-           các report dùng để đối chiếu. */
+           các report dùng để đối chiếu. Mỗi invoice hiện ẢNH THU
+           NHỎ ngay trong danh sách để MỌI thành viên xem lại ảnh
+           cũ ngay trên trang (link Drive gốc là trang xem của
+           Drive, không nhúng trực tiếp làm ảnh được nên phải đổi
+           sang link ảnh của Drive — xem invoiceThumbUrl); bấm vào
+           ảnh mở trình xem ảnh lớn trong trang, không cần đăng
+           nhập Google. Ảnh nào tải không được thì ẩn ô ảnh, vẫn
+           còn link chữ mở kho Drive như cũ. */
         var savedInvoices = allInvoices();
         if (savedInvoices.length > 0) {
-          var archTitle = el("span", "field-label", T("Kho invoice đã lưu", "Saved invoices"));
+          var archTitle = el("span", "field-label", T("Kho invoice đã lưu — ai cũng xem được", "Saved invoices — everyone can view these"));
           archTitle.style.marginTop = "0.25rem";
           inv.appendChild(archTitle);
+          inv.appendChild(el("p", "invoice-archive-note", T(
+            "Mọi thành viên đều xem lại được ảnh invoice cũ ngay trên trang, không cần đăng nhập Google — bấm vào ảnh thu nhỏ để xem ảnh lớn.",
+            "Every member can view previously saved invoice photos right on this page, no Google sign-in needed — tap a thumbnail to see the full-size photo.")));
           var archList = el("ul", "invoice-archive-list");
           savedInvoices.slice().reverse().forEach(function (a) {
             var li = el("li");
+            var thumbUrl = invoiceThumbUrl(a.url);
+            if (thumbUrl) {
+              var thumbBtn = el("button", "ia-thumb");
+              thumbBtn.type = "button";
+              thumbBtn.setAttribute("aria-label", T("Xem ảnh invoice — ", "View invoice photo — ") + invoiceDeliveryLabel(a.delivery || "Khác"));
+              var timg = el("img");
+              timg.src = thumbUrl;
+              timg.alt = "";
+              timg.loading = "lazy";
+              timg.addEventListener("error", function () { thumbBtn.hidden = true; });
+              thumbBtn.appendChild(timg);
+              thumbBtn.addEventListener("click", function () { openInvoiceViewer(a); });
+              li.appendChild(thumbBtn);
+            }
             var main = el("span", "ia-main");
-            main.textContent = invoiceDeliveryLabel(a.delivery) + (a.reporter ? " · " + a.reporter : "");
+            main.appendChild(document.createTextNode(invoiceDeliveryLabel(a.delivery || "Khác")));
+            var metaParts = [];
+            if (a.reporter) metaParts.push(a.reporter);
+            if (a.timeText) metaParts.push(a.timeText);
+            if (metaParts.length) {
+              main.appendChild(document.createElement("br"));
+              main.appendChild(el("span", "ia-time tnum", metaParts.join(" · ")));
+            }
             if (a.url) {
-              main.appendChild(document.createTextNode(" · "));
-              var link = el("a", null, T("Xem ảnh", "View photo"));
-              link.href = a.url;
-              link.target = "_blank";
-              link.rel = "noopener";
-              main.appendChild(link);
+              main.appendChild(document.createElement("br"));
+              var vlink = el("a", "ia-view-link", T("Xem ảnh lớn", "View full-size photo"));
+              vlink.href = a.url;
+              vlink.addEventListener("click", function (ev) { ev.preventDefault(); openInvoiceViewer(a); });
+              main.appendChild(vlink);
             }
             li.appendChild(main);
-            li.appendChild(el("span", "ia-time tnum", a.timeText || ""));
             archList.appendChild(li);
           });
           inv.appendChild(archList);
@@ -12361,6 +12415,99 @@
         if (v === "Thứ 6 — Hàng Sydney") return T("Thứ 6 — Hàng Sydney", "Fri — Sydney goods");
         return T("Khác", "Other");
       }
+      /* Link máy chủ trả cho mỗi invoice là link TRANG XEM của
+         Drive (…/file/d/<id>/view) — mở ra trang Drive, không
+         nhúng làm <img> được và thành viên mở ra dễ vướng màn
+         hình đăng nhập Google. File đã chia sẻ "ai có link thì
+         xem" nên Drive còn hai link ẢNH trực tiếp theo id file:
+         thumbnail (ảnh thu nhỏ) và uc?export=view (ảnh gốc) —
+         cả hai tải được không cần đăng nhập, dùng để mọi thành
+         viên xem ảnh invoice cũ ngay trên trang. Link nào không
+         phải link Drive thì dùng nguyên như link ảnh (nếu là
+         http(s)), không phải link ảnh thì thôi. */
+      function invoiceDriveId(url) {
+        if (!url || typeof url !== "string") return "";
+        var m = url.match(/\/file\/d\/([A-Za-z0-9_-]+)/)
+          || url.match(/[?&]id=([A-Za-z0-9_-]+)/)
+          || url.match(/\/d\/([A-Za-z0-9_-]+)/);
+        return m ? m[1] : "";
+      }
+      function invoiceThumbUrl(url) {
+        var id = invoiceDriveId(url);
+        if (id) return "https://drive.google.com/thumbnail?id=" + id + "&sz=w400";
+        return msgImageUrl(url || "");
+      }
+      function invoiceFullUrl(url) {
+        var id = invoiceDriveId(url);
+        if (id) return "https://drive.google.com/uc?export=view&id=" + id;
+        return msgImageUrl(url || "");
+      }
+      /* Trình xem ảnh invoice lớn, dựng một lần rồi dùng lại:
+         ảnh lớn + chú thích đợt hàng / người lưu / giờ lưu, nút
+         đóng (và phím Esc / bấm ra ngoài ảnh), kèm link mở file
+         gốc trong Drive cho ai cần. */
+      function closeInvoiceViewer() {
+        var v = document.getElementById("invoiceViewer");
+        if (v) v.hidden = true;
+        document.body.style.overflow = "";
+        document.removeEventListener("keydown", invoiceViewerEsc);
+      }
+      function invoiceViewerEsc(ev) {
+        if (ev.key === "Escape") closeInvoiceViewer();
+      }
+      function openInvoiceViewer(inv) {
+        if (!inv || !inv.url) return;
+        var v = document.getElementById("invoiceViewer");
+        if (!v) {
+          v = el("div", "invoice-viewer");
+          v.id = "invoiceViewer";
+          v.setAttribute("role", "dialog");
+          v.setAttribute("aria-modal", "true");
+          var bar = el("div", "invoice-viewer-bar");
+          var cap = el("span", "invoice-viewer-cap");
+          cap.id = "invoiceViewerCap";
+          bar.appendChild(cap);
+          var closeBtn = el("button", "invoice-viewer-close", "✕");
+          closeBtn.type = "button";
+          closeBtn.id = "invoiceViewerClose";
+          closeBtn.setAttribute("aria-label", T("Đóng", "Close"));
+          closeBtn.addEventListener("click", closeInvoiceViewer);
+          bar.appendChild(closeBtn);
+          v.appendChild(bar);
+          var body = el("div", "invoice-viewer-body");
+          var big = el("img");
+          big.id = "invoiceViewerImg";
+          body.appendChild(big);
+          body.addEventListener("click", function (ev) { if (ev.target === body) closeInvoiceViewer(); });
+          v.appendChild(body);
+          var foot = el("div", "invoice-viewer-foot");
+          var dlink = el("a", null, T("Mở file gốc trong Google Drive", "Open the original file in Google Drive"));
+          dlink.id = "invoiceViewerDrive";
+          dlink.target = "_blank";
+          dlink.rel = "noopener";
+          foot.appendChild(dlink);
+          v.appendChild(foot);
+          document.body.appendChild(v);
+        }
+        var capEl = document.getElementById("invoiceViewerCap");
+        var parts = [invoiceDeliveryLabel(inv.delivery || "Khác")];
+        if (inv.reporter) parts.push(inv.reporter);
+        if (inv.timeText) parts.push(inv.timeText);
+        if (capEl) capEl.textContent = parts.join(" · ");
+        var imgEl = document.getElementById("invoiceViewerImg");
+        if (imgEl) {
+          imgEl.src = invoiceFullUrl(inv.url) || inv.url;
+          imgEl.alt = T("Ảnh invoice — ", "Invoice photo — ") + invoiceDeliveryLabel(inv.delivery || "Khác");
+        }
+        var dl = document.getElementById("invoiceViewerDrive");
+        if (dl) dl.href = inv.url;
+        var cb = document.getElementById("invoiceViewerClose");
+        if (cb) cb.setAttribute("aria-label", T("Đóng", "Close"));
+        if (dl) dl.textContent = T("Mở file gốc trong Google Drive", "Open the original file in Google Drive");
+        v.hidden = false;
+        document.body.style.overflow = "hidden";
+        document.addEventListener("keydown", invoiceViewerEsc);
+      }
       function openInvoiceCamera() {
         var input = document.getElementById("invoiceFile");
         if (input) input.click();
@@ -12461,8 +12608,10 @@
           box.appendChild(document.createTextNode(" "));
           var a = el("a", null, T("Xem ảnh", "View photo"));
           a.href = s.url;
-          a.target = "_blank";
-          a.rel = "noopener";
+          a.addEventListener("click", function (ev) {
+            ev.preventDefault();
+            openInvoiceViewer({ delivery: s.delivery, reporter: s.reporter, url: s.url, timeText: "" });
+          });
           box.appendChild(a);
         }
         return box;
