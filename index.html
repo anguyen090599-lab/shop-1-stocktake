@@ -602,13 +602,20 @@
          Hết hàng / Sắp hết (trước đây tên category cũng đỏ đậm
          --accent-strong y như chữ của nhãn Hết hàng). */
       .cat-group-head { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+      /* Tiêu đề category phải NHỎ và MỜ hơn hẳn tên món (Andy,
+         2026-12-14: font cũ gần bằng tên món nên đọc nhầm nhóm
+         thành món): chữ nhỏ 0.8125rem, giãn chữ rộng, màu xám
+         --dim — màu nhận diện nhóm chỉ nằm ở ô icon. Tên món ở
+         mọi danh sách (0.9375–1rem, đậm 700) luôn là chữ to và
+         đậm nhất trong nhóm. */
       .cat-group-name {
-        font-family: var(--font-display); font-weight: 800; color: var(--text);
-        text-transform: uppercase; letter-spacing: 0.045em;
+        font-family: var(--font-display); font-weight: 700; color: var(--dim);
+        text-transform: uppercase; letter-spacing: 0.09em;
+        font-size: 0.8125rem; line-height: 1.3;
       }
       .cat-group-count {
         margin-left: auto; border-radius: 9999px; background: var(--surface-alt);
-        color: var(--text); padding: 0.125rem 0.5625rem;
+        color: var(--dim); padding: 0.125rem 0.5625rem;
         font-size: 0.6875rem; font-weight: 800; white-space: nowrap;
       }
       /* Hàng đang thiếu: mỗi category là một khối riêng có dải tiêu đề. */
@@ -621,12 +628,14 @@
         padding: 0.5625rem 1rem; background: var(--surface-alt);
         border-bottom: 1px solid var(--border);
       }
-      .shortage-cat-group .cat-group-name { font-size: 1rem; }
+      .shortage-cat-group .cat-group-name { font-size: 0.8125rem; }
       .shortage-cat-group .cat-group-count { background: var(--surface); }
       .shortage-cat-group .shortage-list { border: none; border-radius: 0; }
-      /* Tiêu đề category nhỏ bên trong một đơn / một lượt chuyển. */
-      .cat-group-head.in-entry { margin-top: 0.625rem; }
-      .cat-group-head.in-entry .cat-group-name { font-size: 0.8125rem; }
+      /* Tiêu đề category nhỏ bên trong một đơn / một lượt chuyển:
+         giãn cách rõ phía trên mỗi nhóm và chữ nhỏ hẳn so với tên
+         món 0.9375rem trong gạch đầu dòng bên dưới. */
+      .cat-group-head.in-entry { margin-top: 1rem; }
+      .cat-group-head.in-entry .cat-group-name { font-size: 0.6875rem; }
       .cat-group-head.in-entry .cat-group-count { margin-left: 0; }
       /* Gạch đầu dòng ngoài khối shop (lượt chuyển) dùng màu nhấn chung
          thay cho màu riêng của shop; trong khối shop vẫn giữ màu shop. */
@@ -834,7 +843,7 @@
       .item-list .cat-group-head {
         padding: 0.5625rem 0.75rem; background: var(--surface-alt);
       }
-      .item-list .cat-group-head .cat-group-name { font-size: 0.9375rem; }
+      .item-list .cat-group-head .cat-group-name { font-size: 0.75rem; }
       /* Dòng đếm kết quả khi đang tìm / đang xem một nhóm hàng. */
       .picker-count-line {
         margin: 0; padding: 0.625rem 0.75rem 0.25rem;
@@ -1016,7 +1025,7 @@
       .totals-bar .t-label { font-size: 0.875rem; color: var(--dim); }
       .totals-bar .t-value { font-size: 1.125rem; font-weight: 800; color: var(--accent); }
       .group-card { overflow: hidden; border: 1px solid var(--border); border-radius: 0.75rem; background: var(--surface); }
-      .group-card h3 { background: var(--surface-alt); padding: 0.5rem 1rem; font-size: 0.9375rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.045em; margin: 0; }
+      .group-card h3 { background: var(--surface-alt); padding: 0.625rem 1rem; font-size: 0.75rem; font-weight: 700; color: var(--dim); text-transform: uppercase; letter-spacing: 0.09em; margin: 0; }
       .group-card ul { list-style: none; margin: 0; padding: 0 1rem; }
       .group-card li { padding: 0.75rem 0; }
       .group-card li + li { border-top: 1px solid var(--border); }
@@ -2183,7 +2192,7 @@
     <script>
       "use strict";
       /* ================= Data (baked at build time) ================= */
-      var DATA = {"STOCKTAKE_LISTS":[{"id":"sydney","label":"Sydney Food Service","tabNote":"file 07/12/2026","total":51,"groups":[{"cat":"Dry Goods & Seasoning","items":[{"name":"LOBO BBQ Pork Mix 100x1","unit":"box","price":252,"catalog":"Lobo Roast Pork Seasoning 100g"},{"name":"Manila NAM Powder Mix 30x1","unit":"pkt","price":141,"catalog":"Manila Nam Seasoning Mix Powder 350g"},{"name":"O HARVEST Jasmine Rice 20kg","unit":"bag","price":47,"catalog":"COMBODIA JASMINE RICE 20KG"},{"name":"Chicken powder 375g","unit":"bag","price":null,"catalog":null},{"name":"Lion Rice Paper","unit":"pkt","price":4.1,"catalog":null}]},{"cat":"Sauce","items":[{"name":"Healthy Boy Thin Soy Sauce","unit":"bot","price":22.5,"catalog":"Healthy Boy Thin Soy Sauce 4.5L"},{"name":"PK Laksa Paste 454g (24)","unit":"bot","price":4.8,"catalog":"Porkwan Laksa Paste 454g"},{"name":"Tiparos Fish Sauce 750ml","unit":"bot","price":3.2,"catalog":null},{"name":"ABC sauce","unit":"bot","price":null,"catalog":"ABC sauce"},{"name":"Maggi","unit":"bot","price":null,"catalog":"Maggi"},{"name":"Squid fish sauce","unit":"tin","price":null,"catalog":"Squid Fish Sauce 4.5L"},{"name":"Oyster Sauce","unit":"tin","price":null,"catalog":"Lee Kum Kee Panda Oyster Sauce 2.27kg"},{"name":"Hoi Sin Sauce","unit":"tin","price":null,"catalog":"Lee Kum Kee Hoi Sin Sauce 2.27kg"},{"name":"Chilli sauce","unit":"bot","price":null,"catalog":"CHIN-SU Chili sauce 1kg"},{"name":"Tomyum paste","unit":"bot","price":null,"catalog":"Tom Yum paste"},{"name":"Maesri Red Curry 1kg","unit":"bag","price":10.2,"catalog":"red curry paste"},{"name":"LKK Premium Soy 1.75L","unit":"dr","price":11.5,"catalog":"Lee Kum Kee Premium Soy Sauce 1.75L"},{"name":"LKK Dark Premium Soy 1.75L","unit":"dr","price":13.5,"catalog":"Lee Kum Kee Premium Dark Soy Sauce 1.75L"}]},{"cat":"Noodles","items":[{"name":"Rice Noodle - Blue Pkt (20)","unit":"pkt","price":76,"catalog":null},{"name":"Rice Noodle - Green Pkt (20)","unit":"pkt","price":null,"catalog":null},{"name":"Vermicelli","unit":"pkt","price":null,"catalog":null},{"name":"Egg Noodle 1kg","unit":"pkt","price":7.4,"catalog":"Mc Fresh Egg Noodles (Thin) 1kg"}]},{"cat":"Frozen","items":[{"name":"Fresh Peeled Garlic 1kg","unit":"kg","price":6,"catalog":"Garlic Peeled 1kg Bag"},{"name":"Veg Springroll","unit":"pkt","price":null,"catalog":"Veg spring rolls"},{"name":"Shrimp & Crab Springroll 20x1","unit":"pkt","price":9,"catalog":"Seafood spring rolls"},{"name":"TYJ Spring Roll 8.5\" 40x250g","unit":"pkt","price":2.5,"catalog":"Spring Home Tyj Spring Roll Pastry (No Egg) 8.5' 2"},{"name":"Wonton Wrapper 2kg","unit":"pkt","price":6.2,"catalog":"Wonton wrapper"},{"name":"Frozen Lemongrass Mince 500g","unit":"pkt","price":3.6,"catalog":"FROZEN LEMONGRASS MINCE 1KG"},{"name":"Frozen ginger 1kg","unit":"pkt","price":null,"catalog":null}]},{"cat":"Vegetables","items":[{"name":"Fresh Coriander w Root","unit":"bch","price":12,"catalog":"FRESH CORIANDER"},{"name":"Big Chilli (L)","unit":"kg","price":9,"catalog":"Red chilli"},{"name":"Carrot size L - Grade A 20kg","unit":"bag","price":45,"catalog":"Carrot"},{"name":"Broccoli A (BOX)","unit":"box","price":30,"catalog":"BROCCOLI"},{"name":"Chinese Cabbage","unit":"pc","price":4.2,"catalog":"Wombok"},{"name":"Shallots","unit":"pc","price":2,"catalog":null},{"name":"White Radish - Bch","unit":"bch","price":4.8,"catalog":"Daikon radish"},{"name":"Choy Sum (L)","unit":"pc","price":1.5,"catalog":"Choy Sum"},{"name":"Lebanese Cucumber (BOX)","unit":"box","price":55,"catalog":"Cucumber"},{"name":"Lemon - Thin Skin - BOX","unit":"box","price":95,"catalog":"Lemon"},{"name":"Big Red Onion","unit":"kg","price":3.4,"catalog":"Red onion"},{"name":"Brown Onion 20kg - Big","unit":"bag","price":38,"catalog":"Brown onion"}]},{"cat":"Other","items":[{"name":"Eggs 15 dozen - 700g","unit":"box","price":75,"catalog":"Egg carton"},{"name":"Kara Coconut Cream 1L","unit":"pc","price":5.9,"catalog":"Kara Coconut Cream 1L"},{"name":"Black fungus","unit":"","price":null,"catalog":"Dried Sliced Kikurage Fungus 2mm 1kg"},{"name":"Shitake mushroom","unit":"","price":null,"catalog":"DRIED MUSHROOM 1KG"},{"name":"Dried onion","unit":"bag","price":null,"catalog":null},{"name":"TOFU","unit":"pkt","price":4.9,"catalog":"Soya King Fine Tofu 835g"},{"name":"Blue chuck","unit":"","price":null,"catalog":null},{"name":"Paper bag for springroll","unit":"","price":null,"catalog":null},{"name":"Rock sugar 25","unit":"box","price":null,"catalog":"South Word Rock Sugar Yellow Lump 454g"},{"name":"Pepper","unit":"","price":null,"catalog":"Ground black pepper"}]}]},{"id":"packaging","label":"Packaging & Cleaning","tabNote":"file packaging check list","total":26,"groups":[{"cat":"Packaging","items":[{"name":"1,050ml Plastic Bowl Black [50pcs x 8packs]","unit":"box","price":50,"catalog":"1050ml Black Plastic Bowl"},{"name":"Clamshell Sugarcane 9X6X3\" [200pcs]","unit":"box","price":40,"catalog":"Clamshell Sugarcane 200pcs"},{"name":"Lid For 950 & 1,050ml Plastic Bowl [50pcs x 8packs]","unit":"box","price":26.2,"catalog":"Lid for 1050ml Bowl"},{"name":"25oz Plastic Round Container Base","unit":"box","price":null,"catalog":"25oz Plastic Round Container Base"},{"name":"Lid for 8-30oz Plastic Round Container","unit":"box","price":null,"catalog":"Lid for 8-30oz Plastic Round Container"},{"name":"Reusable Plastic Carry Bag Medium Printed [9.5kg]","unit":"box","price":28,"catalog":"Plastic Carry Bag Medium"},{"name":"2oz Sauce Cup With Hinged Lid [1,000pcs]","unit":"box","price":45,"catalog":"Sauce container 2oz, 35ml"},{"name":"Cling 45cm Wrap","unit":"each","price":28.5,"catalog":"Cling 45cm Wrap"},{"name":"Kraft Catering Tray Lid - Large PET Windows","unit":"box","price":67.9,"catalog":"Kraft Catering Tray Lid - Large PET Windows"},{"name":"Plastic Carry Bag Large 9.5kg","unit":"box","price":28.5,"catalog":"Plastic Carry Bag Large 9.5kg"},{"name":"Plastic Clear Clamshell - Large 210x148x46mm","unit":"box","price":97,"catalog":"Plastic Clear Clamshell - Large 210x148x46mm"},{"name":"Produce Bag Large 6 rolls","unit":"roll","price":42,"catalog":"Produce Bag Large 6 rolls"},{"name":"Wipes - Blue","unit":"roll","price":15,"catalog":"Wipes - Blue"},{"name":"24cm Bamboo chopsticks with Cover (Round)","unit":"box","price":59,"catalog":"24cm Bamboo chopsticks with Cover (Round)"},{"name":"2-PLY 1/8 FOLD Luncheon Napkin White","unit":"box","price":36,"catalog":"2-PLY 1/8 FOLD Luncheon Napkin White"},{"name":"Sugarcane Chinese Soup Spoon","unit":"box","price":48,"catalog":"Sugarcane Chinese Soup Spoon"},{"name":"Paper Bag Brown 178x165mm","unit":"bag","price":9.5,"catalog":"Paper Bag Brown 178x165mm"},{"name":"Vinyl Gloves Powder Free Large - Clear","unit":"box","price":28,"catalog":"Vinyl Gloves Powder Free Large - Clear"},{"name":"Thermal Rolls 80x80mm (50pcs)","unit":"roll","price":null,"catalog":"Thermal Rolls 80x80mm (50pcs)"}]},{"cat":"Cleaning","items":[{"name":"Food Grade Sanitiser 5L","unit":"bottle","price":16,"catalog":"Sanitiser Food Grade - 5L"},{"name":"Spray Bottle HDPE 950ml Complete K6 Surface Sanitiser","unit":"ea","price":6.5,"catalog":"Spray Bottle HDPE 950ml Complete K6 Surface Sanitiser"},{"name":"Eco Drop Premium Dishwashing Liquid 20L","unit":"drum","price":30,"catalog":"Eco Drop Premium Dishwashing Liquid 20L"},{"name":"Floor Cleaner 5L","unit":"bottle","price":11.5,"catalog":"Floor Cleaner 5L"},{"name":"Interleaved Paper Towel 1PLY Medium 24X24cm [16PACKS]","unit":"box","price":35,"catalog":"Interleaved Towel 1 Ply Medium"},{"name":"Fork","unit":"box","price":null,"catalog":null},{"name":"Bin liner","unit":"box","price":null,"catalog":"Extra Heavy Duty Bin Liner Black 82L"}]}]}],"CATALOG":{"Catering":["Brioche sliders","Kewpie mayo","mini banh mi","Sweet chilli sauce"],"Cleaning / Operating Supplies":["Dishwashing Machine Detergent 15L (K5)","Dishwashing Powder Detergent 4KG","Eco Drop Premium Dishwashing Liquid 20L","Floor Cleaner 5L","Floor Cleaner Pink - 5L","Hand Soap 5L","Interleaved Towel 1 Ply Medium","Morning Fresh","Paper towel","Rapid Reflection Glass Cleaner 5L","Rinse Aid 5L K6","Rinse Free Sanitiser 5L","Sanitiser Food Grade - 5L","Spray Bottle HDPE 950ml Complete K6 Surface Sanitiser","Talc Fresh Disinfectant 5L","Window Cleaner - 5L"],"Coffee Items":["12oz coffee cups","16oz coffee cup","8oz coffee cups","Almond milk","black white coffee beans","Caramel syrup","Chai powder","Decafe coffee ground","Earl grey tea bags","english breakfast tea bag","espresso cup lids","espresso take away cups","Green tea bags","Hazelnut syrup","lactose free milk","oat milk","Peppermint tea bags","soy milk","take away coffee cup lids","vanilla syrup"],"Cooked Meat":["Bbq chicken COOKED","Cooked Beef brisket","Crispy pork COOKED","Lemongrass beef cooked","Pork boiled"],"Drinks":["Coke can","coke zero can","lemonade can","solo can","sparkling water","sunkist can","water"],"Freezer":["Bao bun","FROZEN LEMONGRASS MINCE 1KG","Frozen Whole Ginger 1kg","Hui Egg Wonton Pastry 2kg","Pork spring rolls","Prawn cooked","Prawn raw","Seafood spring rolls","Spring Home Tyj Spring Roll Pastry (No Egg) 8.5' 2","Veg spring rolls","Wonton wrapper"],"Grocery":["Avocado","BEAN SPROUT","Bread","BROCCOLI","Brown onion","Butter","Carrot","Choy Sum","CORIANDAR 12PCS/DOZEN","corn flour","Cucumber","Daikon radish","Egg carton","FRESH CORIANDER","Full cream Milk","Garlic Peeled 1kg Bag","Ground black pepper","Healthy Boy Thin Soy Sauce 4.5L","Honey","Iceberg lettuce","Kara Coconut Cream 1L","Lee Kum Kee Hoi Sin Sauce 2.27kg","Lee Kum Kee Panda Oyster Sauce 2.27kg","Lee Kum Kee Premium Dark Soy Sauce 1.75L","Lee Kum Kee Premium Soy Sauce 1.75L","Lemon","Lion Rice Paper (Square) 375g","Lion Rice Paper 22cm (Round) 375g","Maggi","Manila Nam Seasoning Mix Powder 350g","Mc Fresh Egg Noodles (Thin) 1kg","Mint","Mushrooms","oil","Peanut butter crunchy","Peanut butter smooth","Pork belly RAW","Pork mince","Porkwan Laksa Paste 454g","Raw sugar","Red chilli","Red onion","Salt","Sesame Oil","skim milk","SKYLUCK CINNAMON 1KG","South Word Rock Sugar Yellow Lump 454g","Soya King Fine Tofu 835g","Spring onion","Tomato","White vinegar","Wombok"],"Meat / Protein":["Bbq chicken","Beef brisket","Beef Marrow bone","Beef shin","Beef soup bone","CHICKEN BREAST FILLET(FRESH) SINGLE","Chicken liver","CHICKEN MARYLAND FILLET S/ON (FRESH)","Lemongrass beef raw","Topside beef"],"Noodle / Dry Goods":["ABC sauce","Ajinomoto Msg 1kg","Cardamom","Chilli flake","Chilli powder","CHIN-SU Chili sauce 1kg","COMBODIA JASMINE RICE 20KG","Cong Thanh Hu Tieu Sai Gon Stir Fry Noodles 1Kg","Cong Thanh Pho Tuoi Sai Gon Rice Noodles 1Kg","Coriander seed","DRIED MUSHROOM 1KG","Dried Sliced Kikurage Fungus 2mm 1kg","Dried Star Aniseed 1kg","Gc Vietnamese Vermicelli (Red) 900g","Lobo Roast Pork Seasoning 100g","MSG 25kg","red curry paste","Squid Fish Sauce 4.5L"],"Packaging":["1050ml Black Plastic Bowl","2-PLY 1/8 FOLD Luncheon Napkin White","24cm Bamboo chopsticks with Cover (Round)","25oz Plastic Round Container Base","44cm Cooking Foil","Brown Catering Tray - Large 50mm High","Brown Catering Tray - Medium 50mm High","Brown Catering Tray - Small 50mm High","Clamshell Sugarcane 200pcs","Clamshell Sugarcane 250pcs","Cling 45cm Wrap","Extra Heavy Duty Bin Liner Black 82L","Kraft Catering Tray Lid - Large PET Windows","Kraft Catering Tray Lid - Medium PET Windows","Kraft Catering Tray Lid- Small PET Windows","Lid for 1050ml Bowl","Lid for 8-30oz Plastic Round Container","Paper Bag Brown 178x165mm","Paper Straw Regular – Plain White","Plastic Carry Bag Large 9.5kg","Plastic Carry Bag Medium","Plastic Clear Clamshell - Large 210x148x46mm","Produce Bag Large 6 rolls","Produce Roll Bag Heavy Duty Medium","Sauce container 2oz, 35ml","Sugarcane Chinese Soup Spoon","Thermal Rolls 80x80mm (50pcs)","Vinyl Gloves Powder Free Large - Clear","Vinyl Gloves Powder Free Medium - Clear","Wipes - Blue","Wooden Fork 160mm (2,000pcs)"],"Prepared Items":["Dumplings (wonton soup)","Fried onion","green onion oil","Laksa Spices","Minced garlic","pho broth","Pork Broth"],"Salad Bar":["Pate","Pickled carrot"],"Sauce / Pickle":["Bahn mi soy sauce","Chilli oil","Egg noodle sauce","Fried rice sauce","Peanut sauce","Stir fry noodles sauce","Tom Yum paste","Vietnamese dressing"]},"PEOPLE":["Andy","Son","Thông","Lập","Hiền","Ngọc"]};
+      var DATA = {"STOCKTAKE_LISTS":[{"id":"sydney","label":"Sydney Food Service","tabNote":"file 07/12/2026","total":51,"groups":[{"cat":"Dry Goods & Seasoning","items":[{"name":"LOBO BBQ Pork Mix 100x1","unit":"box","price":252,"catalog":"Lobo Roast Pork Seasoning 100g"},{"name":"Manila NAM Powder Mix 30x1","unit":"pkt","price":141,"catalog":"Manila Nam Seasoning Mix Powder 350g"},{"name":"O HARVEST Jasmine Rice 20kg","unit":"bag","price":47,"catalog":"COMBODIA JASMINE RICE 20KG"},{"name":"Chicken powder 375g","unit":"bag","price":null,"catalog":null},{"name":"Lion Rice Paper","unit":"pkt","price":4.1,"catalog":null}]},{"cat":"Sauce","items":[{"name":"Healthy Boy Thin Soy Sauce","unit":"bot","price":22.5,"catalog":"Healthy Boy Thin Soy Sauce 4.5L"},{"name":"PK Laksa Paste 454g (24)","unit":"bot","price":4.8,"catalog":"Porkwan Laksa Paste 454g"},{"name":"Tiparos Fish Sauce 750ml","unit":"bot","price":3.2,"catalog":null},{"name":"ABC sauce","unit":"bot","price":null,"catalog":"ABC sauce"},{"name":"Maggi","unit":"bot","price":null,"catalog":"Maggi"},{"name":"Squid fish sauce","unit":"tin","price":null,"catalog":"Squid Fish Sauce 4.5L"},{"name":"Oyster Sauce","unit":"tin","price":null,"catalog":"Lee Kum Kee Panda Oyster Sauce 2.27kg"},{"name":"Hoi Sin Sauce","unit":"tin","price":null,"catalog":"Lee Kum Kee Hoi Sin Sauce 2.27kg"},{"name":"Chilli sauce","unit":"bot","price":null,"catalog":"CHIN-SU Chili sauce 1kg"},{"name":"Tomyum paste","unit":"bot","price":null,"catalog":"Tom Yum paste"},{"name":"Maesri Red Curry 1kg","unit":"bag","price":10.2,"catalog":"red curry paste"},{"name":"LKK Premium Soy 1.75L","unit":"dr","price":11.5,"catalog":"Lee Kum Kee Premium Soy Sauce 1.75L"},{"name":"LKK Dark Premium Soy 1.75L","unit":"dr","price":13.5,"catalog":"Lee Kum Kee Premium Dark Soy Sauce 1.75L"}]},{"cat":"Noodles","items":[{"name":"Rice Noodle - Blue Pkt (20)","unit":"pkt","price":76,"catalog":null},{"name":"Rice Noodle - Green Pkt (20)","unit":"pkt","price":null,"catalog":null},{"name":"Vermicelli","unit":"pkt","price":null,"catalog":null},{"name":"Egg Noodle 1kg","unit":"pkt","price":7.4,"catalog":"Mc Fresh Egg Noodles (Thin) 1kg"}]},{"cat":"Frozen","items":[{"name":"Fresh Peeled Garlic 1kg","unit":"kg","price":6,"catalog":"Garlic Peeled 1kg Bag"},{"name":"Veg Springroll","unit":"pkt","price":null,"catalog":"Veg spring rolls"},{"name":"Shrimp & Crab Springroll 20x1","unit":"pkt","price":9,"catalog":"Seafood spring rolls"},{"name":"TYJ Spring Roll 8.5\" 40x250g","unit":"pkt","price":2.5,"catalog":"Spring Home Tyj Spring Roll Pastry (No Egg) 8.5' 2"},{"name":"Wonton Wrapper 2kg","unit":"pkt","price":6.2,"catalog":"Wonton wrapper"},{"name":"Frozen Lemongrass Mince 500g","unit":"pkt","price":3.6,"catalog":"FROZEN LEMONGRASS MINCE 1KG"},{"name":"Frozen ginger 1kg","unit":"pkt","price":null,"catalog":null}]},{"cat":"Vegetables","items":[{"name":"Fresh Coriander w Root","unit":"bch","price":12,"catalog":"FRESH CORIANDER"},{"name":"Big Chilli (L)","unit":"kg","price":9,"catalog":"Red chilli"},{"name":"Carrot size L - Grade A 20kg","unit":"bag","price":45,"catalog":"Carrot"},{"name":"Broccoli A (BOX)","unit":"box","price":30,"catalog":"BROCCOLI"},{"name":"Chinese Cabbage","unit":"pc","price":4.2,"catalog":"Wombok"},{"name":"Shallots","unit":"pc","price":2,"catalog":null},{"name":"White Radish - Bch","unit":"bch","price":4.8,"catalog":"Daikon radish"},{"name":"Choy Sum (L)","unit":"pc","price":1.5,"catalog":"Choy Sum"},{"name":"Lebanese Cucumber (BOX)","unit":"box","price":55,"catalog":"Cucumber"},{"name":"Lemon - Thin Skin - BOX","unit":"box","price":95,"catalog":"Lemon"},{"name":"Big Red Onion","unit":"kg","price":3.4,"catalog":"Red onion"},{"name":"Brown Onion 20kg - Big","unit":"bag","price":38,"catalog":"Brown onion"}]},{"cat":"Other","items":[{"name":"Eggs 15 dozen - 700g","unit":"box","price":75,"catalog":"Egg carton"},{"name":"Kara Coconut Cream 1L","unit":"pc","price":5.9,"catalog":"Kara Coconut Cream 1L"},{"name":"Black fungus","unit":"","price":null,"catalog":"Dried Sliced Kikurage Fungus 2mm 1kg"},{"name":"Shitake mushroom","unit":"","price":null,"catalog":"DRIED MUSHROOM 1KG"},{"name":"Dried onion","unit":"bag","price":null,"catalog":null},{"name":"TOFU","unit":"pkt","price":4.9,"catalog":"Soya King Fine Tofu 835g"},{"name":"Blue chuck","unit":"","price":null,"catalog":null},{"name":"Paper bag for springroll","unit":"","price":null,"catalog":null},{"name":"Rock sugar 25","unit":"box","price":null,"catalog":"South Word Rock Sugar Yellow Lump 454g"},{"name":"Pepper","unit":"","price":null,"catalog":"Ground black pepper"}]}]},{"id":"packaging","label":"Packaging & Cleaning","tabNote":"file packaging check list","total":26,"groups":[{"cat":"Packaging","items":[{"name":"1,050ml Plastic Bowl Black [50pcs x 8packs]","unit":"box","price":50,"catalog":"1050ml Black Plastic Bowl"},{"name":"Clamshell Sugarcane 9X6X3\" [200pcs]","unit":"box","price":40,"catalog":"Clamshell Sugarcane 200pcs"},{"name":"Lid For 950 & 1,050ml Plastic Bowl [50pcs x 8packs]","unit":"box","price":26.2,"catalog":"Lid for 1050ml Bowl"},{"name":"25oz Plastic Round Container Base","unit":"box","price":null,"catalog":"25oz Plastic Round Container Base"},{"name":"Lid for 8-30oz Plastic Round Container","unit":"box","price":null,"catalog":"Lid for 8-30oz Plastic Round Container"},{"name":"Reusable Plastic Carry Bag Medium Printed [9.5kg]","unit":"box","price":28,"catalog":"Plastic Carry Bag Medium"},{"name":"2oz Sauce Cup With Hinged Lid [1,000pcs]","unit":"box","price":45,"catalog":"Sauce container 2oz, 35ml"},{"name":"Cling 45cm Wrap","unit":"each","price":28.5,"catalog":"Cling 45cm Wrap"},{"name":"Kraft Catering Tray Lid - Large PET Windows","unit":"box","price":67.9,"catalog":"Kraft Catering Tray Lid - Large PET Windows"},{"name":"Plastic Carry Bag Large 9.5kg","unit":"box","price":28.5,"catalog":"Plastic Carry Bag Large 9.5kg"},{"name":"Plastic Clear Clamshell - Large 210x148x46mm","unit":"box","price":97,"catalog":"Plastic Clear Clamshell - Large 210x148x46mm"},{"name":"Produce Bag Large 6 rolls","unit":"roll","price":42,"catalog":"Produce Bag Large 6 rolls"},{"name":"Wipes - Blue","unit":"roll","price":15,"catalog":"Wipes - Blue"},{"name":"24cm Bamboo chopsticks with Cover (Round)","unit":"box","price":59,"catalog":"24cm Bamboo chopsticks with Cover (Round)"},{"name":"2-PLY 1/8 FOLD Luncheon Napkin White","unit":"box","price":36,"catalog":"2-PLY 1/8 FOLD Luncheon Napkin White"},{"name":"Sugarcane Chinese Soup Spoon","unit":"box","price":48,"catalog":"Sugarcane Chinese Soup Spoon"},{"name":"Paper Bag Brown 178x165mm","unit":"bag","price":9.5,"catalog":"Paper Bag Brown 178x165mm"},{"name":"Vinyl Gloves Powder Free Large - Clear","unit":"box","price":28,"catalog":"Vinyl Gloves Powder Free Large - Clear"},{"name":"Thermal Rolls 80x80mm (50pcs)","unit":"roll","price":null,"catalog":"Thermal Rolls 80x80mm (50pcs)"}]},{"cat":"Cleaning","items":[{"name":"Food Grade Sanitiser 5L","unit":"bottle","price":16,"catalog":"Sanitiser Food Grade - 5L"},{"name":"Spray Bottle HDPE 950ml Complete K6 Surface Sanitiser","unit":"ea","price":6.5,"catalog":"Spray Bottle HDPE 950ml Complete K6 Surface Sanitiser"},{"name":"Eco Drop Premium Dishwashing Liquid 20L","unit":"drum","price":30,"catalog":"Eco Drop Premium Dishwashing Liquid 20L"},{"name":"Floor Cleaner 5L","unit":"bottle","price":11.5,"catalog":"Floor Cleaner 5L"},{"name":"Interleaved Paper Towel 1PLY Medium 24X24cm [16PACKS]","unit":"box","price":35,"catalog":"Interleaved Towel 1 Ply Medium"},{"name":"Fork","unit":"box","price":null,"catalog":null},{"name":"Bin liner","unit":"box","price":null,"catalog":"Extra Heavy Duty Bin Liner Black 82L"}]}]}],"CATALOG":{"Catering":["Brioche sliders","Kewpie mayo","mini banh mi","Sweet chilli sauce"],"Cleaning / Operating Supplies":["Dishwashing Machine Detergent 15L (K5)","Dishwashing Powder Detergent 4KG","Eco Drop Premium Dishwashing Liquid 20L","Floor Cleaner 5L","Floor Cleaner Pink - 5L","Hand Soap 5L","Interleaved Towel 1 Ply Medium","Morning Fresh","Paper towel","Rapid Reflection Glass Cleaner 5L","Rinse Aid 5L K6","Rinse Free Sanitiser 5L","Sanitiser Food Grade - 5L","Spray Bottle HDPE 950ml Complete K6 Surface Sanitiser","Talc Fresh Disinfectant 5L","Window Cleaner - 5L"],"Coffee Items":["12oz coffee cups","16oz coffee cup","8oz coffee cups","Almond milk","black white coffee beans","Caramel syrup","Chai powder","Decafe coffee ground","Earl grey tea bags","english breakfast tea bag","espresso cup lids","espresso take away cups","Green tea bags","Hazelnut syrup","lactose free milk","oat milk","Peppermint tea bags","soy milk","take away coffee cup lids","vanilla syrup"],"Cooked Meat":["Bbq chicken COOKED","Cooked Beef brisket","Crispy pork COOKED","Lemongrass beef cooked","Pork boiled"],"Drinks":["Coke can","coke zero can","lemonade can","solo can","sparkling water","sunkist can","water"],"Freezer":["Bao bun","FROZEN LEMONGRASS MINCE 1KG","Frozen Whole Ginger 1kg","Hui Egg Wonton Pastry 2kg","Pork spring rolls","Prawn cooked","Prawn raw","Seafood spring rolls","Spring Home Tyj Spring Roll Pastry (No Egg) 8.5' 2","Veg spring rolls","Wonton wrapper"],"Grocery":["Avocado","BEAN SPROUT","Bread","BROCCOLI","Brown onion","Butter","Carrot","Chicken powder","Choy Sum","CORIANDAR 12PCS/DOZEN","corn flour","Cucumber","Daikon radish","Egg carton","FRESH CORIANDER","Full cream Milk","Garlic Peeled 1kg Bag","Ground black pepper","Healthy Boy Thin Soy Sauce 4.5L","Honey","Iceberg lettuce","Kara Coconut Cream 1L","Lee Kum Kee Hoi Sin Sauce 2.27kg","Lee Kum Kee Panda Oyster Sauce 2.27kg","Lee Kum Kee Premium Dark Soy Sauce 1.75L","Lee Kum Kee Premium Soy Sauce 1.75L","Lemon","Lion Rice Paper (Square) 375g","Lion Rice Paper 22cm (Round) 375g","Maggi","Manila Nam Seasoning Mix Powder 350g","Mc Fresh Egg Noodles (Thin) 1kg","Mint","Mushrooms","oil","Peanut butter crunchy","Peanut butter smooth","Pork belly RAW","Pork mince","Porkwan Laksa Paste 454g","Raw sugar","Red chilli","Red onion","Salt","Sesame Oil","skim milk","SKYLUCK CINNAMON 1KG","South Word Rock Sugar Yellow Lump 454g","Soya King Fine Tofu 835g","Spring onion","Tomato","White vinegar","Wombok"],"Meat / Protein":["Bbq chicken","Beef brisket","Beef Marrow bone","Beef shin","Beef soup bone","CHICKEN BREAST FILLET(FRESH) SINGLE","Chicken liver","CHICKEN MARYLAND FILLET S/ON (FRESH)","Lemongrass beef raw","Topside beef"],"Noodle / Dry Goods":["ABC sauce","Ajinomoto Msg 1kg","Cardamom","Chilli flake","Chilli powder","CHIN-SU Chili sauce 1kg","COMBODIA JASMINE RICE 20KG","Cong Thanh Hu Tieu Sai Gon Stir Fry Noodles 1Kg","Cong Thanh Pho Tuoi Sai Gon Rice Noodles 1Kg","Coriander seed","DRIED MUSHROOM 1KG","Dried Sliced Kikurage Fungus 2mm 1kg","Dried Star Aniseed 1kg","Gc Vietnamese Vermicelli (Red) 900g","Lobo Roast Pork Seasoning 100g","MSG 25kg","red curry paste","Squid Fish Sauce 4.5L"],"Packaging":["1050ml Black Plastic Bowl","2-PLY 1/8 FOLD Luncheon Napkin White","24cm Bamboo chopsticks with Cover (Round)","25oz Plastic Round Container Base","44cm Cooking Foil","Brown Catering Tray - Large 50mm High","Brown Catering Tray - Medium 50mm High","Brown Catering Tray - Small 50mm High","Clamshell Sugarcane 200pcs","Clamshell Sugarcane 250pcs","Cling 45cm Wrap","Extra Heavy Duty Bin Liner Black 82L","Kraft Catering Tray Lid - Large PET Windows","Kraft Catering Tray Lid - Medium PET Windows","Kraft Catering Tray Lid- Small PET Windows","Lid for 1050ml Bowl","Lid for 8-30oz Plastic Round Container","Paper Bag Brown 178x165mm","Paper Straw Regular – Plain White","Plastic Carry Bag Large 9.5kg","Plastic Carry Bag Medium","Plastic Clear Clamshell - Large 210x148x46mm","Produce Bag Large 6 rolls","Produce Roll Bag Heavy Duty Medium","Sauce container 2oz, 35ml","Sugarcane Chinese Soup Spoon","Thermal Rolls 80x80mm (50pcs)","Vinyl Gloves Powder Free Large - Clear","Vinyl Gloves Powder Free Medium - Clear","Wipes - Blue","Wooden Fork 160mm (2,000pcs)"],"Prepared Items":["Dumplings (wonton soup)","Fried onion","green onion oil","Laksa Spices","Minced garlic","pho broth","Pork Broth"],"Salad Bar":["Pate","Pickled carrot"],"Sauce / Pickle":["Bahn mi soy sauce","Chilli oil","Egg noodle sauce","Fried rice sauce","Peanut sauce","Stir fry noodles sauce","Tom Yum paste","Vietnamese dressing"]},"PEOPLE":["Andy","Son","Thông","Lập","Hiền","Ngọc"]};
       var STOCKTAKE_LISTS = DATA.STOCKTAKE_LISTS;
       var CATALOG = DATA.CATALOG;
       var PEOPLE = DATA.PEOPLE;
@@ -2973,6 +2982,88 @@
         if (status === "Sắp hết") return "Low stock";
         if (status === "Đã nhập lại") return "Restocked";
         return status;
+      }
+      /* Dịch các trạng thái ĐÃ LƯU lẫn trong chữ tự do của dữ liệu
+         máy chủ — món của đơn trả về dạng chuỗi ("… [Hết hàng]"),
+         ghi chú của đơn / báo thiếu / lượt chuyển, dòng chi tiết
+         nhu cầu email — ngay lúc HIỂN THỊ, theo ngôn ngữ đang chọn.
+         Backend lưu trạng thái bằng tiếng Việt nên khi xem tiếng
+         Anh phải dịch cả các chuỗi nằm trong nội dung, không chỉ
+         trường status riêng; chuyển lại tiếng Việt thì dịch ngược
+         để khôi phục đúng chữ gốc. CHỈ dùng ở khâu vẽ chữ ra màn
+         hình / file xuất: dữ liệu gốc, payload gửi lên máy chủ và
+         nội dung nạp vào form sửa đơn KHÔNG bao giờ qua hàm này,
+         nên những gì được lưu vẫn giữ nguyên tiếng Việt như cũ. */
+      var STATUS_TEXT_PAIRS = [
+        ["Hết hàng", "Out of stock"],
+        ["Sắp hết", "Low stock"],
+        ["Đã nhập lại", "Restocked"]
+      ];
+      function statusText(str) {
+        if (str == null) return str;
+        var s = String(str);
+        for (var i = 0; i < STATUS_TEXT_PAIRS.length; i++) {
+          var from = lang === "en" ? STATUS_TEXT_PAIRS[i][0] : STATUS_TEXT_PAIRS[i][1];
+          var to = lang === "en" ? STATUS_TEXT_PAIRS[i][1] : STATUS_TEXT_PAIRS[i][0];
+          if (s.indexOf(from) !== -1) s = s.split(from).join(to);
+        }
+        return s;
+      }
+      /* Số lượng ĐÃ LƯU có thể chính là một trạng thái ("Hết hàng" /
+         "Sắp hết" / "Đã nhập lại" — món chỉ ghi tình trạng thì tình
+         trạng được lưu ngay trong ô số lượng) hoặc ghi chú tiếng
+         Việt dạng "còn X" ("còn 9", "còn nửa hộp"). Các hàm dưới
+         đây dịch những dạng đó NGAY LÚC HIỂN THỊ theo ngôn ngữ đang
+         chọn, cùng nguyên tắc với statusText: dữ liệu gốc, payload
+         gửi lên máy chủ và nội dung nạp vào form sửa KHÔNG đổi.
+         - qtyDisplay: bản dịch trần, không tiền tố "×" — dùng ở
+           mọi chỗ hiện số lượng đứng riêng (dòng "Còn lại:", bảng
+           Lab, report cho sếp bản HTML / chữ / ảnh, lịch sử…).
+         - qtyChipText: bản dùng trong chip số lượng cạnh tên món —
+           số lượng là trạng thái thì bỏ hẳn "×" (đó là tình trạng
+           chứ không phải số); "còn X" ở chế độ English thành
+           "X left" cũng bỏ "×", còn tiếng Việt giữ cách hiện cũ
+           "× còn X"; số lượng thật giữ nguyên "× …" như trước.
+         - qtySuffix: dạng nối ngay sau tên món trong dòng chữ
+           (" × 5" / " Out of stock" / " 9 left"), rỗng khi món
+           không ghi số lượng. */
+      function qtyIsStatus(raw) {
+        if (raw == null) return false;
+        var s = String(raw).trim();
+        for (var i = 0; i < STATUS_TEXT_PAIRS.length; i++) {
+          if (s === STATUS_TEXT_PAIRS[i][0] || s === STATUS_TEXT_PAIRS[i][1]) return true;
+        }
+        return false;
+      }
+      function qtyConMatch(raw) {
+        if (raw == null) return null;
+        return String(raw).trim().match(/^còn\s+(.+)$/i);
+      }
+      function qtyDisplay(raw) {
+        if (raw == null) return "";
+        var s = String(raw).trim();
+        if (!s) return "";
+        if (qtyIsStatus(s)) {
+          var vi = s;
+          for (var i = 0; i < STATUS_TEXT_PAIRS.length; i++) {
+            if (s === STATUS_TEXT_PAIRS[i][1]) vi = STATUS_TEXT_PAIRS[i][0];
+          }
+          return statusLabel(vi);
+        }
+        var m = qtyConMatch(s);
+        if (m) return lang === "en" ? m[1].trim() + " left" : s;
+        return statusText(s);
+      }
+      function qtyChipText(raw) {
+        var d = qtyDisplay(raw);
+        if (!d) return "";
+        if (qtyIsStatus(raw)) return d;
+        if (lang === "en" && qtyConMatch(raw)) return d;
+        return "× " + d;
+      }
+      function qtySuffix(raw) {
+        var c = qtyChipText(raw);
+        return c ? " " + c : "";
       }
       function qtyDisplayFor(r, c) {
         var q = qtyTextFor(r, c);
@@ -3924,14 +4015,14 @@
           var main = el("div", "shortage-main");
           var sNameRow = el("div", "item-name-row");
           sNameRow.appendChild(itemIconEl(s.item, g.cat));
-          sNameRow.appendChild(el("p", "shortage-name", s.item));
+          sNameRow.appendChild(el("p", "shortage-name", statusText(s.item)));
           main.appendChild(sNameRow);
           var sMeta = el("p", "shortage-meta");
           sMeta.appendChild(document.createTextNode(T("Còn lại: ", "Left: ")));
-          sMeta.appendChild(el("span", "shortage-qty tnum", s.quantity || "—"));
+          sMeta.appendChild(el("span", "shortage-qty tnum", qtyDisplay(s.quantity) || "—"));
           sMeta.appendChild(document.createTextNode(" · " + (s.reporter || "—") + " · " + fmtServerTime(s.time)));
           main.appendChild(sMeta);
-          if (s.note) main.appendChild(el("p", "shortage-meta", s.note));
+          if (s.note) main.appendChild(el("p", "shortage-meta", statusText(s.note)));
           top.appendChild(main);
           top.appendChild(statusBadge(s.status));
           li.appendChild(top);
@@ -3942,7 +4033,7 @@
             li.appendChild(el("span", "pending-tag", T("Đang gửi…", "Sending…")));
           } else if (confirmItem === s.item) {
             var box = el("div", "confirm-box danger");
-            box.appendChild(el("p", "confirm-title", T("Bạn có chắc muốn xoá “" + s.item + "” khỏi danh sách thiếu không?", "Are you sure you want to remove “" + s.item + "” from the shortage list?")));
+            box.appendChild(el("p", "confirm-title", T("Bạn có chắc muốn xoá “" + statusText(s.item) + "” khỏi danh sách thiếu không?", "Are you sure you want to remove “" + statusText(s.item) + "” from the shortage list?")));
             box.appendChild(el("p", "confirm-sub", T("Món này sẽ được báo là “Đã nhập lại” và biến mất khỏi danh sách thiếu của mọi shop.", "This item will be reported as “Restocked” and disappear from the shortage list for every shop.")));
             if (shortagePersonError) box.appendChild(el("p", "err-text", shortagePersonError));
             var actions = el("div", "confirm-actions");
@@ -3961,7 +4052,7 @@
           } else {
             var btn = el("button", "restock-btn", T("✓ Đã nhập đủ — xoá khỏi danh sách", "✓ Restocked — remove from list"));
             btn.type = "button";
-            btn.setAttribute("aria-label", T("Đã nhập đủ — xóa " + s.item + " khỏi danh sách thiếu", "Restocked — remove " + s.item + " from the shortage list"));
+            btn.setAttribute("aria-label", T("Đã nhập đủ — xóa " + statusText(s.item) + " khỏi danh sách thiếu", "Restocked — remove " + statusText(s.item) + " from the shortage list"));
             btn.addEventListener("click", function () {
               confirmItem = s.item;
               shortageNotice = ""; shortageSendError = ""; shortagePersonError = "";
@@ -4010,7 +4101,7 @@
         setTimeout(function () {
           leavingItem = null;
           serverData.shortages = serverData.shortages.filter(function (x) { return x.item !== s.item; });
-          shortageNotice = T("Đã xóa " + s.item + " khỏi danh sách thiếu.", "Removed " + s.item + " from the shortage list.");
+          shortageNotice = T("Đã xóa " + statusText(s.item) + " khỏi danh sách thiếu.", "Removed " + statusText(s.item) + " from the shortage list.");
           lastRenderSig = liveDataSig();
           renderShortages();
           sent.then(function (ok) {
@@ -4026,8 +4117,8 @@
                 serverData.shortages.push(s);
               }
               shortageNotice = "";
-              shortageSendError = T("Gửi không thành công cho “" + s.item + "” — kiểm tra mạng rồi thử lại. Món vẫn còn trong danh sách.",
-                "Couldn't send for “" + s.item + "” — check your connection and try again. The item is still on the list.");
+              shortageSendError = T("Gửi không thành công cho “" + statusText(s.item) + "” — kiểm tra mạng rồi thử lại. Món vẫn còn trong danh sách.",
+                "Couldn't send for “" + statusText(s.item) + "” — check your connection and try again. The item is still on the list.");
               lastRenderSig = liveDataSig();
               renderShortages();
             }
@@ -4181,7 +4272,7 @@
         if (v.total != null && String(v.total) !== "") {
           rest += " · " + T("Tổng cần: ", "Total needed: ") + v.total;
         }
-        var detail = String(v.detail == null ? "" : v.detail);
+        var detail = statusText(String(v.detail == null ? "" : v.detail));
         return { detail: detail, rest: rest, text: detail + rest, shops: shops, hot: shops >= 2 };
       }
       function demandWaitingText(n) {
@@ -4372,7 +4463,7 @@
       function xrefDemandLine(dv) {
         var shops = parseInt(dv.shops, 10);
         if (isNaN(shops) || shops < 0) shops = 0;
-        var t = String(dv.detail == null ? "" : dv.detail) + " — " + shops + " "
+        var t = statusText(String(dv.detail == null ? "" : dv.detail)) + " — " + shops + " "
           + (lang === "en" ? (shops === 1 ? "shop waiting" : "shops waiting") : "shop đang chờ");
         if (dv.total != null && String(dv.total) !== "") t += " · " + T("Tổng cần: ", "Total needed: ") + dv.total;
         return T("Đơn email: ", "Email orders: ") + t;
@@ -4403,7 +4494,7 @@
         if (opts.shortageWarn && xr.shortage) {
           out.push({ warn: true, text: T("Cũng đang báo thiếu ở Shop 1: ", "Also on Shop 1's shortage board: ")
             + statusLabel(xr.shortage.status)
-            + (xr.shortage.quantity ? " · " + T("Còn lại: ", "Left: ") + xr.shortage.quantity : "") });
+            + (xr.shortage.quantity ? " · " + T("Còn lại: ", "Left: ") + qtyDisplay(xr.shortage.quantity) : "") });
         }
         if (opts.demand && xr.demand) out.push({ text: xrefDemandLine(xr.demand) });
         if (xr.web) out.push({ text: xrefWebLine(xr.web) });
@@ -4589,13 +4680,13 @@
             + "</tr></thead><tbody>";
           d.sorted.forEach(function (s) {
             h += '<tr' + (s.status === "Hết hàng" ? ' class="is-out"' : "") + ">"
-              + '<td class="r-item" data-label="' + escapeHtml(L.item) + '">' + escapeHtml(s.item) + demandLineHTML(s.item, d.hasDemand)
+              + '<td class="r-item" data-label="' + escapeHtml(L.item) + '">' + escapeHtml(statusText(s.item)) + demandLineHTML(s.item, d.hasDemand)
               + itemXrefHTML(s.item, xi, { stock: parseNum(s.quantity), invoiceSince: parseServerDate(s.time) }) + "</td>"
               + '<td data-label="' + escapeHtml(L.status) + '">' + reportBadgeHTML(s.status) + "</td>"
-              + '<td data-label="' + escapeHtml(L.left) + '">' + escapeHtml(s.quantity || "—") + "</td>"
+              + '<td data-label="' + escapeHtml(L.left) + '">' + escapeHtml(qtyDisplay(s.quantity) || "—") + "</td>"
               + '<td data-label="' + escapeHtml(L.reporter) + '">' + escapeHtml(s.reporter || "—") + "</td>"
               + '<td class="r-time" data-label="' + escapeHtml(L.time) + '">' + escapeHtml(fmtServerTime(s.time) || "—") + "</td>"
-              + '<td data-label="' + escapeHtml(L.note) + '">' + escapeHtml(s.note || "—") + "</td>"
+              + '<td data-label="' + escapeHtml(L.note) + '">' + escapeHtml(statusText(s.note) || "—") + "</td>"
               + "</tr>";
           });
           h += "</tbody></table>";
@@ -4623,7 +4714,7 @@
           lines.push(T("Hiện không có món nào đang thiếu.", "Nothing is low right now."));
         } else {
           d.sorted.forEach(function (s) {
-            lines.push("- " + s.item + " — " + statusLabel(s.status) + " — " + T("Còn lại: ", "Left: ") + (s.quantity || "—"));
+            lines.push("- " + statusText(s.item) + " — " + statusLabel(s.status) + " — " + T("Còn lại: ", "Left: ") + (qtyDisplay(s.quantity) || "—"));
             if (d.hasDemand) {
               var p = demandLineParts(s.item);
               lines.push("    " + (p ? p.text : demandNoOrderText()));
@@ -4907,7 +4998,7 @@
         var h = '<h4 class="r-section-title">' + escapeHtml(uncountedWantedTitle()) + "</h4>";
         h += '<ul class="r-list">';
         d.uncountedWanted.forEach(function (u) {
-          h += "<li><strong>" + escapeHtml(u.r.name) + "</strong>"
+          h += "<li><strong>" + escapeHtml(statusText(u.r.name)) + "</strong>"
             + itemXrefHTML(u.r.catalog || u.r.name, d.xi, { demand: true }) + "</li>";
         });
         h += "</ul>";
@@ -5020,7 +5111,7 @@
           lines.push("");
           lines.push(T("ĐƠN SHOP PHỤ CHO MÓN CHƯA ĐẾM TRONG BẢNG NÀY:", "SUB-SHOP ORDERS FOR ITEMS NOT YET COUNTED IN THIS LIST:"));
           d.uncountedWanted.forEach(function (u) {
-            lines.push("- " + u.r.name + " — " + T("chưa đếm trong lần này", "not counted this time"));
+            lines.push("- " + statusText(u.r.name) + " — " + T("chưa đếm trong lần này", "not counted this time"));
             itemXrefEntries(u.r.catalog || u.r.name, d.xi, { demand: true }).forEach(function (e) {
               lines.push("    " + e.text);
             });
@@ -5371,9 +5462,9 @@
           mc.font = F.pill;
           var pillW = Math.ceil(mc.measureText(pillText).width) + 36;
           mc.font = F.name;
-          var nameLines = imgWrapLines(mc, s.item, contentW - pillW - 24 - 24);
+          var nameLines = imgWrapLines(mc, statusText(s.item), contentW - pillW - 24 - 24);
           var subParts = [
-            T("Còn: ", "Left: ") + (s.quantity || "—"),
+            T("Còn: ", "Left: ") + (qtyDisplay(s.quantity) || "—"),
             T("Người báo: ", "Reporter: ") + (s.reporter || "—")
           ];
           var t = fmtServerTime(s.time);
@@ -5381,7 +5472,7 @@
           mc.font = F.sub;
           var subLines = imgWrapLines(mc, subParts.join(" · "), contentW - 48);
           var noteLines = [];
-          if (s.note) noteLines = imgWrapLines(mc, T("Ghi chú: ", "Note: ") + s.note, contentW - 48);
+          if (s.note) noteLines = imgWrapLines(mc, T("Ghi chú: ", "Note: ") + statusText(s.note), contentW - 48);
           /* Dòng nhu cầu của shop khác ngay dưới tên món: có nhu cầu
              thì đo số dòng đã wrap; không có thì một dòng xám nhỏ. */
           var dp = d.hasDemand ? demandLineParts(s.item) : null;
@@ -5911,15 +6002,15 @@
       function buildShortageHistoryEntry(s) {
         var e = el("div", "hist-entry");
         var head = el("div", "hist-entry-head");
-        head.appendChild(el("span", "hist-entry-name", s.item || ""));
+        head.appendChild(el("span", "hist-entry-name", statusText(s.item || "")));
         if (s.status) head.appendChild(statusBadge(s.status));
         e.appendChild(head);
         var meta = [];
-        if (s.quantity) meta.push(T("Số lượng: ", "Qty: ") + s.quantity);
+        if (s.quantity) meta.push(T("Số lượng: ", "Qty: ") + qtyDisplay(s.quantity));
         if (s.reporter) meta.push(T("Người báo: ", "Reported by: ") + s.reporter);
         if (s.time) meta.push(fmtServerTime(s.time) || String(s.time));
         if (meta.length) e.appendChild(el("p", "hist-entry-meta", meta.join(" · ")));
-        if (s.note) e.appendChild(el("p", "hist-entry-meta", s.note));
+        if (s.note) e.appendChild(el("p", "hist-entry-meta", statusText(s.note)));
         return e;
       }
       function historyShortageSection(stats) {
@@ -6184,15 +6275,15 @@
           sortedShort.slice(0, MAXSHORT).forEach(function (s) {
             var e = el("div", "ov-entry");
             var head = el("div", "ov-entry-head");
-            head.appendChild(el("span", "ov-entry-name", s.item || ""));
+            head.appendChild(el("span", "ov-entry-name", statusText(s.item || "")));
             if (s.status) head.appendChild(statusBadge(s.status));
             e.appendChild(head);
             var meta = [];
-            if (s.quantity) meta.push(T("Số lượng: ", "Qty: ") + s.quantity);
+            if (s.quantity) meta.push(T("Số lượng: ", "Qty: ") + qtyDisplay(s.quantity));
             if (s.reporter) meta.push(T("Người báo: ", "Reported by: ") + s.reporter);
             if (s.time) meta.push(fmtServerTime(s.time) || String(s.time));
             if (meta.length) e.appendChild(el("p", "ov-entry-meta", meta.join(" · ")));
-            if (s.note) e.appendChild(el("p", "ov-entry-meta", s.note));
+            if (s.note) e.appendChild(el("p", "ov-entry-meta", statusText(s.note)));
             secShort.appendChild(e);
           });
           if (sortedShort.length > MAXSHORT) {
@@ -6229,13 +6320,13 @@
             g.orders.forEach(function (o) {
               var items = orderItemsOf(o);
               var names = items.slice(0, 6).map(function (it) {
-                return it.name + (it.quantity ? " × " + it.quantity : "");
+                return statusText(it.name) + qtySuffix(it.quantity);
               });
               var line = (o.time ? (fmtServerTime(String(o.time)) || String(o.time)) : "") +
                 (o.reporter ? " · " + String(o.reporter) : "") +
                 (names.length ? " — " + names.join(", ") + (items.length > 6 ? T(" … và ", " … and ") + (items.length - 6) + T(" món nữa", " more") : "") : "");
               e.appendChild(el("p", "ov-entry-items", line));
-              if (o.note) e.appendChild(el("p", "ov-entry-meta", String(o.note)));
+              if (o.note) e.appendChild(el("p", "ov-entry-meta", statusText(String(o.note))));
             });
             secOrders.appendChild(e);
           });
@@ -6264,10 +6355,10 @@
             if (meta.length) e.appendChild(el("p", "ov-entry-meta", meta.join(" · ")));
             if (t.items.length > 0) {
               e.appendChild(el("p", "ov-entry-items", t.items.map(function (it) {
-                return it.item + (it.quantity ? " × " + it.quantity : "");
+                return statusText(it.item) + qtySuffix(it.quantity);
               }).join(", ")));
             }
-            if (t.note) e.appendChild(el("p", "ov-entry-meta", t.note));
+            if (t.note) e.appendChild(el("p", "ov-entry-meta", statusText(t.note)));
             if (t.received) {
               e.appendChild(el("p", "ov-received-line",
                 T("Đã nhận", "Received") + (t.received.by ? ": " + t.received.by : "") +
@@ -6462,8 +6553,8 @@
           var dl = el("dl", "sent-summary");
           formState.sent.items.forEach(function (it) {
             var row = el("div", "row");
-            row.appendChild(el("dt", null, it.item));
-            row.appendChild(el("dd", null, statusLabel(it.status) + " · " + (it.qty || "—")));
+            row.appendChild(el("dt", null, statusText(it.item)));
+            row.appendChild(el("dd", null, statusLabel(it.status) + " · " + (qtyDisplay(it.qty) || "—")));
             dl.appendChild(row);
           });
           var prow = el("div", "row");
@@ -7032,13 +7123,13 @@
         lines.push(T("Ngày giờ: ", "Date/time: ") + reportNowText());
         lines.push("");
         sent.items.forEach(function (it) {
-          var line = "- " + it.item;
+          var line = "- " + statusText(it.item);
           if (it.status) line += " [" + statusLabel(it.status) + "]";
-          if (it.quantity) line += " × " + it.quantity;
-          if (it.note) line += " — " + it.note;
+          line += qtySuffix(it.quantity);
+          if (it.note) line += " — " + statusText(it.note);
           lines.push(line);
         });
-        if (sent.note) lines.push("", T("Ghi chú: ", "Note: ") + sent.note);
+        if (sent.note) lines.push("", T("Ghi chú: ", "Note: ") + statusText(sent.note));
         return lines.join("\n");
       }
 
@@ -7093,10 +7184,10 @@
           dl.appendChild(srow);
           orderState.sent.items.forEach(function (it) {
             var row = el("div", "row");
-            row.appendChild(el("dt", null, it.item));
+            row.appendChild(el("dt", null, statusText(it.item)));
             var ddText = it.status ? statusLabel(it.status) + " · " : "";
-            ddText += it.quantity ? "× " + it.quantity : T("chưa ghi số lượng", "no quantity given");
-            if (it.note) ddText += " · " + it.note;
+            ddText += it.quantity ? qtyChipText(it.quantity) : T("chưa ghi số lượng", "no quantity given");
+            if (it.note) ddText += " · " + statusText(it.note);
             row.appendChild(el("dd", null, ddText));
             dl.appendChild(row);
           });
@@ -7107,7 +7198,7 @@
           if (orderState.sent.note) {
             var nrow = el("div", "row");
             nrow.appendChild(el("dt", null, T("Ghi chú", "Note")));
-            nrow.appendChild(el("dd", null, orderState.sent.note));
+            nrow.appendChild(el("dd", null, statusText(orderState.sent.note)));
             dl.appendChild(nrow);
           }
           card.appendChild(dl);
@@ -8226,14 +8317,14 @@
                 var li = el("li", "has-icon");
                 li.appendChild(itemIconEl(it.name, cg.cat, true));
                 var main = el("span", "order-bullet-main");
-                main.appendChild(el("span", "order-bullet-name", it.name));
+                main.appendChild(el("span", "order-bullet-name", statusText(it.name)));
                 if (it.status) {
                   main.appendChild(el("span",
                     "badge badge-sm " + (it.status === "Sắp hết" ? "badge-low" : "badge-out"),
                     statusLabel(it.status)));
                 }
-                if (it.quantity) main.appendChild(el("span", "order-bullet-extra", "× " + it.quantity));
-                if (it.note) main.appendChild(el("span", "order-bullet-note", it.note));
+                if (it.quantity) main.appendChild(el("span", "order-bullet-extra", qtyChipText(it.quantity)));
+                if (it.note) main.appendChild(el("span", "order-bullet-note", statusText(it.note)));
                 li.appendChild(main);
                 bullets.appendChild(li);
               });
@@ -8249,7 +8340,7 @@
               lastBullets.appendChild(moreLi);
             }
           }
-          if (o.note) entry.appendChild(el("p", "order-meta", String(o.note)));
+          if (o.note) entry.appendChild(el("p", "order-meta", statusText(String(o.note))));
 
           /* Thẻ tạm "Đang gửi…": không hiện nút Sửa / Xoá và không
              sửa / xoá được — chỉ đơn đã được máy chủ xác nhận mới
@@ -8768,9 +8859,9 @@
         lines.push(T("Ngày giờ: ", "Date/time: ") + reportNowText());
         lines.push("");
         sent.items.forEach(function (it) {
-          lines.push("- " + it.item + (it.quantity ? " × " + it.quantity : ""));
+          lines.push("- " + statusText(it.item) + qtySuffix(it.quantity));
         });
-        if (sent.note) lines.push("", T("Ghi chú: ", "Note: ") + sent.note);
+        if (sent.note) lines.push("", T("Ghi chú: ", "Note: ") + statusText(sent.note));
         return lines.join("\n");
       }
 
@@ -8851,8 +8942,8 @@
           dl.appendChild(rrow);
           transferState.sent.items.forEach(function (it) {
             var row = el("div", "row");
-            row.appendChild(el("dt", null, it.item));
-            row.appendChild(el("dd", null, it.quantity ? "× " + it.quantity : T("chưa ghi số lượng", "no quantity given")));
+            row.appendChild(el("dt", null, statusText(it.item)));
+            row.appendChild(el("dd", null, it.quantity ? qtyChipText(it.quantity) : T("chưa ghi số lượng", "no quantity given")));
             dl.appendChild(row);
           });
           var prow = el("div", "row");
@@ -8862,7 +8953,7 @@
           if (transferState.sent.note) {
             var nrow = el("div", "row");
             nrow.appendChild(el("dt", null, T("Ghi chú", "Note")));
-            nrow.appendChild(el("dd", null, transferState.sent.note));
+            nrow.appendChild(el("dd", null, statusText(transferState.sent.note)));
             dl.appendChild(nrow);
           }
           card.appendChild(dl);
@@ -9337,8 +9428,8 @@
                 var tLi = el("li", "has-icon");
                 tLi.appendChild(itemIconEl(it.item, cg.cat, true));
                 var tMain = el("span", "order-bullet-main");
-                tMain.appendChild(el("span", "order-bullet-name", it.item));
-                if (it.quantity) tMain.appendChild(el("span", "order-bullet-extra", "× " + it.quantity));
+                tMain.appendChild(el("span", "order-bullet-name", statusText(it.item)));
+                if (it.quantity) tMain.appendChild(el("span", "order-bullet-extra", qtyChipText(it.quantity)));
                 tLi.appendChild(tMain);
                 tBullets.appendChild(tLi);
               });
@@ -9346,7 +9437,7 @@
             });
             li.appendChild(tWrap);
           }
-          if (t.note) li.appendChild(el("p", "order-meta", t.note));
+          if (t.note) li.appendChild(el("p", "order-meta", statusText(t.note)));
           /* Đóng vòng chuyển hàng: lượt máy chủ đã có thông tin
              nhận thì hiện dòng "Đã nhận: <tên> · <giờ>"; chưa có
              thì hiện nút "Đã nhận" để shop nhận xác nhận ngay
@@ -10967,11 +11058,11 @@
         var tbody = el("tbody");
         serverData.shortages.forEach(function (s) {
           var tr = el("tr");
-          tr.appendChild(el("td", "st-item", s.item));
+          tr.appendChild(el("td", "st-item", statusText(s.item)));
           var tdStatus = el("td");
           tdStatus.appendChild(statusBadge(s.status));
           tr.appendChild(tdStatus);
-          tr.appendChild(el("td", "tnum", s.quantity || "—"));
+          tr.appendChild(el("td", "tnum", qtyDisplay(s.quantity) || "—"));
           tr.appendChild(el("td", null, s.reporter || "—"));
           tr.appendChild(el("td", "st-time", fmtServerTime(s.time) || "—"));
           tbody.appendChild(tr);
@@ -11455,7 +11546,7 @@
                 if (shownLines >= 12) return;
                 shownLines++;
                 var r = byItem[k];
-                ul.appendChild(el("li", null, r.item + " — " + r.route + (r.n > 1 ? " × " + r.n : "")));
+                ul.appendChild(el("li", null, statusText(r.item) + " — " + r.route + (r.n > 1 ? " × " + r.n : "")));
               });
               detail.appendChild(ul);
             });
@@ -11959,10 +12050,10 @@
           var items = dragSourceItems().filter(function (n) { return labState.basket.indexOf(n) === -1; });
           if (items.length === 0) pool.appendChild(el("p", "lab-note", T("Đã kéo hết vào giỏ rồi.", "Everything has been dragged into the basket.")));
           items.forEach(function (name) {
-            var chip = el("div", "drag-chip", name);
+            var chip = el("div", "drag-chip", statusText(name));
             chip.setAttribute("role", "button");
             chip.setAttribute("tabindex", "0");
-            chip.setAttribute("aria-label", T("Kéo món ", "Drag item ") + name);
+            chip.setAttribute("aria-label", T("Kéo món ", "Drag item ") + statusText(name));
             makeDraggable(chip, name);
             chip.addEventListener("keydown", function (e) {
               if (e.key === "Enter" || e.key === " ") { e.preventDefault(); landInBasket(name, chip); }
@@ -11972,7 +12063,7 @@
         }
         if (bl) {
           bl.textContent = labState.basket.length
-            ? T("Trong giỏ: ", "In the basket: ") + labState.basket.join(", ")
+            ? T("Trong giỏ: ", "In the basket: ") + labState.basket.map(function (n) { return statusText(n); }).join(", ")
             : T("Giỏ đang trống.", "The basket is empty.");
         }
       }
@@ -12076,9 +12167,9 @@
         }
         var s = items[labState.swipeIndex];
         var card = el("div", "swipe-card");
-        card.appendChild(el("p", "sw-name", s.item));
+        card.appendChild(el("p", "sw-name", statusText(s.item)));
         card.appendChild(el("p", "sw-meta",
-          statusLabel(s.status) + " · " + T("Còn lại: ", "Left: ") + (s.quantity || "—") +
+          statusLabel(s.status) + " · " + T("Còn lại: ", "Left: ") + (qtyDisplay(s.quantity) || "—") +
           (s.reporter && s.reporter !== "—" ? " · " + s.reporter : "") +
           (s.time ? " · " + fmtServerTime(s.time) : "")));
         card.appendChild(el("p", "sw-meta", (labState.swipeIndex + 1) + " / " + items.length));
