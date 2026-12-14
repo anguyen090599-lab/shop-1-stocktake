@@ -1034,6 +1034,7 @@
       }
       .status-btn.selected { border-color: var(--accent); background: var(--accent-tint); color: var(--accent); }
       .status-btn.selected.green { border-color: var(--green); background: var(--green-bg); color: var(--green); }
+      .status-btn.selected.amber { border-color: var(--amber); background: var(--amber-bg); color: var(--amber); }
       form.stack { display: flex; flex-direction: column; gap: 1rem; }
       form.stack .card { margin-top: 0; }
       .sent-summary { margin-top: 0.75rem; font-size: 0.875rem; }
@@ -6573,13 +6574,28 @@
             e.appendChild(head);
             g.orders.forEach(function (o) {
               var items = orderItemsOf(o);
-              var names = items.slice(0, 6).map(function (it) {
-                return statusText(it.name) + qtySuffix(it.quantity);
+              var shownItems = items.slice(0, 6);
+              /* Dòng món của đơn dựng bằng nút DOM (không nối
+                 chuỗi) để trạng thái từng món hiện bằng nhãn màu
+                 như danh sách đơn đầy đủ — kể cả món của đơn
+                 nhập qua email / tin nhắn (trạng thái nằm trong
+                 tên chuỗi) hay qua ảnh. */
+              var lineEl = el("p", "ov-entry-items");
+              var headText = (o.time ? (fmtServerTime(String(o.time)) || String(o.time)) : "") +
+                (o.reporter ? " · " + String(o.reporter) : "");
+              if (headText) lineEl.appendChild(document.createTextNode(headText));
+              shownItems.forEach(function (it, i2) {
+                lineEl.appendChild(document.createTextNode(
+                  (i2 === 0 ? (headText ? " — " : "") : ", ") + statusText(orderItemDisplayName(it))));
+                var oBadge = statusBadgeEl(orderItemStatus(it));
+                if (oBadge) lineEl.appendChild(oBadge);
+                if (!qtyIsStatus(it.quantity)) {
+                  var qs = qtySuffix(it.quantity);
+                  if (qs) lineEl.appendChild(document.createTextNode(qs));
+                }
               });
-              var line = (o.time ? (fmtServerTime(String(o.time)) || String(o.time)) : "") +
-                (o.reporter ? " · " + String(o.reporter) : "") +
-                (names.length ? " — " + names.join(", ") + (items.length > 6 ? T(" … và ", " … and ") + (items.length - 6) + T(" món nữa", " more") : "") : "");
-              e.appendChild(el("p", "ov-entry-items", line));
+              if (items.length > 6) lineEl.appendChild(document.createTextNode(T(" … và ", " … and ") + (items.length - 6) + T(" món nữa", " more")));
+              e.appendChild(lineEl);
               if (o.note) e.appendChild(el("p", "ov-entry-meta", statusText(String(o.note))));
             });
             secOrders.appendChild(e);
@@ -7093,7 +7109,7 @@
           });
         }
         ["Hết hàng", "Sắp hết"].forEach(function (s) {
-          var b = el("button", "status-btn" + (entry.status === s ? " selected" : ""), statusLabel(s));
+          var b = el("button", "status-btn" + (s === "Sắp hết" ? " amber" : "") + (entry.status === s ? " selected" : ""), statusLabel(s));
           b.type = "button";
           b.setAttribute("role", "radio");
           b.setAttribute("data-status", s);
@@ -7439,10 +7455,15 @@
           orderState.sent.items.forEach(function (it) {
             var row = el("div", "row");
             row.appendChild(el("dt", null, statusText(it.item)));
-            var ddText = it.status ? statusLabel(it.status) + " · " : "";
-            ddText += it.quantity ? qtyChipText(it.quantity) : T("chưa ghi số lượng", "no quantity given");
+            var dd = el("dd");
+            /* Trạng thái hiện bằng nhãn màu như trong danh sách
+               đơn, không còn là chữ thường lẫn với số lượng. */
+            var sBadge = statusBadgeEl(normalizeStatusText(it.status) || (it.status ? String(it.status).trim() : ""));
+            if (sBadge) dd.appendChild(sBadge);
+            var ddText = it.quantity ? qtyChipText(it.quantity) : T("chưa ghi số lượng", "no quantity given");
             if (it.note) ddText += " · " + statusText(it.note);
-            row.appendChild(el("dd", null, ddText));
+            dd.appendChild(document.createTextNode((sBadge ? " " : "") + ddText));
+            row.appendChild(dd);
             dl.appendChild(row);
           });
           var prow = el("div", "row");
@@ -7966,7 +7987,7 @@
           });
         }
         ["Hết hàng", "Sắp hết"].forEach(function (s) {
-          var b = el("button", "status-btn" + (entry.status === s ? " selected" : ""), statusLabel(s));
+          var b = el("button", "status-btn" + (s === "Sắp hết" ? " amber" : "") + (entry.status === s ? " selected" : ""), statusLabel(s));
           b.type = "button";
           b.setAttribute("role", "radio");
           b.setAttribute("data-order-status", s);
@@ -8459,6 +8480,62 @@
         return out;
       }
 
+      /* Trạng thái của MỘT món trong đơn, gom về đúng một chỗ để
+         mọi kênh nhập đều hiện màu như nhau. Đơn gửi qua form web
+         / quét ảnh mang trạng thái ở trường riêng (status); đơn
+         do máy chủ nhập từ EMAIL hay TIN NHẮN thì món trả về dạng
+         chuỗi có trạng thái nằm trong ngoặc vuông ở cuối tên
+         ("Tên món × 5 [Hết hàng]"), hoặc nằm ngay trong ô số
+         lượng khi món chỉ ghi tình trạng. Các hàm dưới dò cả ba
+         chỗ và chuẩn hoá về trạng thái tiếng Việt gốc trong
+         STATUS_TEXT_PAIRS (kể cả khi chuỗi trả về bằng tiếng
+         Anh), để nơi hiển thị chỉ việc gắn nhãn màu theo trạng
+         thái — không còn cảnh trạng thái lẫn trong tên món thành
+         chữ thường không màu như trước. */
+      function normalizeStatusText(raw) {
+        if (raw == null) return "";
+        var s = String(raw).trim();
+        for (var i = 0; i < STATUS_TEXT_PAIRS.length; i++) {
+          if (s === STATUS_TEXT_PAIRS[i][0] || s === STATUS_TEXT_PAIRS[i][1]) return STATUS_TEXT_PAIRS[i][0];
+        }
+        return "";
+      }
+      function embeddedOrderStatus(name) {
+        if (!name) return "";
+        var m = String(name).match(/\[([^\[\]]+)\]\s*$/);
+        return m ? normalizeStatusText(m[1]) : "";
+      }
+      function orderItemStatus(it) {
+        if (!it) return "";
+        var st = normalizeStatusText(it.status);
+        if (st) return st;
+        if (it.status && String(it.status).trim()) return String(it.status).trim();
+        st = embeddedOrderStatus(it.name);
+        if (st) return st;
+        return qtyIsStatus(it.quantity) ? normalizeStatusText(it.quantity) : "";
+      }
+      /* Tên món để HIỂN THỊ trong đơn: bỏ phần trạng thái trong
+         ngoặc vuông ở cuối tên (trạng thái đó hiện riêng bằng
+         nhãn màu), phần còn lại giữ nguyên như dữ liệu gốc. */
+      function orderItemDisplayName(it) {
+        var name = it && it.name != null ? String(it.name) : "";
+        if (embeddedOrderStatus(name)) {
+          name = name.replace(/\s*\[[^\[\]]+\]\s*$/, "").trim();
+        }
+        return name;
+      }
+      /* Nhãn tình trạng màu cho món trong đơn: đỏ đặc = Hết
+         hàng, cam đặc = Sắp hết, xanh đặc = Đã nhập lại — cùng
+         bộ màu .badge của danh sách hàng đang thiếu để cả trang
+         nhất quán, liếc là phân biệt được ngay. */
+      function statusBadgeClass(status) {
+        return status === "Sắp hết" ? "badge-low" : status === "Đã nhập lại" ? "badge-in" : "badge-out";
+      }
+      function statusBadgeEl(status) {
+        if (!status) return null;
+        return el("span", "badge badge-sm " + statusBadgeClass(status), statusLabel(status));
+      }
+
       /* Trạng thái thu/mở của từng nhóm NGÀY trong Đơn web gần
          đây: khóa là ngày Sydney dạng YYYY-MM-DD (nhóm không rõ
          ngày dùng khóa "unknown"), true = đang mở. Chỉ giữ trong
@@ -8571,13 +8648,19 @@
                 var li = el("li", "has-icon");
                 li.appendChild(itemIconEl(it.name, cg.cat, true));
                 var main = el("span", "order-bullet-main");
-                main.appendChild(el("span", "order-bullet-name", statusText(it.name)));
-                if (it.status) {
-                  main.appendChild(el("span",
-                    "badge badge-sm " + (it.status === "Sắp hết" ? "badge-low" : "badge-out"),
-                    statusLabel(it.status)));
-                }
-                if (it.quantity) main.appendChild(el("span", "order-bullet-extra", qtyChipText(it.quantity)));
+                main.appendChild(el("span", "order-bullet-name", statusText(orderItemDisplayName(it))));
+                /* Trạng thái của món: nhãn pill màu theo trạng
+                   thái (đỏ / cam / xanh) — dò từ trường riêng,
+                   từ ngoặc vuông trong tên (đơn nhập qua email /
+                   tin nhắn) hay từ ô số lượng, nên kênh nhập nào
+                   món cũng có màu như nhau. */
+                var oStatus = orderItemStatus(it);
+                var oBadge = statusBadgeEl(oStatus);
+                if (oBadge) main.appendChild(oBadge);
+                /* Ô số lượng chứa chính trạng thái đó thì không
+                   lặp lại nữa — nhãn màu bên trên đã nói đủ. */
+                var qtyIsSameStatus = qtyIsStatus(it.quantity) && normalizeStatusText(it.quantity) === oStatus;
+                if (it.quantity && !qtyIsSameStatus) main.appendChild(el("span", "order-bullet-extra", qtyChipText(it.quantity)));
                 if (it.note) main.appendChild(el("span", "order-bullet-note", statusText(it.note)));
                 li.appendChild(main);
                 bullets.appendChild(li);
