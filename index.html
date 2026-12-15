@@ -11712,6 +11712,21 @@
         return JSON.stringify(serverData.orders) + "|" + JSON.stringify(serverData.transfers) + "|" +
           transferState.session.map(function (t) { return [t.fromShop, t.toShop, t.time, (t.items || []).map(function (i) { return i.item; }).join(",")].join("~"); }).join("|");
       }
+      /* Tên thứ trong tuần của ngày bắt đầu một cột biểu đồ, hiện
+         kèm nhãn ngày/tháng để nhìn là biết thứ mấy mà không phải
+         tự nhẩm. Ngày cột dựng theo UTC từ lịch Sydney (cùng cách
+         sydneyWeekday tính) nên lấy getUTCDay trực tiếp: 0 = Chủ
+         nhật … 6 = thứ 7. Với biểu đồ theo ngày, đó chính là thứ
+         của ngày biểu đồ (ngày mở cửa kế tiếp đã quy cho đơn);
+         với biểu đồ theo tuần, đó là thứ 2 — ngày đầu tuần của
+         cột. */
+      var CHART_WEEKDAYS = {
+        vi: ["Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"],
+        en: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+      };
+      function chartWeekdayName(start) {
+        return (lang === "en" ? CHART_WEEKDAYS.en : CHART_WEEKDAYS.vi)[start.getUTCDay()];
+      }
       function chartBuckets(events) {
         var buckets = [];
         var now = new Date();
@@ -11741,7 +11756,7 @@
           for (i = 6; i >= 0; i--) {
             start = new Date(endUTC - i * 86400000);
             key = start.getUTCFullYear() + "-" + pad2(start.getUTCMonth() + 1) + "-" + pad2(start.getUTCDate());
-            label = pad2(start.getUTCDate()) + "/" + pad2(start.getUTCMonth() + 1);
+            label = chartWeekdayName(start) + " " + pad2(start.getUTCDate()) + "/" + pad2(start.getUTCMonth() + 1);
             buckets.push({ key: key, label: label, events: [] });
           }
           events.forEach(function (ev) {
@@ -11762,7 +11777,7 @@
           for (i = 3; i >= 0; i--) {
             start = new Date(wsUTC - i * 7 * 86400000);
             key = "W" + start.getUTCFullYear() + "-" + pad2(start.getUTCMonth() + 1) + "-" + pad2(start.getUTCDate());
-            label = T("Tuần ", "Week ") + pad2(start.getUTCDate()) + "/" + pad2(start.getUTCMonth() + 1);
+            label = T("Tuần ", "Week ") + chartWeekdayName(start) + " " + pad2(start.getUTCDate()) + "/" + pad2(start.getUTCMonth() + 1);
             buckets.push({ key: key, label: label, events: [] });
           }
           events.forEach(function (ev) {
