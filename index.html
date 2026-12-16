@@ -6236,6 +6236,18 @@
         var d = entry ? parseServerDate(entry.time) : null;
         return d ? { key: sydneyDayKey(d), date: d } : { key: "", date: null };
       }
+      /* Ngày HIỂN THỊ của một đơn web trong danh sách Đơn web
+         gần đây: tính theo GIỜ HIỆU LỰC (effectiveOrderDate ở
+         phần Lab — quy tắc mốc 16:00, Andy chốt 2026-12-16):
+         đơn đặt sau 16:00 gom vào nhóm NGÀY HÔM SAU, khớp với
+         ngày biểu đồ và report cho sếp. Giờ gửi hiện trên thẻ
+         đơn vẫn là giờ gốc, không đổi. */
+      function orderDisplayDay(entry) {
+        var d = entry ? parseServerDate(entry.time) : null;
+        if (!d) return { key: "", date: null };
+        var eff = effectiveOrderDate(d);
+        return { key: sydneyDayKey(eff), date: eff };
+      }
       function historyDayLabel(day) {
         if (!day.date) return T("Không rõ ngày", "Unknown date");
         var full = day.date.toLocaleDateString(lang === "en" ? "en-AU" : "vi-VN", {
@@ -6264,10 +6276,11 @@
       }
       /* Gom các mục (đã sắp xếp mới → cũ) thành nhóm theo ngày,
          giữ nguyên thứ tự; nhóm không rõ ngày xuống cuối cùng. */
-      function groupEntriesByDay(entries) {
+      function groupEntriesByDay(entries, dayFn) {
         var groups = [], byKey = {};
+        var dayOf = dayFn || historyEntryDay;
         entries.forEach(function (e) {
-          var info = historyEntryDay(e);
+          var info = dayOf(e);
           var g = byKey[info.key];
           if (!g) { g = { key: info.key, date: info.date, items: [] }; byKey[info.key] = g; groups.push(g); }
           g.items.push(e);
@@ -9043,7 +9056,7 @@
         /* Mới nhất trước, tối đa 20 đơn đang hiện; gộp theo ngày
            Sydney (nhóm không rõ ngày xuống cuối, như Lịch sử). */
         var recent = visibleOrders.slice().sort(historyByTimeDesc).slice(0, 20);
-        var dayGroups = groupEntriesByDay(recent);
+        var dayGroups = groupEntriesByDay(recent, orderDisplayDay);
         var daysWrap = el("div");
         dayGroups.forEach(function (dg, dayIdx) {
           var dayEl = buildOrderDayGroup(dg, ordersExpandAll || dayIdx === 0);
@@ -11697,16 +11710,36 @@
          Thứ trong tuần lấy theo LỊCH Sydney (năm/tháng/ngày
          Sydney đưa qua Date.UTC rồi getUTCDay: 0 = Chủ nhật,
          1 = thứ 2), không theo giờ thiết bị. Shop không có ngày
-         đóng cửa cố định thì giữ nguyên ngày hôm sau. */
+         đóng cửa cố định thì giữ nguyên ngày hôm sau. Ngày đặt
+         đưa vào phép tính này là ngày theo GIỜ HIỆU LỰC
+         (effectiveOrderDate ngay dưới đây): đơn đặt sau 16:00
+         tính là đơn của ngày hôm sau trước khi lùi qua ngày
+         đóng cửa. */
       var SHOP_CLOSED_WEEKDAYS = { "Shop 3": [0, 1], "Shop 5": [0] };
       function sydneyWeekday(d) {
         var p = sydneyPartsOf(d.getTime());
         return new Date(Date.UTC(p.year, p.month - 1, p.day)).getUTCDay();
       }
+      /* GIỜ HIỆU LỰC của một đơn (quy tắc mốc 16:00, Andy chốt
+         2026-12-16): đơn đặt SAU 16:00 giờ Sydney được coi là
+         đơn của NGÀY HÔM SAU khi quy ngày — trả về cùng giờ
+         tường của ngày Sydney kế tiếp; đơn đặt đúng 16:00:00
+         hoặc sớm hơn giữ nguyên. CHỈ dùng để quy NGÀY của đơn
+         (ngày biểu đồ bên dưới, ngày gom nhóm danh sách đơn
+         gần đây). Mốc hết hạn hiển thị 20 tiếng
+         (orderDisplayExpiryMs) LUÔN tính từ giờ đặt gốc, không
+         tính từ giờ hiệu lực — hai quy tắc độc lập, không
+         chồng nhau (Andy làm rõ 2026-12-16). */
+      function effectiveOrderDate(d) {
+        if (!d) return null;
+        var p = sydneyPartsOf(d.getTime());
+        var after = p.hour > 16 || (p.hour === 16 && (p.minute > 0 || p.second > 0));
+        return after ? nextSydneyDay(d) : d;
+      }
       function chartDayForOrder(d, shopName) {
         if (!d) return null;
         var closed = SHOP_CLOSED_WEEKDAYS[String(shopName || "")] || [];
-        var cur = nextSydneyDay(d);
+        var cur = nextSydneyDay(effectiveOrderDate(d));
         var guard = 0;
         while (cur && closed.indexOf(sydneyWeekday(cur)) >= 0 && guard < 7) {
           cur = nextSydneyDay(cur);
