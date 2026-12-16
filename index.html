@@ -6239,9 +6239,12 @@
       /* Ngày HIỂN THỊ của một đơn web trong danh sách Đơn web
          gần đây: tính theo GIỜ HIỆU LỰC (effectiveOrderDate ở
          phần Lab — quy tắc mốc 16:00, Andy chốt 2026-12-16):
-         đơn đặt sau 16:00 gom vào nhóm NGÀY HÔM SAU, khớp với
-         ngày biểu đồ và report cho sếp. Giờ gửi hiện trên thẻ
-         đơn vẫn là giờ gốc, không đổi. */
+         đơn đặt sau 16:00 gom vào nhóm NGÀY HÔM SAU — đây là
+         NGÀY CỦA CHÍNH ĐƠN, cũng là ngày dùng để xét tuần
+         roster của đơn trong report cho sếp. Ngày biểu đồ
+         (ngày lấy hàng) tính riêng từ ngày đặt gốc, không
+         cộng dồn mốc 16:00. Giờ gửi hiện trên thẻ đơn vẫn là
+         giờ gốc, không đổi. */
       function orderDisplayDay(entry) {
         var d = entry ? parseServerDate(entry.time) : null;
         if (!d) return { key: "", date: null };
@@ -11711,10 +11714,13 @@
          Sydney đưa qua Date.UTC rồi getUTCDay: 0 = Chủ nhật,
          1 = thứ 2), không theo giờ thiết bị. Shop không có ngày
          đóng cửa cố định thì giữ nguyên ngày hôm sau. Ngày đặt
-         đưa vào phép tính này là ngày theo GIỜ HIỆU LỰC
-         (effectiveOrderDate ngay dưới đây): đơn đặt sau 16:00
-         tính là đơn của ngày hôm sau trước khi lùi qua ngày
-         đóng cửa. */
+         đưa vào phép tính này là NGÀY ĐẶT GỐC thật: mốc 16:00
+         KHÔNG cộng dồn vào ngày biểu đồ (Andy chốt cuối
+         2026-12-16) — đơn đặt 18:20 thứ 3 có ngày biểu đồ là
+         thứ 4, đúng như đơn ban ngày thứ 3, không phải thứ 5.
+         Giờ hiệu lực (effectiveOrderDate ngay dưới đây) chỉ
+         dùng cho NGÀY CỦA CHÍNH ĐƠN: gom nhóm danh sách đơn
+         gần đây và tuần roster của đơn trong report cho sếp. */
       var SHOP_CLOSED_WEEKDAYS = { "Shop 3": [0, 1], "Shop 5": [0] };
       function sydneyWeekday(d) {
         var p = sydneyPartsOf(d.getTime());
@@ -11724,9 +11730,13 @@
          2026-12-16): đơn đặt SAU 16:00 giờ Sydney được coi là
          đơn của NGÀY HÔM SAU khi quy ngày — trả về cùng giờ
          tường của ngày Sydney kế tiếp; đơn đặt đúng 16:00:00
-         hoặc sớm hơn giữ nguyên. CHỈ dùng để quy NGÀY của đơn
-         (ngày biểu đồ bên dưới, ngày gom nhóm danh sách đơn
-         gần đây). Mốc hết hạn hiển thị 20 tiếng
+         hoặc sớm hơn giữ nguyên. CHỈ dùng để xác định NGÀY
+         CỦA CHÍNH ĐƠN (ngày gom nhóm danh sách đơn gần đây và
+         tuần roster của đơn trong report cho sếp). KHÔNG dùng
+         cho ngày biểu đồ: chartDayForOrder luôn tính từ ngày
+         đặt gốc, mốc 16:00 không cộng dồn với quy ước ngày
+         chuyển (Andy chốt cuối 2026-12-16). Mốc hết hạn hiển
+         thị 20 tiếng
          (orderDisplayExpiryMs) LUÔN tính từ giờ đặt gốc, không
          tính từ giờ hiệu lực — hai quy tắc độc lập, không
          chồng nhau (Andy làm rõ 2026-12-16). */
@@ -11739,7 +11749,7 @@
       function chartDayForOrder(d, shopName) {
         if (!d) return null;
         var closed = SHOP_CLOSED_WEEKDAYS[String(shopName || "")] || [];
-        var cur = nextSydneyDay(effectiveOrderDate(d));
+        var cur = nextSydneyDay(d);
         var guard = 0;
         while (cur && closed.indexOf(sydneyWeekday(cur)) >= 0 && guard < 7) {
           cur = nextSydneyDay(cur);
