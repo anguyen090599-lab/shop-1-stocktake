@@ -7089,7 +7089,16 @@
          khớp trên toàn catalog; chọn một nhóm thì chỉ hiện nhóm
          đó; chip "Tất cả" thì duyệt toàn bộ theo từng nhóm hàng.
          Món đã chọn luôn rút khỏi các khu bên dưới vì đã ghim ở
-         khối "Đã chọn". */
+         khối "Đã chọn". Khối "Đã chọn" cũng chỉ hiện món thuộc
+         đúng khung đang xem: đang mở một nhóm hàng (hoặc đang
+         gõ tìm) thì món đã tick của nhóm khác KHÔNG hiện theo
+         nữa — trước đây ghim vô điều kiện nên tick món ở nhóm
+         này rồi chuyển sang nhóm khác món đó vẫn nằm trên đầu
+         danh sách, rất vướng khi chọn món thủ công (Andy báo
+         lỗi 2026-12-16, đã sửa ở Đặt hàng, nay áp cùng cách).
+         Món đã tick không mất: vẫn nằm trong lượt báo, đếm ở
+         dòng "Đã chọn n món", và hiện lại đầy đủ ở màn "Hay
+         dùng" / "Tất cả". */
       function renderItemList() {
         var box = $("#itemListBox");
         if (!box) return;
@@ -7099,7 +7108,16 @@
         var selItems = formState.selected.map(function (en) { return catalogInfoOf(en.name); }).filter(Boolean);
         var selNames = {};
         selItems.forEach(function (it) { selNames[it.name] = true; });
-        if (selItems.length) box.appendChild(buildSelectedBlock(selItems, buildItemRow));
+        /* Món đã chọn được ghim: ở màn mặc định thì ghim tất cả;
+           đang lọc theo nhóm / từ khoá thì chỉ ghim món khớp bộ
+           lọc hiện tại (cùng tập món filteredCatalogItems trả về). */
+        var selShown = selItems;
+        if (!home) {
+          var viewNames = {};
+          filteredCatalogItems().forEach(function (it) { viewNames[it.name] = true; });
+          selShown = selItems.filter(function (it) { return !!viewNames[it.name]; });
+        }
+        if (selShown.length) box.appendChild(buildSelectedBlock(selShown, buildItemRow));
         if (home) {
           var freq = frequentItems("").filter(function (it) { return !selNames[it.name]; });
           if (freq.length) box.appendChild(buildFreqBlock(freq, buildItemRow));
@@ -7110,7 +7128,7 @@
         } else {
           var items = filteredCatalogItems().filter(function (it) { return !selNames[it.name]; });
           if (items.length === 0) {
-            box.appendChild(el("p", "item-none", selItems.length
+            box.appendChild(el("p", "item-none", selShown.length
               ? T("Các món khớp đã được chọn hết ở phía trên.", "All matching items are already selected above.")
               : T("Không tìm thấy món nào khớp.", "No matching items found.")));
           } else if (!searching && formState.cat === "Tất cả") {
@@ -9649,7 +9667,16 @@
          Đang tìm thì hiện các món khớp trên toàn catalog; chọn
          một nhóm thì chỉ hiện nhóm đó; chip "Tất cả" thì duyệt
          toàn bộ theo từng nhóm hàng. Món đã chọn luôn rút khỏi
-         các khu bên dưới vì đã ghim ở khối "Đã chọn". */
+         các khu bên dưới vì đã ghim ở khối "Đã chọn". Khối "Đã
+         chọn" cũng chỉ hiện món thuộc đúng khung đang xem: đang
+         mở một nhóm hàng (hoặc đang gõ tìm) thì món đã tick của
+         nhóm khác KHÔNG hiện theo nữa — trước đây ghim vô điều
+         kiện nên tick món ở nhóm này rồi chuyển sang nhóm khác
+         món đó vẫn nằm trên đầu danh sách, rất vướng khi chọn
+         món thủ công (Andy báo lỗi 2026-12-16, đã sửa ở Đặt
+         hàng, nay áp cùng cách). Món đã tick không mất: vẫn
+         nằm trong lượt chuyển, đếm ở dòng "Đã chọn n món", và
+         hiện lại đầy đủ ở màn "Hay dùng" / "Tất cả". */
       function renderTransferItemList() {
         var box = $("#transferItemListBox");
         if (!box) return;
@@ -9659,7 +9686,16 @@
         var selItems = transferState.selected.map(function (en) { return catalogInfoOf(en.name); }).filter(Boolean);
         var selNames = {};
         selItems.forEach(function (it) { selNames[it.name] = true; });
-        if (selItems.length) box.appendChild(buildSelectedBlock(selItems, buildTransferItemRow));
+        /* Món đã chọn được ghim: ở màn mặc định thì ghim tất cả;
+           đang lọc theo nhóm / từ khoá thì chỉ ghim món khớp bộ
+           lọc hiện tại (cùng tập món filteredTransferItems trả về). */
+        var selShown = selItems;
+        if (!home) {
+          var viewNames = {};
+          filteredTransferItems().forEach(function (it) { viewNames[it.name] = true; });
+          selShown = selItems.filter(function (it) { return !!viewNames[it.name]; });
+        }
+        if (selShown.length) box.appendChild(buildSelectedBlock(selShown, buildTransferItemRow));
         if (home) {
           var freq = frequentItems(transferState.fromShop || transferState.toShop || "").filter(function (it) { return !selNames[it.name]; });
           if (freq.length) box.appendChild(buildFreqBlock(freq, buildTransferItemRow));
@@ -9670,7 +9706,7 @@
         } else {
           var items = filteredTransferItems().filter(function (it) { return !selNames[it.name]; });
           if (items.length === 0) {
-            box.appendChild(el("p", "item-none", selItems.length
+            box.appendChild(el("p", "item-none", selShown.length
               ? T("Các món khớp đã được chọn hết ở phía trên.", "All matching items are already selected above.")
               : T("Không tìm thấy món nào khớp.", "No matching items found.")));
           } else if (!searching && transferState.cat === "Tất cả") {
