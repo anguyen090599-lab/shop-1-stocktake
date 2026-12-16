@@ -6263,11 +6263,16 @@
         return { kept: kept, pruned: pruned, capped: capped };
       }
       /* Gom các mục (đã sắp xếp mới → cũ) thành nhóm theo ngày,
-         giữ nguyên thứ tự; nhóm không rõ ngày xuống cuối cùng. */
-      function groupEntriesByDay(entries) {
+         giữ nguyên thứ tự; nhóm không rõ ngày xuống cuối cùng.
+         dayFn tuỳ chọn: hàm lấy ngày của một mục thay cho
+         historyEntryDay mặc định (danh sách Đơn web gần đây
+         truyền orderDisplayDay để gom theo ngày hiệu lực của
+         đơn — mốc 16:00; các lịch sử khác không truyền nên
+         giữ nguyên cách cũ). */
+      function groupEntriesByDay(entries, dayFn) {
         var groups = [], byKey = {};
         entries.forEach(function (e) {
-          var info = historyEntryDay(e);
+          var info = dayFn ? dayFn(e) : historyEntryDay(e);
           var g = byKey[info.key];
           if (!g) { g = { key: info.key, date: info.date, items: [] }; byKey[info.key] = g; groups.push(g); }
           g.items.push(e);
@@ -8862,7 +8867,9 @@
            thật sự dùng đơn, cùng ngày biểu đồ trong Lab tính cho
            đơn), để đơn không biến mất trước khi shop mở lại và
            kịp dùng. Xem orderDisplayExpiryMs.
-         - Đơn được GỘP THEO NGÀY (giờ Australia/Sydney): mỗi ngày
+         - Đơn được GỘP THEO NGÀY (giờ Australia/Sydney, theo
+           ngày hiệu lực của đơn — mốc 16:00, xem
+           orderDisplayDay): mỗi ngày
            một nhóm thu gọn/mở rộng được như Lịch sử report, ngày
            mới nhất trên cùng và mở sẵn; bên trong mỗi ngày, đơn
            vẫn chia theo từng shop phụ — mỗi shop một khối màu
@@ -8877,7 +8884,9 @@
          sau đó đơn bị ẩn khỏi danh sách Đơn web gần đây, badge số
          đơn và số đếm trên thẻ Trang chủ (cả ba nơi dùng chung
          hàm này nên không bao giờ lệch nhau). Luật thường: giờ đặt
-         + 20 tiếng như trước. Ngoại lệ cho shop có ngày đóng cửa
+         + 20 tiếng như trước — với "giờ đặt" là giờ HIỆU LỰC
+         theo mốc 16:00 (đơn sau 16:00 tính từ ngày hôm sau,
+         xem effectiveOrderDate ở phần Lab). Ngoại lệ cho shop có ngày đóng cửa
          cố định (SHOP_CLOSED_WEEKDAYS ở phần Lab: Shop 3 đóng Chủ
          nhật + thứ 2, Shop 5 đóng Chủ nhật): nếu trong quãng từ
          ngày đặt tới ngày mở cửa kế tiếp của shop (chartDayForOrder
@@ -8901,7 +8910,17 @@
         var d = null;
         try { d = parseServerDate(o && o.time); } catch (e) { d = null; }
         if (!d) return Infinity;
-        var base = d.getTime() + 20 * 60 * 60 * 1000;
+        /* Mốc 16:00 (Andy chốt 2026-12-16): đơn sau 16:00 tính
+           là đơn của ngày hôm sau, nên hạn hiển thị cũng tính
+           từ giờ HIỆU LỰC của đơn (effectiveOrderDate ở phần
+           Lab): mốc 20 tiếng và quãng quét ngày đóng cửa bên
+           dưới đều chạy trên giờ hiệu lực, khớp ngày biểu đồ.
+           Riêng chartDayForOrder thì truyền giờ GỐC d như cũ —
+           hàm đó tự quy đổi giờ hiệu lực bên trong, truyền giờ
+           đã dời vào sẽ bị dời hai lần. */
+        var eff = d;
+        try { eff = effectiveOrderDate(d) || d; } catch (e) { eff = d; }
+        var base = eff.getTime() + 20 * 60 * 60 * 1000;
         var closedMap = (typeof SHOP_CLOSED_WEEKDAYS !== "undefined" && SHOP_CLOSED_WEEKDAYS) || {};
         var shop = String((o && o.shop) || "");
         var closed = closedMap[shop] || [];
@@ -8909,12 +8928,13 @@
         var useDay = null;
         try { useDay = chartDayForOrder(d, shop); } catch (e) { useDay = null; }
         if (!useDay) return base;
-        /* Quét từng ngày Sydney từ ngày đặt tới ngày dùng: có
-           ngày đóng cửa nào chen vào thì đơn mới thuộc diện giữ
-           lại; không có thì thôi, giữ mốc 20 tiếng như thường. */
+        /* Quét từng ngày Sydney từ ngày đặt (hiệu lực) tới ngày
+           dùng: có ngày đóng cửa nào chen vào thì đơn mới thuộc
+           diện giữ lại; không có thì thôi, giữ mốc 20 tiếng như
+           thường. */
         var hasClosure = false;
         try {
-          var cur = d, guard = 0, useKey = dayKey(useDay);
+          var cur = eff, guard = 0, useKey = dayKey(useDay);
           while (cur && guard < 8) {
             if (closed.indexOf(sydneyWeekday(cur)) >= 0) { hasClosure = true; break; }
             if (dayKey(cur) === useKey) break;
@@ -8935,6 +8955,18 @@
          hay không — dùng chung cho mọi bộ lọc đơn "gần đây". */
       function orderWithinDisplayWindow(o, nowMs) {
         return nowMs <= orderDisplayExpiryMs(o);
+      }
+      /* Ngày NHÓM của một đơn web trong danh sách Đơn web gần
+         đây: theo giờ HIỆU LỰC của đơn (mốc 16:00 — đơn sau
+         16:00 gom vào nhóm ngày hôm sau, khớp ngày biểu đồ và
+         report cho sếp), không theo ngày lịch của giờ gửi gốc.
+         Giờ gửi hiện trong thẻ đơn vẫn là giờ gốc như cũ. */
+      function orderDisplayDay(entry) {
+        var d = entry ? parseServerDate(entry.time) : null;
+        if (!d) return { key: "", date: null };
+        var eff = d;
+        try { eff = effectiveOrderDate(d) || d; } catch (e) { eff = d; }
+        return { key: sydneyDayKey(eff), date: eff };
       }
       function displayOrdersList() {
         var pendingOrigKeys = {};
@@ -9006,9 +9038,11 @@
         }
         head.appendChild(el("span", "count-pill tnum", String(visibleOrders.length) + T(" đơn", " orders")));
         /* Mới nhất trước, tối đa 20 đơn đang hiện; gộp theo ngày
-           Sydney (nhóm không rõ ngày xuống cuối, như Lịch sử). */
+           Sydney (nhóm không rõ ngày xuống cuối, như Lịch sử) —
+           ngày nhóm là ngày HIỆU LỰC của đơn (mốc 16:00, xem
+           orderDisplayDay) chứ không phải ngày của giờ gửi gốc. */
         var recent = visibleOrders.slice().sort(historyByTimeDesc).slice(0, 20);
-        var dayGroups = groupEntriesByDay(recent);
+        var dayGroups = groupEntriesByDay(recent, orderDisplayDay);
         var daysWrap = el("div");
         dayGroups.forEach(function (dg, dayIdx) {
           var dayEl = buildOrderDayGroup(dg, ordersExpandAll || dayIdx === 0);
@@ -11644,16 +11678,37 @@
          Thứ trong tuần lấy theo LỊCH Sydney (năm/tháng/ngày
          Sydney đưa qua Date.UTC rồi getUTCDay: 0 = Chủ nhật,
          1 = thứ 2), không theo giờ thiết bị. Shop không có ngày
-         đóng cửa cố định thì giữ nguyên ngày hôm sau. */
+         đóng cửa cố định thì giữ nguyên ngày hôm sau. Ngày đặt
+         ở đây là ngày HIỆU LỰC của đơn (mốc 16:00 — xem
+         effectiveOrderDate ngay dưới): đơn sau 16:00 tính là
+         đặt vào ngày hôm sau rồi mới áp luật ngày mở cửa kế
+         tiếp này. */
       var SHOP_CLOSED_WEEKDAYS = { "Shop 3": [0, 1], "Shop 5": [0] };
       function sydneyWeekday(d) {
         var p = sydneyPartsOf(d.getTime());
         return new Date(Date.UTC(p.year, p.month - 1, p.day)).getUTCDay();
       }
+      /* Mốc 16:00 (Andy chốt 2026-12-16): đơn đặt SAU 16:00 giờ
+         Sydney tính là đơn của NGÀY HÔM SAU. Giờ HIỆU LỰC của
+         đơn = giờ đặt dời +1 ngày lịch Sydney khi giờ Sydney
+         của đơn đã qua 16:00 (đúng 16:00:00 thì chưa dời — phải
+         SAU 16:00 mới tính). Mọi quy đổi ngày của đơn trên
+         trang đều đi qua giờ hiệu lực này TRƯỚC các luật sẵn
+         có: ngày biểu đồ (chartDayForOrder), hạn hiển thị 20
+         tiếng (orderDisplayExpiryMs) và nhóm ngày của danh
+         sách Đơn web gần đây — để trang khớp với bảng nhu cầu
+         và report cho sếp. Giờ gốc trên máy chủ không đổi;
+         đây chỉ là quy đổi lúc tính trên trang. */
+      function effectiveOrderDate(d) {
+        if (!d) return null;
+        var p = sydneyPartsOf(d.getTime());
+        var pastCutoff = p.hour > 16 || (p.hour === 16 && (p.minute > 0 || p.second > 0));
+        return pastCutoff ? (nextSydneyDay(d) || d) : d;
+      }
       function chartDayForOrder(d, shopName) {
         if (!d) return null;
         var closed = SHOP_CLOSED_WEEKDAYS[String(shopName || "")] || [];
-        var cur = nextSydneyDay(d);
+        var cur = nextSydneyDay(effectiveOrderDate(d));
         var guard = 0;
         while (cur && closed.indexOf(sydneyWeekday(cur)) >= 0 && guard < 7) {
           cur = nextSydneyDay(cur);
