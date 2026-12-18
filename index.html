@@ -8632,10 +8632,11 @@
          "pick" trong JSON món của đơn (action setOrderItemPick);
          tick KHÔNG đổi nhu cầu (NhuCau), hạn hiển thị 20 tiếng hay
          report tuần — chỉ là công cụ hỗ trợ lúc lấy hàng.
-         ❌ còn tự đưa món vào danh sách thiếu của Shop 1 (xem
-         reportPickShortage); bỏ tick ❌ thì KHÔNG tự xoá khỏi danh
-         sách thiếu — hàng thiếu còn được báo từ nhiều nguồn khác,
-         nhân viên xử lý như thường lệ.
+         Món ❌ được đưa vào danh sách thiếu của Shop 1 KHI ĐƠN
+         RESET (hết hạn hiển thị), do job quét 30 phút xử lý ngoài
+         trang (quyết định Andy 2026-12-18 22:52, thay quyết định
+         thêm ngay lúc tick 22:03 cùng ngày): trang KHÔNG gửi báo
+         thiếu khi chạm ❌ — chạm ❌ chỉ lưu tick như ✅.
          Backend hiện hành có thể chưa có action setOrderItemPick
          (bản Code.gs mới đã có, chờ triển khai): tick vẫn ghi vào
          localStorage của máy này để không mất khi tải lại trang, và
@@ -8644,9 +8645,9 @@
       var ORDER_PICK_LOCAL_KEY = "shop1OrderPicksV1";
       var orderPickLocal = {};
       try { orderPickLocal = JSON.parse(localStorage.getItem(ORDER_PICK_LOCAL_KEY) || "{}") || {}; } catch (e) { orderPickLocal = {}; }
-      var orderPickInFlight = {};
+      var orderPickSending = {};
+      var orderPickDesired = {};
       var orderPickFlushTried = {};
-      var orderPickShortageSent = {};
       function saveOrderPickLocal() {
         try { localStorage.setItem(ORDER_PICK_LOCAL_KEY, JSON.stringify(orderPickLocal)); } catch (e) { /* chế độ riêng tư: bỏ qua */ }
       }
@@ -8672,49 +8673,74 @@
         if (pick) orderPickLocal[key] = pick; else delete orderPickLocal[key];
         saveOrderPickLocal();
         if (o._pending) return; /* đơn chưa lên máy chủ — gửi bù ở reconcileOrderPicks */
-        if (orderPickInFlight[key]) return;
-        orderPickInFlight[key] = true;
-        apiPost({ action: "setOrderItemPick", shop: o.shop || "", reporter: o.reporter || "", time: o.time || "", item: it.name, pick: pick }).then(function () {
-          delete orderPickInFlight[key];
+        orderPickDesired[key] = pick;
+        pumpOrderPick(o, it, key);
+      }
+      /* Gửi tick theo từng món, GỘP nhịp chạm nhanh (sửa lỗi cảm
+         giác "không mượt" + mất tick, 2026-12-18): mỗi lúc chỉ MỘT
+         request setOrderItemPick cho một món; người dùng chạm thêm
+         trong lúc request đang bay (Apps Script trả chậm vài giây)
+         thì chỉ ghi lại trạng thái MỚI NHẤT muốn gửi; request vừa
+         xong mà trạng thái muốn gửi đã khác trạng thái vừa gửi thì
+         gửi tiếp ngay. Nhờ vậy trạng thái cuối cùng được chạm luôn
+         là trạng thái gửi sau cùng — bản cũ bỏ qua mọi lần chạm khi
+         đang có request bay, khiến tick cuối bị mất và lần tải dữ
+         liệu sau còn hiện ngược lại ý người dùng. Gửi vẫn là việc
+         nền: giao diện không chờ mạng (xem tapOrderPick). */
+      function pumpOrderPick(o, it, key) {
+        if (key in orderPickSending) return;
+        var val = orderPickDesired[key];
+        orderPickSending[key] = val;
+        apiPost({ action: "setOrderItemPick", shop: o.shop || "", reporter: o.reporter || "", time: o.time || "", item: it.name, pick: val }).then(function () {
+          settleOrderPick(o, it, key, val);
         }).catch(function () {
           /* Mất mạng hoặc backend chưa hỗ trợ action này: giữ tick ở
              bản lưu trên máy này, không báo lỗi làm phiền người đang
              lấy hàng; reconcileOrderPicks sẽ thử gửi lại. */
-          delete orderPickInFlight[key];
+          settleOrderPick(o, it, key, val);
         });
       }
-      function tapOrderPick(o, it, tapped) {
+      function settleOrderPick(o, it, key, sentVal) {
+        delete orderPickSending[key];
+        if (orderPickDesired[key] !== sentVal) pumpOrderPick(o, it, key);
+        else delete orderPickDesired[key];
+      }
+      function tapOrderPick(o, it, tapped, els) {
         var cur = orderItemPick(o, it);
         var next = nextOrderPick(cur, tapped);
+        /* Giao diện đổi NGAY tại chỗ, đồng bộ, trước mọi việc mạng:
+           bản cũ gọi renderOrderRecent() vẽ lại TOÀN BỘ danh sách
+           đơn sau mỗi lần chạm rồi kéo vị trí cuộn về chỗ cũ — đó
+           là gốc của cảm giác chậm / nhấp nháy / nhảy trang khi
+           tick. Nay chỉ cập nhật đúng dòng món vừa chạm, không vẽ
+           lại danh sách, không tải lại dữ liệu, vị trí cuộn và
+           khối shop đang mở giữ nguyên tuyệt đối. */
+        applyOrderPickDom(els, next);
         sendOrderPick(o, it, next);
-        if (next === "no" && cur !== "no") reportPickShortage(o, it);
-        var y = window.scrollY;
-        renderOrderRecent();
-        window.scrollTo(0, y);
+        /* Chạm ❌ KHÔNG còn gửi báo thiếu ngay (Andy, 2026-12-18
+           22:52): món ❌ vào danh sách thiếu khi đơn reset, do job
+           quét 30 phút lo ngoài trang. Ở đây chỉ lưu tick. */
       }
-      /* ❌ = Shop 1 không có món đó: đưa món vào danh sách thiếu của
-         Shop 1 với trạng thái Hết hàng / còn 0, qua action
-         reportShortage như một lần báo thiếu thường. Chống trùng:
-         món đã "Hết hàng" trong danh sách thiếu thì không gửi lại;
-         mỗi cặp đơn + món chỉ gửi một lần trong phiên (gửi hỏng thì
-         cho gửi lại ở lần chạm sau). Chỉ món thuộc catalog mới vào
-         danh sách thiếu — món chữ tự do (đơn nhập từ email / tin
-         nhắn, không khớp catalog) vẫn giữ tick ❌ nhưng không tự
-         thêm, tránh đưa tên lạ vào danh sách thiếu. */
-      function reportPickShortage(o, it) {
-        var key = orderPickKey(o, it.name);
-        if (orderPickShortageSent[key]) return;
-        var cat = null;
-        try { cat = CATALOG_BY_NORM[norm(orderItemDisplayName(it))] || null; } catch (e) { cat = null; }
-        if (!cat) return;
-        orderPickShortageSent[key] = true;
-        var alreadyOut = (serverData.shortages || []).some(function (s) { return s.item === cat.name && s.status === "Hết hàng"; });
-        if (alreadyOut) return;
-        apiPost({ action: "reportShortage", item: cat.name, status: "Hết hàng", quantity: "0", reporter: state.person || "", note: "Tick ❌ khi lấy hàng (đơn " + (o.shop || "") + ")" }).then(function () {
-          refreshData();
-        }).catch(function () {
-          delete orderPickShortageSent[key];
-        });
+      function applyOrderPickDom(els, pick) {
+        if (!els || !els.li) return;
+        els.li.classList.toggle("pick-no", pick === "no");
+        els.li.classList.toggle("pick-yes", pick === "yes");
+        if (els.yes) {
+          els.yes.classList.toggle("on", pick === "yes");
+          els.yes.setAttribute("aria-pressed", pick === "yes" ? "true" : "false");
+        }
+        if (els.no) {
+          els.no.classList.toggle("on", pick === "no");
+          els.no.setAttribute("aria-pressed", pick === "no" ? "true" : "false");
+        }
+        if (els.main) {
+          var badge = els.main.querySelector(".pick-no-badge");
+          if (pick === "no" && !badge) {
+            els.main.appendChild(el("span", "badge badge-sm badge-out pick-no-badge", T("Shop 1 không có", "Not at Shop 1")));
+          } else if (pick !== "no" && badge) {
+            badge.remove();
+          }
+        }
       }
       /* Sau mỗi lần tải dữ liệu mới: tick nào máy chủ đã ghi nhận
          (trả về trong JSON món) thì bỏ bản lưu trên máy; tick máy
@@ -8976,7 +9002,7 @@
                 var pick = orderItemPick(o, it);
                 if (pick === "no") {
                   li.classList.add("pick-no");
-                  main.appendChild(el("span", "badge badge-sm badge-out", T("Shop 1 không có", "Not at Shop 1")));
+                  main.appendChild(el("span", "badge badge-sm badge-out pick-no-badge", T("Shop 1 không có", "Not at Shop 1")));
                 }
                 if (pick === "yes") li.classList.add("pick-yes");
                 li.appendChild(main);
@@ -8985,13 +9011,13 @@
                 yesBtn.type = "button";
                 yesBtn.setAttribute("aria-pressed", pick === "yes" ? "true" : "false");
                 yesBtn.setAttribute("aria-label", T("Đã lấy được: ", "Picked: ") + itemDisplayName(orderItemDisplayName(it)));
-                yesBtn.addEventListener("click", function () { tapOrderPick(o, it, "yes"); });
+                yesBtn.addEventListener("click", function () { tapOrderPick(o, it, "yes", { li: li, main: main, yes: yesBtn, no: noBtn }); });
                 pickBox.appendChild(yesBtn);
                 var noBtn = el("button", "pick-btn pick-no-btn" + (pick === "no" ? " on" : ""), "❌");
                 noBtn.type = "button";
                 noBtn.setAttribute("aria-pressed", pick === "no" ? "true" : "false");
                 noBtn.setAttribute("aria-label", T("Không lấy được, Shop 1 không có: ", "Can't pick, Shop 1 doesn't have: ") + itemDisplayName(orderItemDisplayName(it)));
-                noBtn.addEventListener("click", function () { tapOrderPick(o, it, "no"); });
+                noBtn.addEventListener("click", function () { tapOrderPick(o, it, "no", { li: li, main: main, yes: yesBtn, no: noBtn }); });
                 pickBox.appendChild(noBtn);
                 li.appendChild(pickBox);
                 bullets.appendChild(li);
@@ -9230,8 +9256,8 @@
            danh sách để nhân viên mới nhìn là hiểu luật tick mà
            không cần ai giải thích lại. */
         section.appendChild(el("p", "pick-legend", T(
-          "Lấy hàng: chạm vào tên shop để mở đơn của shop đó. Trong đơn, chạm ✅ khi đã lấy được món, ❌ khi Shop 1 không có món đó — món bị ❌ sẽ vào danh sách thiếu của Shop 1. Món không chạm coi như đã lấy.",
-          "Picking: tap a shop's name to open its orders. In an order, tap ✅ when you have picked the item, ❌ when Shop 1 doesn't have it — a ❌ item joins Shop 1's shortage list. Items left untapped count as picked.")));
+          "Lấy hàng: chạm vào tên shop để mở đơn của shop đó. Trong đơn, chạm ✅ khi đã lấy được món, ❌ khi Shop 1 không có món đó — món ❌ sẽ vào danh sách thiếu khi đơn hết hạn. Món không chạm coi như đã lấy.",
+          "Picking: tap a shop's name to open its orders. In an order, tap ✅ when you have picked the item, ❌ when Shop 1 doesn't have it — ❌ items go onto the shortage list when the order expires. Items left untapped count as picked.")));
         /* Mới nhất trước, tối đa 20 đơn đang hiện; gộp theo ngày
            Sydney (nhóm không rõ ngày xuống cuối, như Lịch sử). */
         var recent = visibleOrders.slice().sort(historyByTimeDesc).slice(0, 20);
