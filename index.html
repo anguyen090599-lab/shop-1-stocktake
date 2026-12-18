@@ -8648,6 +8648,23 @@
       var orderPickSending = {};
       var orderPickDesired = {};
       var orderPickFlushTried = {};
+      /* Ý định tick MỚI NHẤT của người dùng trên máy này mà máy chủ
+         CHƯA xác nhận (key có mặt trong bảng này = đang có ý định
+         chờ, kể cả khi giá trị là "" — tức ý định BỎ tick). Lớp ý
+         định này phải THẮNG tick máy chủ trong lúc request
+         setOrderItemPick còn đang bay (Apps Script mất vài giây):
+         bản cũ resolveOrderPick luôn ưu tiên tick máy chủ, còn "bỏ
+         tick" thì lưu bằng cách XOÁ bản lưu — không phân biệt được
+         với "không có ý định" — nên chỉ cần một vòng tải nền trả về
+         dữ liệu chụp trước lúc chạm là nút Chuyển / Xoá vừa bấm bị
+         hiện ngược lại, và lần chạm nối tiếp còn tính từ trạng thái
+         cũ của máy chủ (sửa lỗi "chưa nhạy" do Andy báo 2026-12-18
+         23:59). Nạp từ bản lưu khi mở trang: mọi tick còn nằm trong
+         bản lưu đều là ý định máy chủ chưa xác nhận. Ý định chỉ
+         được dọn khi máy chủ trả về đúng trạng thái đó (xem
+         reconcileOrderPicks). */
+      var orderPickIntent = {};
+      Object.keys(orderPickLocal).forEach(function (k) { orderPickIntent[k] = orderPickLocal[k]; });
       function saveOrderPickLocal() {
         try { localStorage.setItem(ORDER_PICK_LOCAL_KEY, JSON.stringify(orderPickLocal)); } catch (e) { /* chế độ riêng tư: bỏ qua */ }
       }
@@ -8666,11 +8683,27 @@
         return current === tapped ? "" : tapped;
       }
       function orderItemPick(o, it) {
-        return resolveOrderPick(it.pick, orderPickLocal[orderPickKey(o, it.name)]);
+        var key = orderPickKey(o, it.name);
+        /* Ý định mới nhất chưa được máy chủ xác nhận thắng tuyệt
+           đối — kể cả khi ý định là bỏ tick (""). Chỉ khi không có
+           ý định chờ mới phân giải máy chủ / bản lưu như cũ. Cả hai
+           nơi dùng hàm này (vẽ danh sách đơn và tính chạm bật/tắt
+           trong tapOrderPick) nhờ vậy luôn thấy cùng một trạng thái
+           người dùng vừa chọn, dù request trước còn đang bay. */
+        if (key in orderPickIntent) return orderPickIntent[key];
+        return resolveOrderPick(it.pick, orderPickLocal[key]);
       }
       function sendOrderPick(o, it, pick) {
         var key = orderPickKey(o, it.name);
-        if (pick) orderPickLocal[key] = pick; else delete orderPickLocal[key];
+        /* Ghi ý định NGAY, đồng bộ, và lưu nguyên giá trị vào bản
+           lưu — kể cả "" khi bỏ tick: key còn có mặt trong bản lưu
+           nghĩa là "ý định này máy chủ chưa xác nhận", để lần mở
+           trang sau vẫn dựng lại đúng ý định thay vì tick cũ của
+           máy chủ. Không xoá bản lưu ở đây nữa; việc dọn chỉ xảy
+           ra khi reconcileOrderPicks thấy máy chủ đã xác nhận đúng
+           trạng thái ý định. */
+        orderPickIntent[key] = pick;
+        orderPickLocal[key] = pick;
         saveOrderPickLocal();
         if (o._pending) return; /* đơn chưa lên máy chủ — gửi bù ở reconcileOrderPicks */
         orderPickDesired[key] = pick;
@@ -8742,13 +8775,16 @@
           }
         }
       }
-      /* Sau mỗi lần tải dữ liệu mới: tick nào máy chủ đã ghi nhận
-         (trả về trong JSON món) thì bỏ bản lưu trên máy; tick máy
-         chủ chưa có (đơn vừa được xác nhận, backend vừa triển khai
-         action) thì thử gửi bù — mỗi tick tối đa một lần tự gửi bù
-         mỗi phiên mở trang, chạm tay thì luôn gửi ngay. Bản lưu của
-         đơn không còn tồn tại (hết hạn hiển thị, đã xoá) được dọn
-         để localStorage không phình mãi. */
+      /* Sau mỗi lần tải dữ liệu mới: ý định tick nào máy chủ đã
+         xác nhận (trả về trong JSON món đúng trạng thái ý định)
+         thì dọn cả ý định lẫn bản lưu; ý định máy chủ chưa có (đơn
+         vừa được xác nhận, request trước lỗi, hoặc bản list này
+         chụp trước khi request tới) thì GIỮ NGUYÊN ý định — tuyệt
+         đối không để tick cũ của máy chủ hiện ngược lại ý người
+         dùng — và thử gửi lại, mỗi ý định tối đa một lần tự gửi
+         lại mỗi phiên mở trang, chạm tay thì luôn gửi ngay. Bản
+         lưu / ý định của đơn không còn tồn tại (hết hạn hiển thị,
+         đã xoá) được dọn để localStorage không phình mãi. */
       function reconcileOrderPicks() {
         var seen = {};
         function scan(o) {
@@ -8756,7 +8792,23 @@
             var key = orderPickKey(o, it.name);
             seen[key] = true;
             if (o._pending) return;
-            if (it.pick) {
+            if (key in orderPickIntent) {
+              if (it.pick === orderPickIntent[key]) {
+                /* Máy chủ đã ghi nhận đúng ý định mới nhất: từ giờ
+                   tick máy chủ lại là nguồn sự thật như cũ. */
+                delete orderPickIntent[key];
+                delete orderPickLocal[key];
+              } else if (!(key in orderPickSending) && !orderPickFlushTried[key]) {
+                /* Máy chủ vẫn là trạng thái cũ: gửi lại ý định.
+                   Đang có request bay thì thôi — khi request đó
+                   xong, pumpOrderPick tự gửi tiếp trạng thái mới
+                   nhất; và không đánh dấu đã-thử trong lúc bay để
+                   lần đối chiếu sau còn cơ hội gửi lại nếu cần. */
+                orderPickFlushTried[key] = true;
+                orderPickDesired[key] = orderPickIntent[key];
+                pumpOrderPick(o, it, key);
+              }
+            } else if (it.pick) {
               if (orderPickLocal[key] === it.pick) delete orderPickLocal[key];
             } else if (orderPickLocal[key] && !orderPickFlushTried[key]) {
               orderPickFlushTried[key] = true;
@@ -8768,6 +8820,9 @@
         (typeof pendingOrders !== "undefined" ? pendingOrders : []).forEach(scan);
         Object.keys(orderPickLocal).forEach(function (key) {
           if (!seen[key]) delete orderPickLocal[key];
+        });
+        Object.keys(orderPickIntent).forEach(function (key) {
+          if (!seen[key]) delete orderPickIntent[key];
         });
         saveOrderPickLocal();
       }
