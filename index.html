@@ -591,6 +591,32 @@
         font-family: var(--font-display); text-align: center; min-height: 2.75rem;
       }
       .shop-order-toggle:active { filter: brightness(0.97); }
+      /* Đầu khối shop nay là NÚT thu/mở (Andy, 2026-12-18): khối đơn
+         của mỗi shop mặc định thu gọn, chạm vào đầu khối để mở. */
+      button.shop-order-head {
+        width: 100%; font: inherit; text-align: left; cursor: pointer;
+        border: none; border-bottom: 1px solid var(--border);
+      }
+      .shop-order-chevron { flex-shrink: 0; display: inline-flex; color: var(--dim); transition: transform var(--dur-fast) var(--ease-std); }
+      .shop-order-group[data-open="true"] .shop-order-chevron { transform: rotate(180deg); }
+      @media (prefers-reduced-motion: reduce) { .shop-order-chevron { transition: none; } }
+      /* ---------- Tick lấy hàng ✅ / ❌ (Andy, 2026-12-18) ----------
+         Hai nút to 44px chạm một tay khi đang cầm hàng: ✅ = đã lấy
+         được, ❌ = Shop 1 không có món đó. Chưa chạm = coi như đã lấy
+         nên nút để mờ; nút đang chọn thì sáng rõ + viền màu. */
+      .order-pick { margin-left: auto; display: flex; gap: 0.375rem; flex-shrink: 0; align-items: center; }
+      .pick-btn {
+        width: 2.75rem; height: 2.75rem; border-radius: 0.75rem; padding: 0;
+        border: 2px solid var(--border); background: var(--surface);
+        font-size: 1.1875rem; line-height: 1; display: inline-flex; align-items: center; justify-content: center;
+        cursor: pointer; opacity: 0.45; filter: grayscale(0.35);
+      }
+      .pick-btn:active { transform: scale(0.93); }
+      .pick-btn.on { opacity: 1; filter: none; }
+      .pick-btn.pick-yes-btn.on { border-color: #16a34a; background: rgba(22, 163, 74, 0.14); }
+      .pick-btn.pick-no-btn.on { border-color: #dc2626; background: rgba(220, 38, 38, 0.12); }
+      .order-bullets li.pick-no .order-bullet-name { opacity: 0.55; }
+      .pick-legend { font-size: 0.8125rem; color: var(--dim); font-weight: 600; margin: 0.5rem 0 0; line-height: 1.5; }
       /* ---------- Chia theo category: tiêu đề nhóm dùng chung ----------
          Danh sách hàng đang thiếu, các món trong đơn của shop phụ và
          các món trong lượt chuyển hàng đều được chia theo category
@@ -2599,6 +2625,10 @@
           serverData.loaded = true;
           serverData.error = false;
           var pendingPruned = applyListData(data);
+          /* Tick lấy hàng: đối chiếu bản lưu trên máy này với tick
+             máy chủ vừa trả về (bỏ bản lưu đã được ghi nhận, thử gửi
+             lại tick máy chủ chưa có). */
+          if (typeof reconcileOrderPicks === "function") reconcileOrderPicks();
           /* Ghi đè bản lưu mở trang bằng dữ liệu mới nhất vừa tải
              thành công, để lần mở trang sau hiện ngay bản này. */
           saveListCache(data);
@@ -8593,6 +8623,128 @@
          Chỉ giữ trong phiên xem trang này, không lưu trữ — lần tải
          lại trang quay về dạng rút gọn. */
       var orderShopExpanded = {};
+
+      /* ===== Tick lấy hàng trên đơn của shop (Andy, 2026-12-18) =====
+         Khi soạn hàng ở Shop 1, người lấy hàng cầm điện thoại chạm
+         vào từng món: ✅ = đã lấy được, ❌ = không lấy được vì
+         Shop 1 không có món đó. Món KHÔNG tick coi như ĐÃ LẤY —
+         chỉ những món ngoại lệ mới cần chạm. Tick lưu ở trường
+         "pick" trong JSON món của đơn (action setOrderItemPick);
+         tick KHÔNG đổi nhu cầu (NhuCau), hạn hiển thị 20 tiếng hay
+         report tuần — chỉ là công cụ hỗ trợ lúc lấy hàng.
+         ❌ còn tự đưa món vào danh sách thiếu của Shop 1 (xem
+         reportPickShortage); bỏ tick ❌ thì KHÔNG tự xoá khỏi danh
+         sách thiếu — hàng thiếu còn được báo từ nhiều nguồn khác,
+         nhân viên xử lý như thường lệ.
+         Backend hiện hành có thể chưa có action setOrderItemPick
+         (bản Code.gs mới đã có, chờ triển khai): tick vẫn ghi vào
+         localStorage của máy này để không mất khi tải lại trang, và
+         reconcileOrderPicks thử gửi lại mỗi lần tải dữ liệu mới —
+         khi backend triển khai xong, tick tự đồng bộ mọi máy. */
+      var ORDER_PICK_LOCAL_KEY = "shop1OrderPicksV1";
+      var orderPickLocal = {};
+      try { orderPickLocal = JSON.parse(localStorage.getItem(ORDER_PICK_LOCAL_KEY) || "{}") || {}; } catch (e) { orderPickLocal = {}; }
+      var orderPickInFlight = {};
+      var orderPickFlushTried = {};
+      var orderPickShortageSent = {};
+      function saveOrderPickLocal() {
+        try { localStorage.setItem(ORDER_PICK_LOCAL_KEY, JSON.stringify(orderPickLocal)); } catch (e) { /* chế độ riêng tư: bỏ qua */ }
+      }
+      function orderPickKey(o, itemName) { return orderKeyOf(o) + "|" + itemName; }
+      /* Hàm THUẦN (có test hồi quy): tick hiệu lực = tick của máy
+         chủ nếu có, không thì tick lưu trên máy này, không nữa thì
+         "" (chưa tick = coi như đã lấy). */
+      function resolveOrderPick(serverPick, localPick) {
+        if (serverPick === "yes" || serverPick === "no") return serverPick;
+        if (localPick === "yes" || localPick === "no") return localPick;
+        return "";
+      }
+      /* Hàm THUẦN (có test hồi quy): chạm nút đang bật thì bỏ tick,
+         chạm nút còn lại thì chuyển sang nút đó. */
+      function nextOrderPick(current, tapped) {
+        return current === tapped ? "" : tapped;
+      }
+      function orderItemPick(o, it) {
+        return resolveOrderPick(it.pick, orderPickLocal[orderPickKey(o, it.name)]);
+      }
+      function sendOrderPick(o, it, pick) {
+        var key = orderPickKey(o, it.name);
+        if (pick) orderPickLocal[key] = pick; else delete orderPickLocal[key];
+        saveOrderPickLocal();
+        if (o._pending) return; /* đơn chưa lên máy chủ — gửi bù ở reconcileOrderPicks */
+        if (orderPickInFlight[key]) return;
+        orderPickInFlight[key] = true;
+        apiPost({ action: "setOrderItemPick", shop: o.shop || "", reporter: o.reporter || "", time: o.time || "", item: it.name, pick: pick }).then(function () {
+          delete orderPickInFlight[key];
+        }).catch(function () {
+          /* Mất mạng hoặc backend chưa hỗ trợ action này: giữ tick ở
+             bản lưu trên máy này, không báo lỗi làm phiền người đang
+             lấy hàng; reconcileOrderPicks sẽ thử gửi lại. */
+          delete orderPickInFlight[key];
+        });
+      }
+      function tapOrderPick(o, it, tapped) {
+        var cur = orderItemPick(o, it);
+        var next = nextOrderPick(cur, tapped);
+        sendOrderPick(o, it, next);
+        if (next === "no" && cur !== "no") reportPickShortage(o, it);
+        var y = window.scrollY;
+        renderOrderRecent();
+        window.scrollTo(0, y);
+      }
+      /* ❌ = Shop 1 không có món đó: đưa món vào danh sách thiếu của
+         Shop 1 với trạng thái Hết hàng / còn 0, qua action
+         reportShortage như một lần báo thiếu thường. Chống trùng:
+         món đã "Hết hàng" trong danh sách thiếu thì không gửi lại;
+         mỗi cặp đơn + món chỉ gửi một lần trong phiên (gửi hỏng thì
+         cho gửi lại ở lần chạm sau). Chỉ món thuộc catalog mới vào
+         danh sách thiếu — món chữ tự do (đơn nhập từ email / tin
+         nhắn, không khớp catalog) vẫn giữ tick ❌ nhưng không tự
+         thêm, tránh đưa tên lạ vào danh sách thiếu. */
+      function reportPickShortage(o, it) {
+        var key = orderPickKey(o, it.name);
+        if (orderPickShortageSent[key]) return;
+        var cat = null;
+        try { cat = CATALOG_BY_NORM[norm(orderItemDisplayName(it))] || null; } catch (e) { cat = null; }
+        if (!cat) return;
+        orderPickShortageSent[key] = true;
+        var alreadyOut = (serverData.shortages || []).some(function (s) { return s.item === cat.name && s.status === "Hết hàng"; });
+        if (alreadyOut) return;
+        apiPost({ action: "reportShortage", item: cat.name, status: "Hết hàng", quantity: "0", reporter: state.person || "", note: "Tick ❌ khi lấy hàng (đơn " + (o.shop || "") + ")" }).then(function () {
+          refreshData();
+        }).catch(function () {
+          delete orderPickShortageSent[key];
+        });
+      }
+      /* Sau mỗi lần tải dữ liệu mới: tick nào máy chủ đã ghi nhận
+         (trả về trong JSON món) thì bỏ bản lưu trên máy; tick máy
+         chủ chưa có (đơn vừa được xác nhận, backend vừa triển khai
+         action) thì thử gửi bù — mỗi tick tối đa một lần tự gửi bù
+         mỗi phiên mở trang, chạm tay thì luôn gửi ngay. Bản lưu của
+         đơn không còn tồn tại (hết hạn hiển thị, đã xoá) được dọn
+         để localStorage không phình mãi. */
+      function reconcileOrderPicks() {
+        var seen = {};
+        function scan(o) {
+          orderItemsOf(o).forEach(function (it) {
+            var key = orderPickKey(o, it.name);
+            seen[key] = true;
+            if (o._pending) return;
+            if (it.pick) {
+              if (orderPickLocal[key] === it.pick) delete orderPickLocal[key];
+            } else if (orderPickLocal[key] && !orderPickFlushTried[key]) {
+              orderPickFlushTried[key] = true;
+              sendOrderPick(o, it, orderPickLocal[key]);
+            }
+          });
+        }
+        (serverData.orders || []).forEach(scan);
+        (typeof pendingOrders !== "undefined" ? pendingOrders : []).forEach(scan);
+        Object.keys(orderPickLocal).forEach(function (key) {
+          if (!seen[key]) delete orderPickLocal[key];
+        });
+        saveOrderPickLocal();
+      }
       /* Chuẩn hoá món của một đơn về [{name, status, quantity, note}]
          để liệt kê dạng gạch đầu dòng, dù máy chủ trả món dạng chữ,
          dạng object, hay cả mục món dạng một chuỗi nối dấu phẩy. */
@@ -8601,23 +8753,27 @@
         if (Array.isArray(o.items)) {
           o.items.forEach(function (it) {
             if (typeof it === "string") {
-              if (it) out.push({ name: it, status: "", quantity: "", note: "" });
+              if (it) out.push({ name: it, status: "", quantity: "", note: "", pick: "" });
             } else if (it && typeof it === "object" && it.item) {
               out.push({
                 name: String(it.item),
                 status: it.status ? String(it.status) : "",
                 quantity: it.quantity ? String(it.quantity) : "",
-                note: it.note ? String(it.note) : ""
+                note: it.note ? String(it.note) : "",
+                /* Tick lấy hàng từ máy chủ (Andy, 2026-12-18):
+                   "yes" = ✅ đã lấy, "no" = ❌ Shop 1 không có,
+                   không có trường này = chưa tick = coi như đã lấy. */
+                pick: (it.pick === "yes" || it.pick === "no") ? it.pick : ""
               });
             }
           });
         } else if (typeof o.items === "string" && o.items) {
           o.items.split(",").forEach(function (s) {
             var t = s.trim();
-            if (t) out.push({ name: t, status: "", quantity: "", note: "" });
+            if (t) out.push({ name: t, status: "", quantity: "", note: "", pick: "" });
           });
         } else if (o.item) {
-          out.push({ name: String(o.item), status: "", quantity: o.quantity ? String(o.quantity) : "", note: "" });
+          out.push({ name: String(o.item), status: "", quantity: o.quantity ? String(o.quantity) : "", note: "", pick: "" });
         }
         return out;
       }
@@ -8735,37 +8891,49 @@
       }
 
       /* Một khối đơn của một shop trong một ngày: viền + chip tên
-         shop nhuộm màu riêng thật khác biệt của shop đó, các đơn
-         của shop trong ngày (mới nhất trước), món dạng gạch đầu
-         dòng, nút Xem thêm / Rút gọn riêng. expandedKey là khóa
-         trạng thái mở rộng của khối (ngày + shop) trong
+         shop nhuộm màu riêng của shop đó. Từ 2026-12-18 (Andy): đầu
+         khối là NÚT thu/mở và khối MẶC ĐỊNH THU GỌN — chỉ hiện tên
+         shop + số đơn/món; chạm vào đầu khối (hoặc nút Rút gọn ở
+         cuối khối khi đang mở) để mở/thu. Khi mở thì hiện HẾT các
+         đơn và món của shop trong ngày (không còn mức xem trước
+         2 đơn / 4 món như trước), mỗi món có hai nút tick lấy hàng
+         ✅ / ❌ (xem khối "Tick lấy hàng" ở trên). expandedKey là
+         khóa trạng thái mở của khối (ngày + shop) trong
          orderShopExpanded — tách theo ngày để cùng một shop ở hai
-         ngày khác nhau mở/thu độc lập. */
+         ngày khác nhau mở/thu độc lập. Lối vào "Đơn của tôi"
+         (ordersExpandAll) vẫn mở sẵn mọi khối như cũ, vì đó là
+         thao tác xem-hết có chủ đích của người dùng. */
       function buildOrderShopGroup(g, expandedKey) {
         var shopText = orderShopLabel(g.shop);
         var expanded = ordersExpandAll || !!orderShopExpanded[expandedKey];
         var totalItems = 0;
         g.orders.forEach(function (o) { totalItems += orderItemsOf(o).length; });
-        /* Nội dung có vượt mức rút gọn không: hơn 2 đơn, hoặc một
-           trong 2 đơn đầu có hơn 4 món. Không vượt thì khỏi hiện
-           nút chuyển — khối đã đang hiện đầy đủ rồi. */
-        var overPreview = g.orders.length > 2 || g.orders.slice(0, 2).some(function (o) {
-          return orderItemsOf(o).length > 4;
-        });
         var group = el("div", "shop-order-group");
         group.setAttribute("data-shop", g.shop);
-        var gHead = el("div", "shop-order-head");
+        group.setAttribute("data-open", expanded ? "true" : "false");
+        var gHead = el("button", "shop-order-head");
+        gHead.type = "button";
+        gHead.setAttribute("aria-expanded", expanded ? "true" : "false");
         var dot = el("span", "shop-order-dot");
         dot.setAttribute("aria-hidden", "true");
         gHead.appendChild(dot);
         gHead.appendChild(el("p", "shop-order-title", shopText));
         gHead.appendChild(el("span", "shop-order-count tnum",
           String(g.orders.length) + T(" đơn · ", " orders · ") + String(totalItems) + T(" món", " items")));
+        var chev = el("span", "shop-order-chevron");
+        chev.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+        gHead.appendChild(chev);
+        gHead.addEventListener("click", function () {
+          ordersExpandAll = false;
+          var y = window.scrollY;
+          orderShopExpanded[expandedKey] = !expanded;
+          renderOrderRecent();
+          window.scrollTo(0, y);
+        });
         group.appendChild(gHead);
+        if (!expanded) return group;
         var body = el("div", "shop-order-body");
-        var visibleOrders = expanded ? g.orders : g.orders.slice(0, 2);
-        var hiddenItems = 0;
-        visibleOrders.forEach(function (o) {
+        g.orders.forEach(function (o) {
           var entry = el("div", "shop-order-entry" + (o._pending ? " pending-send" : ""));
           var metaParts = [];
           if (o.reporter) metaParts.push(String(o.reporter));
@@ -8773,17 +8941,14 @@
           if (metaParts.length) entry.appendChild(el("p", "order-meta", metaParts.join(" · ")));
           if (o._pending) entry.appendChild(el("span", "pending-tag", T("Đang gửi…", "Sending…")));
           /* Món của đơn: mỗi món một gạch đầu dòng — chấm tròn
-             màu của shop, tên món, nhãn tình trạng, số lượng và
-             ghi chú riêng của món. */
+             màu của shop, tên món, nhãn tình trạng, số lượng, ghi
+             chú riêng của món, và hai nút tick lấy hàng ✅ / ❌. */
           var items = orderItemsOf(o);
-          var visibleItems = expanded ? items : items.slice(0, 4);
           if (items.length > 0) {
             /* Món hiện ra được chia theo category: mỗi nhóm một
                tiêu đề category nhỏ rồi tới các gạch đầu dòng của
-               nhóm đó. Dòng "… và X món nữa" (khi rút gọn) nằm ở
-               cuối nhóm category cuối cùng đang hiện. */
-            var lastBullets = null;
-            groupByCategory(visibleItems, function (it) { return it.name; }).forEach(function (cg) {
+               nhóm đó. */
+            groupByCategory(items, function (it) { return it.name; }).forEach(function (cg) {
               entry.appendChild(catHeadEl(cg.cat, cg.items.length, true));
               var bullets = el("ul", "order-bullets");
               cg.items.forEach(function (it) {
@@ -8804,20 +8969,35 @@
                 var qtyIsSameStatus = qtyIsStatus(it.quantity) && normalizeStatusText(it.quantity) === oStatus;
                 if (it.quantity && !qtyIsSameStatus) main.appendChild(el("span", "order-bullet-extra", qtyChipText(it.quantity)));
                 if (it.note) main.appendChild(el("span", "order-bullet-note", statusText(it.note)));
+                /* Tick lấy hàng của món (Andy, 2026-12-18): ❌ thì
+                   thêm nhãn "Shop 1 không có" ngay cạnh tên món để
+                   người khác nhìn vào biết ngay món này không lấy
+                   được, khỏi nhầm với nhãn tình trạng của shop đặt. */
+                var pick = orderItemPick(o, it);
+                if (pick === "no") {
+                  li.classList.add("pick-no");
+                  main.appendChild(el("span", "badge badge-sm badge-out", T("Shop 1 không có", "Not at Shop 1")));
+                }
+                if (pick === "yes") li.classList.add("pick-yes");
                 li.appendChild(main);
+                var pickBox = el("span", "order-pick");
+                var yesBtn = el("button", "pick-btn pick-yes-btn" + (pick === "yes" ? " on" : ""), "✅");
+                yesBtn.type = "button";
+                yesBtn.setAttribute("aria-pressed", pick === "yes" ? "true" : "false");
+                yesBtn.setAttribute("aria-label", T("Đã lấy được: ", "Picked: ") + itemDisplayName(orderItemDisplayName(it)));
+                yesBtn.addEventListener("click", function () { tapOrderPick(o, it, "yes"); });
+                pickBox.appendChild(yesBtn);
+                var noBtn = el("button", "pick-btn pick-no-btn" + (pick === "no" ? " on" : ""), "❌");
+                noBtn.type = "button";
+                noBtn.setAttribute("aria-pressed", pick === "no" ? "true" : "false");
+                noBtn.setAttribute("aria-label", T("Không lấy được, Shop 1 không có: ", "Can't pick, Shop 1 doesn't have: ") + itemDisplayName(orderItemDisplayName(it)));
+                noBtn.addEventListener("click", function () { tapOrderPick(o, it, "no"); });
+                pickBox.appendChild(noBtn);
+                li.appendChild(pickBox);
                 bullets.appendChild(li);
               });
               entry.appendChild(bullets);
-              lastBullets = bullets;
             });
-            var cut = items.length - visibleItems.length;
-            if (cut > 0 && lastBullets) {
-              hiddenItems += cut;
-              var moreLi = el("li", "more-line");
-              moreLi.appendChild(el("span", "order-more-note",
-                T("… và " + cut + " món nữa trong đơn này", "… and " + cut + " more items in this order")));
-              lastBullets.appendChild(moreLi);
-            }
           }
           if (o.note) entry.appendChild(el("p", "order-meta", statusText(String(o.note))));
 
@@ -8867,33 +9047,23 @@
           }
           body.appendChild(entry);
         });
-        var hiddenOrders = g.orders.length - visibleOrders.length;
-        if (hiddenOrders > 0) {
-          g.orders.slice(visibleOrders.length).forEach(function (o) {
-            hiddenItems += orderItemsOf(o).length;
-          });
-        }
         group.appendChild(body);
-        /* Nút Xem thêm / Rút gọn riêng của shop này, ở cuối khối.
-           Bấm xong giữ nguyên vị trí cuộn đang xem, không nhảy trang. */
-        if (overPreview) {
-          var toggle = el("button", "shop-order-toggle", expanded
-            ? T("Rút gọn — " + shopText + " ▴", "Show less — " + shopText + " ▴")
-            : T("Xem thêm — " + shopText + " (còn " + hiddenItems + " món" + (hiddenOrders > 0 ? " trong " + hiddenOrders + " đơn nữa" : "") + ") ▾",
-                "Show more — " + shopText + " (" + hiddenItems + " more items" + (hiddenOrders > 0 ? " in " + hiddenOrders + " more orders" : "") + ") ▾"));
-          toggle.type = "button";
-          toggle.setAttribute("aria-expanded", expanded ? "true" : "false");
-          toggle.addEventListener("click", function () {
-            ordersExpandAll = false;
-            var y = window.scrollY;
-            orderShopExpanded[expandedKey] = !expanded;
-            renderOrderRecent();
-            window.scrollTo(0, y);
-          });
-          group.appendChild(toggle);
-        }
+        /* Nút Rút gọn ở cuối khối khi đang mở — cùng thao tác với
+           chạm vào đầu khối, giữ nguyên vị trí cuộn đang xem. */
+        var toggle = el("button", "shop-order-toggle", T("Rút gọn — " + shopText + " ▴", "Show less — " + shopText + " ▴"));
+        toggle.type = "button";
+        toggle.setAttribute("aria-expanded", "true");
+        toggle.addEventListener("click", function () {
+          ordersExpandAll = false;
+          var y = window.scrollY;
+          orderShopExpanded[expandedKey] = false;
+          renderOrderRecent();
+          window.scrollTo(0, y);
+        });
+        group.appendChild(toggle);
         return group;
       }
+
 
       /* Đơn web gần đây: chỉ hiện khi máy chủ trả orders kèm
          action=list (backend đã cập nhật). Chưa có thì hiện ghi chú
@@ -9056,6 +9226,12 @@
           return;
         }
         head.appendChild(el("span", "count-pill tnum", String(visibleOrders.length) + T(" đơn", " orders")));
+        /* Chú thích tick lấy hàng (Andy, 2026-12-18): hiện ngay đầu
+           danh sách để nhân viên mới nhìn là hiểu luật tick mà
+           không cần ai giải thích lại. */
+        section.appendChild(el("p", "pick-legend", T(
+          "Lấy hàng: chạm vào tên shop để mở đơn của shop đó. Trong đơn, chạm ✅ khi đã lấy được món, ❌ khi Shop 1 không có món đó — món bị ❌ sẽ vào danh sách thiếu của Shop 1. Món không chạm coi như đã lấy.",
+          "Picking: tap a shop's name to open its orders. In an order, tap ✅ when you have picked the item, ❌ when Shop 1 doesn't have it — a ❌ item joins Shop 1's shortage list. Items left untapped count as picked.")));
         /* Mới nhất trước, tối đa 20 đơn đang hiện; gộp theo ngày
            Sydney (nhóm không rõ ngày xuống cuối, như Lịch sử). */
         var recent = visibleOrders.slice().sort(historyByTimeDesc).slice(0, 20);
