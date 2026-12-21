@@ -731,11 +731,16 @@
       .restock-btn {
         margin-top: 0.625rem; width: 100%; border-radius: 0.75rem;
         border: 1px solid var(--green); background: var(--green);
-        padding: 0.625rem 1rem; font-size: 0.875rem; font-weight: 700; color: #fff;
+        padding: 0.7rem 1rem; color: #fff;
         box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22); cursor: pointer;
-        min-height: 2.75rem; font-family: var(--font-display);
+        min-height: 3.25rem; font-family: var(--font-display);
         -webkit-tap-highlight-color: transparent;
+        display: flex; align-items: center; gap: 0.6rem; text-align: left;
       }
+      .restock-btn .rb-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+      .restock-btn .rb-main { font-size: 1rem; font-weight: 800; line-height: 1.25; }
+      .restock-btn .rb-sub { font-size: 0.78rem; font-weight: 600; opacity: 0.88; line-height: 1.3; }
+      .restock-btn .rb-chev { font-size: 1.4rem; font-weight: 800; line-height: 1; opacity: 0.95; flex-shrink: 0; }
       .restock-btn:active { transform: scale(0.98); filter: brightness(0.92); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22); }
       /* Hàng thao tác của một dòng đang thiếu: nút Sửa (mở trình
          sửa ngay trong dòng) đứng cạnh nút "Đã nhập đủ" cũ. */
@@ -4233,9 +4238,14 @@
             editBtn.setAttribute("aria-label", T("Sửa tình trạng và số lượng còn lại của " + itemDisplayName(s.item), "Edit the status and quantity left of " + itemDisplayName(s.item)));
             editBtn.addEventListener("click", function () { startShortageEdit(s); });
             actRow.appendChild(editBtn);
-            var btn = el("button", "restock-btn", T("✓ Đã nhập đủ — xoá khỏi danh sách", "✓ Restocked — remove from list"));
+            var btn = el("button", "restock-btn");
+            var rbText = el("span", "rb-text");
+            rbText.appendChild(el("span", "rb-main", T("Báo đã nhập lại", "Mark as restocked")));
+            rbText.appendChild(el("span", "rb-sub", T("Bấm vào đây khi món này đã có hàng về", "Tap here when this item is back in stock")));
+            btn.appendChild(rbText);
+            btn.appendChild(el("span", "rb-chev", "›"));
             btn.type = "button";
-            btn.setAttribute("aria-label", T("Đã nhập đủ — xóa " + itemDisplayName(s.item) + " khỏi danh sách thiếu", "Restocked — remove " + itemDisplayName(s.item) + " from the shortage list"));
+            btn.setAttribute("aria-label", T("Báo đã nhập lại — xóa " + itemDisplayName(s.item) + " khỏi danh sách thiếu", "Mark as restocked — remove " + itemDisplayName(s.item) + " from the shortage list"));
             btn.addEventListener("click", function () {
               confirmItem = s.item;
               shortageNotice = ""; shortageSendError = ""; shortagePersonError = "";
