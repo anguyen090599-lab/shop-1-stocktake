@@ -725,11 +725,18 @@
       /* Số lượng còn lại trong dòng meta: số đậm màu mực, nổi hẳn
          khỏi phần chữ xám (người báo, giờ) để đọc nhanh khi gấp. */
       .shortage-qty { color: var(--text); font-weight: 800; font-size: 0.9375rem; }
+      /* Nút "Đã nhập đủ": nền xanh ĐẶC + chữ trắng + bóng đổ + hiệu
+         ứng lún khi bấm, để nhìn là biết nút bấm — kiểu cũ nền xanh
+         nhạt/chữ xanh bị nhân viên tưởng là nhãn trạng thái hàng. */
       .restock-btn {
         margin-top: 0.625rem; width: 100%; border-radius: 0.75rem;
-        border: 1px solid var(--green); background: var(--green-bg);
-        padding: 0.625rem 1rem; font-size: 0.875rem; font-weight: 700; color: var(--green);
+        border: 1px solid var(--green); background: var(--green);
+        padding: 0.625rem 1rem; font-size: 0.875rem; font-weight: 700; color: #fff;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22); cursor: pointer;
+        min-height: 2.75rem; font-family: var(--font-display);
+        -webkit-tap-highlight-color: transparent;
       }
+      .restock-btn:active { transform: scale(0.98); filter: brightness(0.92); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22); }
       /* Hàng thao tác của một dòng đang thiếu: nút Sửa (mở trình
          sửa ngay trong dòng) đứng cạnh nút "Đã nhập đủ" cũ. */
       .shortage-actions { display: flex; gap: 0.5rem; margin-top: 0.625rem; align-items: stretch; }
