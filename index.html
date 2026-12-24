@@ -869,8 +869,8 @@
         min-height: 2rem;
       }
       /* Ô ghi chú riêng của từng món trong form đặt hàng */
-      .opt-note-label { display: block; margin-top: 0.625rem; font-size: 0.8125rem; font-weight: 600; color: var(--dim); }
-      .opt-note-input { margin-top: 0.375rem; }
+      .opt-note-label { display: block; margin-top: 0.5rem; font-size: 0.75rem; font-weight: 600; color: var(--dim); }
+      .opt-note-input { margin-top: 0.25rem; padding: 0.375rem 0.5rem; font-size: 0.9375rem; border-radius: 0.5rem; }
 
       /* ---------- Item picker (form) — tìm-kiếm-trước-tiên ---------- */
       /* Hai góp ý tưởng ngược nhau — "bảng dài quá" và "ô nhỏ quá
@@ -880,9 +880,10 @@
          khu "Đã chọn" (ghim trên đầu) và "Món hay dùng"; gõ tìm
          (không dấu cũng hiểu) hoặc bấm chip nhóm hàng mới hiện
          danh sách tương ứng, chip "Tất cả" vẫn duyệt được toàn bộ
-         catalog theo nhóm như kiểu cũ. Danh sách nay là MỘT cột:
-         mỗi dòng cao tối thiểu 56px, vòng tick 26px — bấm bằng
-         ngón tay thoải mái, thừa chuẩn vùng chạm tối thiểu 48px. */
+         catalog theo nhóm như kiểu cũ. Danh sách là MỘT cột GỌN (Andy chốt 2026-12-25: bản cũ dòng 56px +
+         ô tick mở rộng quá cao, kéo mỏi tay — thu gọn theo mật độ web ops
+         gốc mà nhân viên quen dùng): dòng tối thiểu 42px, vòng tick 20px,
+         phần chỉnh của món đã tick cũng thu nhỏ theo. */
       .item-list {
         margin-top: 0.75rem; border: 1px solid var(--border); border-radius: 0.75rem;
         background: var(--surface); overflow: hidden;
@@ -897,45 +898,45 @@
       .picker-block + .picker-block { border-top: 1px solid var(--border); }
       .picker-sec-title {
         display: flex; align-items: center; gap: 0.375rem; margin: 0;
-        padding: 0.625rem 0.75rem 0.375rem;
+        padding: 0.4375rem 0.625rem 0.25rem;
         font-family: var(--font-display); font-size: 0.75rem; font-weight: 800;
         letter-spacing: 0.02em; color: var(--accent-strong);
       }
       .picker-sec-title.sel { color: var(--green); }
       .picker-sec-title .cat-group-count { margin-left: auto; }
       .item-list .cat-group-head {
-        padding: 0.5625rem 0.75rem; background: var(--surface-alt);
+        padding: 0.375rem 0.625rem; background: var(--surface-alt);
       }
       .item-list .cat-group-head .cat-group-name { font-size: 0.75rem; }
       /* Dòng đếm kết quả khi đang tìm / đang xem một nhóm hàng. */
       .picker-count-line {
-        margin: 0; padding: 0.625rem 0.75rem 0.25rem;
+        margin: 0; padding: 0.4375rem 0.625rem 0.125rem;
         font-size: 0.8125rem; font-weight: 700; color: var(--dim);
       }
       /* Dòng gợi ý + nút duyệt toàn bộ catalog ở màn hình mặc định
          (Hay dùng): hướng người dùng tới ô tìm kiếm / chip nhóm,
          ai quen kiểu cũ thì bấm nút này xem hết theo nhóm. */
-      .picker-hint { margin: 0; padding: 0.875rem 0.75rem; font-size: 0.875rem; color: var(--dim); line-height: 1.5; border-top: 1px solid var(--border); }
+      .picker-hint { margin: 0; padding: 0.625rem; font-size: 0.8125rem; color: var(--dim); line-height: 1.45; border-top: 1px solid var(--border); }
       .item-list > .picker-hint:first-child { border-top: none; }
       .item-list .freq-block { border-top: 1px solid var(--border); }
       .item-list > .freq-block:first-child { border-top: none; }
       .picker-browse-btn {
-        margin: 0.75rem 0.75rem 0.875rem; border: 1.5px dashed var(--accent); border-radius: 0.75rem;
+        margin: 0.5rem 0.625rem 0.625rem; border: 1.5px dashed var(--accent); border-radius: 0.625rem;
         background: var(--accent-tint); color: var(--accent-strong);
-        padding: 0.75rem 1rem; font-size: 0.9375rem; font-weight: 800;
-        font-family: var(--font-display); min-height: 3rem; text-align: center;
+        padding: 0.5rem 0.75rem; font-size: 0.875rem; font-weight: 800;
+        font-family: var(--font-display); min-height: 2.5rem; text-align: center;
       }
       /* Ô tìm kiếm của bộ chọn món: cao và to hơn ô nhập thường để
          thấy ngay đây là lối vào chính của bộ chọn. */
-      .picker-search { min-height: 3.25rem; padding: 0.75rem 0.875rem; font-size: 1rem; border-radius: 0.875rem; }
+      .picker-search { min-height: 2.75rem; padding: 0.5rem 0.75rem; font-size: 1rem; border-radius: 0.75rem; }
       /* Hàng số lượng của món đã chọn: nút − / + khổ 48px hai bên
          ô nhập — chỉnh số bằng một chạm, không phải gõ lại. */
-      .qty-row { display: flex; gap: 0.5rem; align-items: stretch; margin-top: 0.375rem; }
-      .qty-row .text-input { margin-top: 0; flex: 1; min-width: 0; }
+      .qty-row { display: flex; gap: 0.375rem; align-items: stretch; margin-top: 0.25rem; }
+      .qty-row .text-input { margin-top: 0; flex: 1; min-width: 0; padding: 0.375rem 0.5rem; font-size: 0.9375rem; border-radius: 0.5rem; }
       .step-btn {
-        flex-shrink: 0; width: 3rem; min-height: 3rem; border-radius: 0.75rem;
+        flex-shrink: 0; width: 2.25rem; min-height: 2.25rem; border-radius: 0.5rem;
         border: 1.5px solid var(--accent); background: var(--surface); color: var(--accent-strong);
-        font-size: 1.375rem; font-weight: 800; line-height: 1; font-family: var(--font-display);
+        font-size: 1.125rem; font-weight: 800; line-height: 1; font-family: var(--font-display);
         display: flex; align-items: center; justify-content: center; padding: 0;
       }
       .step-btn:active { background: var(--accent-tint); }
@@ -946,11 +947,11 @@
          dùng + lựa chọn tự ghi (ô chữ hiện ra khi chọn "Đơn vị
          khác"). Giá trị đã chọn đi kèm số lượng khi gửi / lưu
          nháp / xuất report như một phần của số lượng. */
-      .unit-row { display: flex; gap: 0.5rem; align-items: stretch; margin-top: 0.375rem; }
+      .unit-row { display: flex; gap: 0.375rem; align-items: stretch; margin-top: 0.25rem; }
       .unit-select {
-        flex: 1; min-width: 0; border-radius: 0.75rem; border: 1px solid var(--border);
-        background: var(--bg); color: var(--text); padding: 0.625rem 0.75rem;
-        font-size: 1rem; font-family: inherit;
+        flex: 1; min-width: 0; border-radius: 0.5rem; border: 1px solid var(--border);
+        background: var(--bg); color: var(--text); padding: 0.375rem 0.5rem;
+        font-size: 0.875rem; font-family: inherit;
       }
       .unit-select:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
       .unit-row .text-input { margin-top: 0; flex: 1; min-width: 0; }
@@ -966,27 +967,27 @@
          tick thì hàng mở rộng ngay tại chỗ: nút tình trạng + ô số
          lượng nằm trong chính hàng đó, không còn thẻ chi tiết riêng
          ở dưới làm trang kéo dài. */
-      .item-opt { font-size: 0.9375rem; color: var(--text); }
+      .item-opt { font-size: 0.875rem; color: var(--text); }
       .item-opt.selected { background: var(--accent-tint); }
       .opt-head {
-        display: flex; width: 100%; align-items: center; gap: 0.625rem;
-        padding: 0.6875rem 0.75rem; text-align: left; font-size: 0.9375rem;
-        background: transparent; border: none; color: var(--text); min-height: 3.5rem;
+        display: flex; width: 100%; align-items: center; gap: 0.5rem;
+        padding: 0.4375rem 0.625rem; text-align: left; font-size: 0.875rem;
+        background: transparent; border: none; color: var(--text); min-height: 2.625rem;
       }
       .item-opt.selected .opt-head { font-weight: 600; }
-      .item-opt .opt-cat { flex-shrink: 0; font-size: 0.75rem; color: var(--dim); font-weight: 400; }
+      .item-opt .opt-cat { flex-shrink: 0; font-size: 0.6875rem; color: var(--dim); font-weight: 400; }
       /* Nhãn "Đang thiếu" trong bộ chọn món của form báo thiếu:
          món đã có sẵn trong danh sách thiếu hiện tại — thành viên
          nhìn thấy trước khi tick để biết gửi báo mới là CẬP NHẬT
          dòng đã có (máy chủ lấy báo mới nhất), không phải báo trùng
          vô tình đè lên số lượng / người báo của đồng nghiệp. */
       .item-opt .opt-reported { flex-shrink: 0; font-size: 0.6875rem; font-weight: 700; color: var(--amber); background: var(--amber-bg); border-radius: 9999px; padding: 0.125rem 0.5rem; white-space: nowrap; }
-      .item-none { padding: 1rem 0.75rem; font-size: 0.875rem; color: var(--dim); margin: 0; }
+      .item-none { padding: 0.625rem; font-size: 0.8125rem; color: var(--dim); margin: 0; }
       .item-opt .opt-check {
-        flex-shrink: 0; width: 1.625rem; height: 1.625rem; border-radius: 9999px;
+        flex-shrink: 0; width: 1.25rem; height: 1.25rem; border-radius: 9999px;
         border: 2px solid var(--border); color: transparent;
         display: flex; align-items: center; justify-content: center;
-        font-size: 0.9375rem; font-weight: 800; line-height: 1;
+        font-size: 0.75rem; font-weight: 800; line-height: 1;
         transition: background-color var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std);
       }
       .item-opt.selected .opt-check { background: var(--accent); border-color: var(--accent); color: #fff; }
@@ -995,15 +996,23 @@
          dòng phụ nhỏ bên dưới — xếp dọc thế này thì nhóm hàng dài
          ("Cleaning / Operating Supplies") không ép tên món vỡ
          thành cột hẹp như khi để hai nhãn chen nhau một hàng. */
-      .opt-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.0625rem; }
-      .opt-main .opt-name { flex: none; line-height: 1.35; overflow-wrap: anywhere; }
-      .opt-main .opt-cat { flex-shrink: 1; line-height: 1.3; }
+      .opt-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0; }
+      .opt-main .opt-name { flex: none; line-height: 1.25; overflow-wrap: anywhere; }
+      .opt-main .opt-cat { flex-shrink: 1; line-height: 1.2; }
       /* Phần chỉnh của món đã tick, nằm trong cùng một hàng catalog:
          trải hết chiều ngang của hàng để nút tình trạng, hàng
          − / số lượng / + và chip số lượng đều đủ chỗ bấm. */
-      .opt-detail { padding: 0 0.75rem 0.875rem; }
-      .opt-detail .status-grid { margin-top: 0.25rem; grid-template-columns: 1fr 1fr; }
-      .opt-qty-label { display: block; margin-top: 0.75rem; font-size: 0.8125rem; font-weight: 600; color: var(--dim); }
+      .opt-detail { padding: 0 0.5rem 0.375rem; }
+      .opt-detail .status-grid { margin-top: 0.125rem; grid-template-columns: 1fr 1fr; gap: 0.375rem; }
+      .opt-detail .status-btn { padding: 0.25rem 0.375rem; font-size: 0.8125rem; border-radius: 0.5rem; }
+      .opt-detail .qty-chips { margin-top: 0.25rem; gap: 0.3125rem; }
+      .opt-detail .unit-select { padding: 0.25rem 0.5rem; }
+      .opt-detail .step-btn { width: 2rem; min-height: 2rem; }
+      .opt-detail .qty-chip { padding: 0.1875rem 0.625rem; font-size: 0.75rem; min-height: 1.625rem; }
+      .opt-qty-label { display: block; margin-top: 0.5rem; font-size: 0.75rem; font-weight: 600; color: var(--dim); }
+      /* Dòng giải thích dài ngay dưới nhãn số lượng: chữ nhỏ lại
+         để khối món đã tick bớt cao (Andy chốt 2026-12-25). */
+      .opt-detail .opt-qty-label + .opt-qty-label { font-size: 0.6875rem; line-height: 1.3; font-weight: 500; }
       /* Nút Xem thêm / Rút gọn dưới danh sách món */
       .list-toggle-btn {
         margin-top: 0.5rem; width: 100%; border: 1px dashed var(--border); border-radius: 0.75rem;
@@ -4326,10 +4335,7 @@
         var ql = el("span", "opt-qty-label", T("Số lượng còn lại (không bắt buộc)", "Quantity left (optional)"));
         ql.style.marginTop = "0.75rem";
         box.appendChild(ql);
-        var qHint = el("span", "opt-qty-label", T("Còn số lượng (> 0) thì trang tự chuyển thành “Sắp hết”; ghi 0 thì tự thành “Hết hàng” — trừ khi bạn đã tự chọn tình trạng ở trên.", "A quantity above 0 auto-sets “Low stock” and 0 auto-sets “Out of stock” — unless you picked a status above yourself."));
-        qHint.style.marginTop = "0.125rem";
-        qHint.style.fontWeight = "500";
-        box.appendChild(qHint);
+        /* Andy chốt 2026-12-25: bỏ dòng chữ hướng dẫn cho gọn. */
         var q = document.createElement("input");
         q.type = "text";
         q.className = "text-input";
@@ -7202,31 +7208,20 @@
         var searching = !!formState.search.trim();
         var home = !searching && formState.cat === PICKER_HOME;
         var selItems = formState.selected.map(function (en) { return catalogInfoOf(en.name); }).filter(Boolean);
-        var selNames = {};
-        selItems.forEach(function (it) { selNames[it.name] = true; });
-        /* Món đã chọn được ghim: ở màn mặc định thì ghim tất cả;
-           đang lọc theo nhóm / từ khoá thì chỉ ghim món khớp bộ
-           lọc hiện tại (cùng tập món filteredCatalogItems trả về). */
-        var selShown = selItems;
-        if (!home) {
-          var viewNames = {};
-          filteredCatalogItems().forEach(function (it) { viewNames[it.name] = true; });
-          selShown = selItems.filter(function (it) { return !!viewNames[it.name]; });
-        }
-        if (selShown.length) box.appendChild(buildSelectedBlock(selShown, buildItemRow));
+        /* Andy chốt 2026-12-25: món đã tick KHÔNG gom lên khối
+           "Đã chọn" ghim trên đầu nữa — giữ nguyên vị trí của món
+           trong danh sách, phần chỉnh mở ngay tại hàng của nó. */
         if (home) {
-          var freq = frequentItems("").filter(function (it) { return !selNames[it.name]; });
+          var freq = frequentItems("");
           if (freq.length) box.appendChild(buildFreqBlock(freq, buildItemRow));
           box.appendChild(el("p", "picker-hint", (selItems.length || freq.length)
             ? T("Cần món khác? Gõ tên món vào ô tìm kiếm phía trên (gõ không dấu cũng được), hoặc bấm chip nhóm hàng để xem theo nhóm.", "Need another item? Type its name in the search box above (accents optional), or tap a category chip to browse by group.")
             : T("Chưa có món hay dùng. Gõ tên món vào ô tìm kiếm phía trên (gõ không dấu cũng được), hoặc bấm chip nhóm hàng để xem theo nhóm.", "No frequent items yet. Type an item name in the search box above (accents optional), or tap a category chip to browse by group.")));
           box.appendChild(buildBrowseBtn(true, function () { goPickerCat("Tất cả"); }));
         } else {
-          var items = filteredCatalogItems().filter(function (it) { return !selNames[it.name]; });
+          var items = filteredCatalogItems();
           if (items.length === 0) {
-            box.appendChild(el("p", "item-none", selShown.length
-              ? T("Các món khớp đã được chọn hết ở phía trên.", "All matching items are already selected above.")
-              : T("Không tìm thấy món nào khớp.", "No matching items found.")));
+            box.appendChild(el("p", "item-none", T("Không tìm thấy món nào khớp.", "No matching items found.")));
           } else if (!searching && formState.cat === "Tất cả") {
             appendGroupedPickerItems(box, items, buildItemRow);
             box.appendChild(buildBrowseBtn(false, function () { goPickerCat(PICKER_HOME); }));
@@ -7334,12 +7329,9 @@
           if (applyRemainingQtyRule(entry)) syncStatusButtons();
         };
 
-        var ql = el("span", "opt-qty-label", T("Số lượng còn lại (không bắt buộc)", "Quantity left (optional)"));
-        det.appendChild(ql);
-        var qHint = el("span", "opt-qty-label", T("Còn số lượng (> 0) thì trang tự chuyển thành “Sắp hết”; ghi 0 thì tự thành “Hết hàng”.", "A quantity above 0 auto-sets “Low stock”; entering 0 auto-sets “Out of stock”."));
-        qHint.style.marginTop = "0.125rem";
-        qHint.style.fontWeight = "500";
-        det.appendChild(qHint);
+
+        /* Andy chốt 2026-12-25: bỏ dòng chữ hướng dẫn dưới ô số
+           lượng cho gọn — luật tự đổi tình trạng vẫn chạy như cũ. */
         var q = document.createElement("input");
         q.type = "text"; q.className = "text-input";
         q.value = entry.qty;
@@ -7358,7 +7350,7 @@
            giữ nguyên như đã gõ. */
         det.appendChild(buildUnitControl({
           name: itemDisplayName(entry.name),
-          labelText: T("Đơn vị (không bắt buộc)", "Unit (optional)"),
+          labelText: "", /* Andy 2026-12-25: bỏ nhãn đơn vị cho gọn */
           defaultText: T("Không ghi đơn vị", "No unit"),
           get: function () { return entry.unit || ""; },
           set: function (v) { entry.unit = v; }
@@ -8113,31 +8105,20 @@
         var searching = !!orderState.search.trim();
         var home = !searching && orderState.cat === PICKER_HOME;
         var selItems = orderState.selected.map(function (en) { return catalogInfoOf(en.name); }).filter(Boolean);
-        var selNames = {};
-        selItems.forEach(function (it) { selNames[it.name] = true; });
-        /* Món đã chọn được ghim: ở màn mặc định thì ghim tất cả;
-           đang lọc theo nhóm / từ khoá thì chỉ ghim món khớp bộ
-           lọc hiện tại (cùng tập món filteredOrderItems trả về). */
-        var selShown = selItems;
-        if (!home) {
-          var viewNames = {};
-          filteredOrderItems().forEach(function (it) { viewNames[it.name] = true; });
-          selShown = selItems.filter(function (it) { return !!viewNames[it.name]; });
-        }
-        if (selShown.length) box.appendChild(buildSelectedBlock(selShown, buildOrderItemRow));
+        /* Andy chốt 2026-12-25: món đã tick KHÔNG gom lên khối
+           "Đã chọn" ghim trên đầu nữa — giữ nguyên vị trí của món
+           trong danh sách, phần chỉnh mở ngay tại hàng của nó. */
         if (home) {
-          var freq = frequentItems(orderState.shop).filter(function (it) { return !selNames[it.name]; });
+          var freq = frequentItems(orderState.shop);
           if (freq.length) box.appendChild(buildFreqBlock(freq, buildOrderItemRow));
           box.appendChild(el("p", "picker-hint", (selItems.length || freq.length)
             ? T("Cần món khác? Gõ tên món vào ô tìm kiếm phía trên (gõ không dấu cũng được), hoặc bấm chip nhóm hàng để xem theo nhóm.", "Need another item? Type its name in the search box above (accents optional), or tap a category chip to browse by group.")
             : T("Chưa có món hay dùng. Gõ tên món vào ô tìm kiếm phía trên (gõ không dấu cũng được), hoặc bấm chip nhóm hàng để xem theo nhóm.", "No frequent items yet. Type an item name in the search box above (accents optional), or tap a category chip to browse by group.")));
           box.appendChild(buildBrowseBtn(true, function () { goOrderPickerCat("Tất cả"); }));
         } else {
-          var items = filteredOrderItems().filter(function (it) { return !selNames[it.name]; });
+          var items = filteredOrderItems();
           if (items.length === 0) {
-            box.appendChild(el("p", "item-none", selShown.length
-              ? T("Các món khớp đã được chọn hết ở phía trên.", "All matching items are already selected above.")
-              : T("Không tìm thấy món nào khớp.", "No matching items found.")));
+            box.appendChild(el("p", "item-none", T("Không tìm thấy món nào khớp.", "No matching items found.")));
           } else if (!searching && orderState.cat === "Tất cả") {
             appendGroupedPickerItems(box, items, buildOrderItemRow);
             box.appendChild(buildBrowseBtn(false, function () { goOrderPickerCat(PICKER_HOME); }));
@@ -8195,9 +8176,8 @@
            trong hàng của món, giống nút tình trạng ở form báo thiếu,
            để Shop 1 biết món nào cần ưu tiên khi soạn hàng. */
         if (!entry.status) entry.status = "Hết hàng";
-        var stLabel = el("span", "opt-qty-label", T("Tình trạng ở shop bạn", "Status at your shop"));
-        stLabel.style.marginTop = "0.25rem";
-        det.appendChild(stLabel);
+        /* Andy chốt 2026-12-25 (vòng gọn 3): bỏ luôn các nhãn chữ
+           trong ô món đã tick — nút / ô nhập tự nói rõ nghĩa. */
         var sg = el("div", "status-grid");
         sg.setAttribute("role", "radiogroup");
         sg.setAttribute("aria-label", T("Tình trạng của ", "Status of ") + itemDisplayName(entry.name));
@@ -8230,12 +8210,9 @@
         entry.onQtyChanged = function () {
           if (applyRemainingQtyRule(entry)) syncOrderStatusButtons();
         };
-        var ql = el("span", "opt-qty-label", T("Số lượng cần đặt (không bắt buộc)", "Quantity needed (optional)"));
-        det.appendChild(ql);
-        var qHint = el("span", "opt-qty-label", T("Có ghi số lượng còn lại (> 0) thì trang tự chuyển tình trạng thành “Sắp hết” — hết sạch thì bấm lại “Hết hàng”.", "A remaining quantity above 0 auto-sets the status to “Low stock” — tap “Out of stock” if it's completely gone."));
-        qHint.style.marginTop = "0.125rem";
-        qHint.style.fontWeight = "500";
-        det.appendChild(qHint);
+
+        /* Andy chốt 2026-12-25: bỏ dòng chữ hướng dẫn dưới ô số
+           lượng cho gọn — luật tự đổi tình trạng vẫn chạy như cũ. */
         var q = document.createElement("input");
         q.type = "text"; q.className = "text-input";
         q.value = entry.qty;
@@ -8254,23 +8231,13 @@
            giữ nguyên như đã gõ. */
         det.appendChild(buildUnitControl({
           name: itemDisplayName(entry.name),
-          labelText: T("Đơn vị (không bắt buộc)", "Unit (optional)"),
+          labelText: "", /* Andy 2026-12-25: bỏ nhãn đơn vị cho gọn */
           defaultText: T("Không ghi đơn vị", "No unit"),
           get: function () { return entry.unit || ""; },
           set: function (v) { entry.unit = v; }
         }));
-        /* Ghi chú riêng của món này (vd "lấy loại ít cay", "cần
-           trước thứ 6") — đi kèm món khi gửi đơn, tách khỏi ghi chú
-           chung của cả đơn ở mục 4. */
-        var nl = el("span", "opt-note-label", T("Ghi chú cho món này (không bắt buộc)", "Note for this item (optional)"));
-        det.appendChild(nl);
-        var ni = document.createElement("input");
-        ni.type = "text"; ni.className = "text-input opt-note-input";
-        ni.value = entry.note || "";
-        ni.placeholder = T("Ví dụ: cần gấp, lấy loại lớn…", "E.g. urgent, large size…");
-        ni.setAttribute("aria-label", T("Ghi chú cho ", "Note for ") + itemDisplayName(entry.name));
-        ni.addEventListener("input", function () { entry.note = ni.value; });
-        det.appendChild(ni);
+        /* Andy chốt 2026-12-25: bỏ ô ghi chú riêng của từng món
+           cho gọn — ghi chú chung của cả đơn ở mục 4 vẫn còn. */
         return det;
       }
 
@@ -10007,31 +9974,20 @@
         var searching = !!transferState.search.trim();
         var home = !searching && transferState.cat === PICKER_HOME;
         var selItems = transferState.selected.map(function (en) { return catalogInfoOf(en.name); }).filter(Boolean);
-        var selNames = {};
-        selItems.forEach(function (it) { selNames[it.name] = true; });
-        /* Món đã chọn được ghim: ở màn mặc định thì ghim tất cả;
-           đang lọc theo nhóm / từ khoá thì chỉ ghim món khớp bộ
-           lọc hiện tại (cùng tập món filteredTransferItems trả về). */
-        var selShown = selItems;
-        if (!home) {
-          var viewNames = {};
-          filteredTransferItems().forEach(function (it) { viewNames[it.name] = true; });
-          selShown = selItems.filter(function (it) { return !!viewNames[it.name]; });
-        }
-        if (selShown.length) box.appendChild(buildSelectedBlock(selShown, buildTransferItemRow));
+        /* Andy chốt 2026-12-25: món đã tick KHÔNG gom lên khối
+           "Đã chọn" ghim trên đầu nữa — giữ nguyên vị trí của món
+           trong danh sách, phần chỉnh mở ngay tại hàng của nó. */
         if (home) {
-          var freq = frequentItems(transferState.fromShop || transferState.toShop || "").filter(function (it) { return !selNames[it.name]; });
+          var freq = frequentItems(transferState.fromShop || transferState.toShop || "");
           if (freq.length) box.appendChild(buildFreqBlock(freq, buildTransferItemRow));
           box.appendChild(el("p", "picker-hint", (selItems.length || freq.length)
             ? T("Cần món khác? Gõ tên món vào ô tìm kiếm phía trên (gõ không dấu cũng được), hoặc bấm chip nhóm hàng để xem theo nhóm.", "Need another item? Type its name in the search box above (accents optional), or tap a category chip to browse by group.")
             : T("Chưa có món hay dùng. Gõ tên món vào ô tìm kiếm phía trên (gõ không dấu cũng được), hoặc bấm chip nhóm hàng để xem theo nhóm.", "No frequent items yet. Type an item name in the search box above (accents optional), or tap a category chip to browse by group.")));
           box.appendChild(buildBrowseBtn(true, function () { goTransferPickerCat("Tất cả"); }));
         } else {
-          var items = filteredTransferItems().filter(function (it) { return !selNames[it.name]; });
+          var items = filteredTransferItems();
           if (items.length === 0) {
-            box.appendChild(el("p", "item-none", selShown.length
-              ? T("Các món khớp đã được chọn hết ở phía trên.", "All matching items are already selected above.")
-              : T("Không tìm thấy món nào khớp.", "No matching items found.")));
+            box.appendChild(el("p", "item-none", T("Không tìm thấy món nào khớp.", "No matching items found.")));
           } else if (!searching && transferState.cat === "Tất cả") {
             appendGroupedPickerItems(box, items, buildTransferItemRow);
             box.appendChild(buildBrowseBtn(false, function () { goTransferPickerCat(PICKER_HOME); }));
@@ -10085,9 +10041,7 @@
       }
       function buildTransferOptDetail(entry) {
         var det = el("div", "opt-detail");
-        var ql = el("span", "opt-qty-label", T("Số lượng chuyển (không bắt buộc)", "Quantity transferred (optional)"));
-        ql.style.marginTop = "0.25rem";
-        det.appendChild(ql);
+
         var q = document.createElement("input");
         q.type = "text"; q.className = "text-input";
         q.value = entry.qty;
