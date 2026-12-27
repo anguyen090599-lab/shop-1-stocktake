@@ -1266,6 +1266,12 @@
       .msg-note { border: 1px solid var(--border); border-radius: 0.75rem; background: var(--amber-bg); padding: 0.75rem 1rem; font-size: 0.875rem; color: var(--text); margin: 0 0 0.75rem; }
       .msg-note strong { color: var(--amber); }
       .msg-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.75rem; }
+      .msg-groups { display: flex; flex-direction: column; gap: 0.75rem; margin-top: 0.75rem; }
+      .msg-group-head { display: flex; align-items: center; gap: 0.5rem; width: 100%; text-align: left; border: 1px solid var(--border); border-radius: 0.75rem; background: var(--surface); padding: 0.75rem 1rem; cursor: pointer; font: inherit; color: var(--text); }
+      .msg-group-name { font-weight: 700; font-size: 0.9375rem; }
+      .msg-group-pending { font-size: 0.75rem; color: var(--dim); white-space: nowrap; }
+      .msg-group-chev { color: var(--dim); margin-left: auto; }
+      .msg-group .msg-list { margin-top: 0.75rem; }
       .msg-card { border: 1px solid var(--border); border-radius: 0.75rem; background: var(--surface); padding: 1rem; }
       .msg-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; }
       .msg-person { font-weight: 700; font-size: 0.875rem; margin: 0; }
@@ -11188,7 +11194,7 @@
       }
 
       /* ================= Tab: Nhắn tin cho trợ lí ================= */
-      var msgState = { text: "", error: "", personError: "", notice: "", sendError: "", sending: false, photoFile: null, photoPreviewUrl: "", photoConfirming: false, historyCollapsed: false, clearConfirming: false, clearBusy: false, clearError: "" };
+      var msgState = { text: "", error: "", personError: "", notice: "", sendError: "", sending: false, photoFile: null, photoPreviewUrl: "", photoConfirming: false, historyCollapsed: false, openSenders: {}, clearConfirming: false, clearBusy: false, clearError: "" };
 
       function renderMessagesTab() {
         var panel = $("#panel-messages");
@@ -11405,9 +11411,14 @@
         board.appendChild(el("p", "chat-download-hint", T(
           "Tải toàn bộ lịch sử hỏi–đáp trên board thành một file để lưu hoặc gửi đi khi cần.",
           "Download the board's full Q&A history as one file to keep or forward when needed.")));
-        var ul = el("ul", "msg-list");
-        ul.style.marginTop = "0.75rem";
-        msgs.slice().reverse().forEach(function (m) {
+        /* Gom tin theo người nhắn (Andy chốt 2026-12-27): mỗi người
+           một nhóm thu gọn, bấm vào tên mới mở tin của người đó.
+           Nhóm xếp theo tin mới nhất (người vừa nhắn gần nhất lên
+           đầu); trong nhóm tin mới nhất lên trước như danh sách
+           phẳng trước đây. Trạng thái mở giữ trong
+           msgState.openSenders nên vòng làm mới 15 giây không tự
+           đóng nhóm đang xem. */
+        function buildMsgCard(m) {
           var li = el("li", "msg-card");
           var mh = el("div", "msg-head");
           mh.appendChild(el("p", "msg-person", m.sender || "—"));
@@ -11426,9 +11437,45 @@
           } else {
             li.appendChild(el("p", "msg-pending", T("Đang chờ trả lời — câu trả lời sẽ hiện ở đây, thường trong vài giây tới vài phút.", "Waiting for a reply — it will appear here, usually within a few seconds to a few minutes.")));
           }
-          ul.appendChild(li);
+          return li;
+        }
+        var ordered = msgs.slice().reverse();
+        var groupOrder = [];
+        var groups = {};
+        ordered.forEach(function (m) {
+          var key = m.sender || "—";
+          if (!groups[key]) { groups[key] = []; groupOrder.push(key); }
+          groups[key].push(m);
         });
-        board.appendChild(ul);
+        var groupsWrap = el("div", "msg-groups");
+        groupOrder.forEach(function (key) {
+          var g = groups[key];
+          var pending = 0;
+          g.forEach(function (m) { if (!m.reply) pending++; });
+          var open = !!msgState.openSenders[key];
+          var wrap = el("div", "msg-group");
+          var head = el("button", "msg-group-head");
+          head.type = "button";
+          head.setAttribute("aria-expanded", open ? "true" : "false");
+          head.appendChild(el("span", "msg-group-name", key));
+          head.appendChild(el("span", "count-pill tnum", String(g.length) + T(" tin", " messages")));
+          if (pending > 0) head.appendChild(el("span", "msg-group-pending", String(pending) + T(" đang chờ trả lời", " awaiting reply")));
+          head.appendChild(el("span", "msg-group-chev", open ? "▴" : "▾"));
+          head.addEventListener("click", function () {
+            var y = window.scrollY;
+            msgState.openSenders[key] = !msgState.openSenders[key];
+            renderMessageBoard();
+            window.scrollTo(0, y);
+          });
+          wrap.appendChild(head);
+          if (open) {
+            var ul = el("ul", "msg-list");
+            g.forEach(function (m) { ul.appendChild(buildMsgCard(m)); });
+            wrap.appendChild(ul);
+          }
+          groupsWrap.appendChild(wrap);
+        });
+        board.appendChild(groupsWrap);
       }
 
       /* Xoá toàn bộ lịch sử chat trên máy chủ (reset board khi
